@@ -9,17 +9,20 @@
   <a href="https://github.com/hukusuke1007/shoclip/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/hukusuke1007/shoclip/ci.yml?branch=main&label=CI" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="license: MIT"></a>
   <a href="#running-it"><img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS: 14 or later"></a>
+  <a href="#on-ubuntu"><img src="https://img.shields.io/badge/Ubuntu-26.04%2B-blue" alt="Ubuntu: 26.04 or later"></a>
 </p>
 
 <p align="center">English | <a href="docs/readme/README.ja.md">日本語</a></p>
 
-Show an agent what’s on your screen instead of describing it. ShoClip lives in the macOS menu bar and turns any part of the screen into an image or a video with one drag, ready to paste or drop into Claude Code, Codex, T3 Code, or cmux.
+Show an agent what’s on your screen instead of describing it. ShoClip lives in the macOS menu bar, or the top bar on [Ubuntu](#on-ubuntu), and turns any part of the screen into an image or a video with one drag, ready to paste or drop into Claude Code, Codex, T3 Code, or cmux.
 
 - **You show the agent.** Drag over a bug, press ⌘V. Drag the capture in, or let the agent fetch it over MCP. A video then comes as images of the moments that changed, so the agent can follow along even if it can’t watch videos.
 - **The agent looks for itself.** Over [MCP](#letting-agents-capture-by-themselves) or with [the `shoclip` command](#capturing-from-the-terminal), an agent can take screenshots and record windows to check its own work.
 - **It works for people too.** Paste the same clip into Slack, X, or a GitHub pull request.
 
 ## Usage
+
+This section describes the Mac. For what’s different on Ubuntu, see [On Ubuntu](#on-ubuntu).
 
 1. Press ⌘⇧7 and drag over the area. Recording starts when you let go.
 2. Click Stop next to the area, or the crab in the menu bar.
@@ -158,6 +161,30 @@ pnpm run app
 ```
 
 This builds `target/quick/bundle/macos/ShoClip.app` and opens it. macOS asks for permission to record the screen the first time.
+
+## On Ubuntu
+
+ShoClip runs on Ubuntu 26.04 or later with the standard desktop. It works as described above, with these differences:
+
+- The shortcuts are Ctrl+Shift+6 for an image and Ctrl+Shift+7 for a video. Change them in Ubuntu’s settings. The shortcut buttons in ShoClip’s settings take you there.
+- Before the first capture, Ubuntu asks you to share the screen. Choose your displays and keep “Remember this selection” on, and it won’t ask again until you add a display.
+- Right-click to cancel while you’re selecting. Esc, Space, and the Trash shortcut don’t work on a finished capture; use its buttons.
+- To move the area while you’re recording, drag the arrows next to the time.
+- The Stop button hides when there’s no room for it outside the area. Stop from the crab in the top bar.
+- Videos are MP4 only, encoded in VP9. Browsers play them, but some services ask for H.264. X is one of them, so convert the video before you post it there.
+- Agents and the `shoclip` command can capture a display or a part of one, but not a window.
+- Captures by agents are kept in `~/.cache/app.product.shoclip/frames/`, and ones that couldn’t be saved in `~/.cache/app.product.shoclip/recordings/`. The socket is `~/.config/app.product.shoclip/agent.sock`.
+
+There are no downloads for Ubuntu yet either. Install [Rust](https://rustup.rs/), Node.js 24, and pnpm, then build the package and install it:
+
+```sh
+scripts/ci-linux.sh    # installs the libraries needed to build, with apt
+pnpm install
+pnpm --filter desktop tauri build --bundles deb
+sudo apt install ./target/release/bundle/deb/shoclip_*.deb
+```
+
+Open ShoClip from your apps. The package also installs the `shoclip` command. In an agent’s configuration, the command is `/usr/bin/shoclip`.
 
 ## Troubleshooting
 

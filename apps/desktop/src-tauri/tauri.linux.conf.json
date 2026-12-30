@@ -1,0 +1,26 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "shoclip",
+  "bundle": {
+    "targets": ["deb"],
+    "publisher": "ShoClip",
+    "homepage": "https://github.com/hukusuke1007/shoclip",
+    "shortDescription": "Clip a region of your screen as an image or a video",
+    "longDescription": "Drag to select a region, and paste the result right away into an AI agent, a chat, or a document. Agents can also capture the screen themselves, through MCP or the shoclip command.",
+    "linux": {
+      "deb": {
+        "section": "utils",
+        "desktopTemplate": "linux/hidden.desktop",
+        "files": {
+          "/usr/share/applications/app.product.shoclip.desktop": "linux/app.product.shoclip.desktop"
+        },
+        "depends": [
+          "gstreamer1.0-pipewire",
+          "gstreamer1.0-plugins-base",
+          "gstreamer1.0-plugins-good",
+          "xdg-desktop-portal"
+        ]
+      }
+    }
+  }
+}

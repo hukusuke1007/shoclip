@@ -3,9 +3,13 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/hukusuke1007/shoclip/main/install.sh | sh
 #
-# It needs macOS 14 or later and Apple silicon. ShoClip.app goes to /Applications, or to ~/Applications
-# if that is not writable, and ~/.local/bin/shoclip becomes a link to the command inside it.
-# It never asks for a password, does not edit your shell's startup files, and does not quit ShoClip.
+# On a Mac, it needs macOS 14 or later and Apple silicon. ShoClip.app goes to /Applications, or to
+# ~/Applications if that is not writable, and ~/.local/bin/shoclip becomes a link to the command inside
+# it. It never asks for a password.
+#
+# On Linux, it needs Ubuntu 26.04 or later. It installs a .deb with apt, so sudo asks for your password.
+#
+# It does not edit your shell's startup files, and does not quit ShoClip.
 #
 # To pass options, put them after `sh -s --`:
 #   --version X.Y.Z    Install this version instead of the latest one
@@ -15,6 +19,8 @@ RELEASES=https://github.com/hukusuke1007/shoclip/releases
 BIN="$HOME/.local/bin"
 # Where the command is inside the app.
 INSIDE=ShoClip.app/Contents/MacOS/shoclip
+# Where Linux says which distribution it is.
+RELEASE_FILE=/etc/os-release
 
 say() { printf '%s\n' "$*"; }
 fail() {
@@ -22,8 +28,7 @@ fail() {
   exit 1
 }
 
-check_system() {
-  [ "$(uname -s)" = Darwin ] || fail 'it only runs on macOS.'
+check_mac() {
   # A shell running under Rosetta reports x86_64 on Apple silicon.
   [ "$(uname -m)" = arm64 ] || [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ] ||
     fail 'it needs a Mac with Apple silicon.'
@@ -31,21 +36,44 @@ check_system() {
   [ "${system%%.*}" -ge 14 ] || fail "it needs macOS 14 or later, and this Mac has $system."
 }
 
+check_linux() {
+  # shellcheck source=/dev/null
+  [ -r "$RELEASE_FILE" ] && . "$RELEASE_FILE"
+  major=${VERSION_ID-}
+  major=${major%%.*}
+  # Older versions cannot give an app a shortcut that works everywhere.
+  [ "${ID-}" = ubuntu ] && [ "${major:-0}" -ge 26 ] ||
+    fail "it needs Ubuntu 26.04 or later, and this is ${PRETTY_NAME:-another system}."
+  case "$(uname -m)" in
+    x86_64) package=ShoClip-linux-x64.deb ;;
+    aarch64) package=ShoClip-linux-arm64.deb ;;
+    *) fail "there is no version for $(uname -m)." ;;
+  esac
+}
+
 fetch() {
   curl -fsSL --proto '=https' --retry 3 -o "$work/$1" "$from/$1" ||
     fail "could not download $from/$1"
 }
 
-# Downloads the app and checks that it arrived intact, and that it was signed by ShoClip's developer and
-# notarized by Apple.
-prepare() {
+# Downloads a file and checks that it arrived intact.
+download() {
   fetch SHA256SUMS
-  say 'Downloading ShoClip.app.tar.gz'
-  fetch ShoClip.app.tar.gz
-  expected=$(awk '$2 == "ShoClip.app.tar.gz" { print $1 }' "$work/SHA256SUMS")
-  actual=$(shasum -a 256 "$work/ShoClip.app.tar.gz")
+  say "Downloading $1"
+  fetch "$1"
+  expected=$(awk -v name="$1" '$2 == name { print $1 }' "$work/SHA256SUMS")
+  if command -v sha256sum >/dev/null; then
+    actual=$(sha256sum "$work/$1")
+  else
+    actual=$(shasum -a 256 "$work/$1")
+  fi
   [ -n "$expected" ] && [ "$expected" = "${actual%% *}" ] ||
-    fail 'ShoClip.app.tar.gz does not match its checksum. Run the command again.'
+    fail "$1 does not match its checksum. Run the command again."
+}
+
+# Checks that the app was signed by ShoClip's developer and notarized by Apple.
+prepare() {
+  download ShoClip.app.tar.gz
   tar -xzf "$work/ShoClip.app.tar.gz" -C "$work"
   codesign --verify --deep --strict --check-notarization \
     -R='identifier "app.product.shoclip" and anchor apple generic and certificate leaf[subject.OU] = "4AS3CXE83Y" and notarized' \
@@ -98,6 +126,20 @@ link_command() {
   esac
 }
 
+install_package() {
+  download "$package"
+  # apt reads the package as another user.
+  chmod 755 "$work"
+  say "Installing it with apt, so that Ubuntu can remove it later. sudo may ask for your password."
+  if [ "$(id -u)" = 0 ]; then set --; else set -- sudo; fi
+  "$@" apt-get install -y --allow-downgrades "$work/$package" || fail 'apt could not install it.'
+  if pgrep -x shoclip >/dev/null; then
+    say 'ShoClip is running. Quit it from the top bar and open it again to use this version.'
+  else
+    say 'Open ShoClip from your apps. Ubuntu asks you to share the screen before the first capture.'
+  fi
+}
+
 say_next() {
   # Quitting it here would lose a recording in progress.
   if pgrep -f "^$folder/$INSIDE\$" >/dev/null; then
@@ -121,12 +163,21 @@ main() {
     esac
     shift
   done
-  check_system
+  os=$(uname -s)
+  case "$os" in
+    Darwin) check_mac ;;
+    Linux) check_linux ;;
+    *) fail 'it runs on macOS and Ubuntu only.' ;;
+  esac
   work=$(mktemp -d)
   trap 'rm -rf "$work"' EXIT
   trap 'exit 1' HUP INT TERM
 
   # Download and check everything before changing anything.
+  if [ "$os" = Linux ]; then
+    install_package
+    return
+  fi
   prepare
   install_app
   link_command

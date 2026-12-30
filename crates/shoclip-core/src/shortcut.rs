@@ -36,10 +36,12 @@ pub enum Unusable {
 }
 
 impl Shortcut {
-    fn shift_command(key: &str) -> Self {
+    /// macOS では ⇧⌘、Linux では Ctrl と Shift と組み合わせる。Linux の Super は、デスクトップが使う。
+    fn usual(key: &str) -> Self {
         Self {
             shift: true,
-            command: true,
+            control: cfg!(target_os = "linux"),
+            command: !cfg!(target_os = "linux"),
             key: key.into(),
             ..Self::default()
         }
@@ -48,25 +50,25 @@ impl Shortcut {
     /// 録画の、初めのショートカット。
     #[must_use]
     pub fn video() -> Self {
-        Self::shift_command("Digit7")
+        Self::usual("Digit7")
     }
 
     /// スクリーンショットの、初めのショートカット。macOS の撮影（⇧⌘3〜5）の隣にする。
     #[must_use]
     pub fn image() -> Self {
-        Self::shift_command("Digit6")
+        Self::usual("Digit6")
     }
 
     /// ゴミ箱に入れる、初めのショートカット。⌘⌫ は、文字の入力で使われる。
     #[must_use]
     pub fn trash() -> Self {
-        Self::shift_command("Backspace")
+        Self::usual("Backspace")
     }
 
     /// macOS のスクリーンショットの、範囲を選ぶショートカット。macOS 側で切ってあれば、使える。
     #[must_use]
     pub fn system_image() -> Self {
-        Self::shift_command("Digit4")
+        Self::usual("Digit4")
     }
 
     /// # Errors
@@ -84,15 +86,17 @@ impl Shortcut {
     }
 }
 
-/// メニューと同じ並び（⌃⌥⇧⌘）で書く。
+/// ⌃⌥⇧⌘ の書き方。
+#[cfg(not(target_os = "linux"))]
+const MARKS: [&str; 4] = ["⌃", "⌥", "⇧", "⌘"];
+#[cfg(target_os = "linux")]
+const MARKS: [&str; 4] = ["Ctrl+", "Alt+", "Shift+", "Super+"];
+
+/// メニューと同じ並びで書く。
 impl fmt::Display for Shortcut {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        for (is_held, mark) in [
-            (self.control, '⌃'),
-            (self.option, '⌥'),
-            (self.shift, '⇧'),
-            (self.command, '⌘'),
-        ] {
+        let held = [self.control, self.option, self.shift, self.command];
+        for (is_held, mark) in held.into_iter().zip(MARKS) {
             if is_held {
                 write!(f, "{mark}")?;
             }
@@ -137,16 +141,24 @@ mod tests {
 
     #[test]
     fn the_first_shortcuts_can_be_used() {
-        assert_eq!(Shortcut::video().check(), Ok(()));
-        assert_eq!(Shortcut::video().to_string(), "⇧⌘7");
-        assert_eq!(Shortcut::image().check(), Ok(()));
-        assert_eq!(Shortcut::image().to_string(), "⇧⌘6");
-        assert_eq!(Shortcut::trash().check(), Ok(()));
-        assert_eq!(Shortcut::trash().to_string(), "⇧⌘⌫");
+        for shortcut in [Shortcut::video(), Shortcut::image(), Shortcut::trash()] {
+            assert_eq!(shortcut.check(), Ok(()), "{shortcut}");
+        }
     }
 
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn keys_are_written_with_their_names() {
+        assert_eq!(Shortcut::video().to_string(), "Ctrl+Shift+7");
+        assert_eq!(keys("⌘⌥", "F12").to_string(), "Alt+Super+F12");
+    }
+
+    #[cfg(not(target_os = "linux"))]
     #[test]
     fn keys_are_written_in_the_order_of_menus() {
+        assert_eq!(Shortcut::video().to_string(), "⇧⌘7");
+        assert_eq!(Shortcut::image().to_string(), "⇧⌘6");
+        assert_eq!(Shortcut::trash().to_string(), "⇧⌘⌫");
         assert_eq!(keys("⌘⇧⌥⌃", "KeyR").to_string(), "⌃⌥⇧⌘R");
         assert_eq!(keys("⌘⌥", "F12").to_string(), "⌥⌘F12");
     }

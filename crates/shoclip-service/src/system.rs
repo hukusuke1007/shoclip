@@ -24,6 +24,11 @@ pub trait System: Send + Sync {
     /// 撮った後の知らせのためのものは、使えるかを確かめるだけで、知らせを出している間に効かせる。
     fn use_shortcuts(&self, wanted: &[(Purpose, &Shortcut)]) -> Vec<Purpose>;
 
+    /// 結び付いているキーの書き方。設定にあるとおりなら `None`。
+    fn shown_keys(&self, _: Purpose) -> Option<String> {
+        None
+    }
+
     /// macOS のスクリーンショットが使っているか。使っている間は、登録できてもこのアプリに届かない。
     fn is_used_by_system(&self, shortcut: &Shortcut) -> bool;
     /// システム設定の、macOS のショートカットの画面を開く。

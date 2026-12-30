@@ -2,15 +2,11 @@
 
 use std::sync::Arc;
 
-use objc2::MainThreadMarker;
-use objc2_app_kit::{NSApplication, NSWindow};
-use shoclip_mac::permission;
 use shoclip_service::Service;
-use tauri::{
-    ActivationPolicy, AppHandle, LogicalPosition, LogicalSize, Manager, TitleBarStyle, WebviewUrl,
-    WebviewWindow, WebviewWindowBuilder,
-};
+use tauri::{AppHandle, LogicalSize, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
+use crate::os::windows::{open, prepare, raise, show_app_menu, stretch, title_height};
+use crate::os::{desktop, permission};
 use crate::{system, tray};
 
 const SETTINGS: &str = "settings";
@@ -48,7 +44,7 @@ pub fn show_tutorial(app: &AppHandle) {
 }
 
 fn permission_page() -> &'static str {
-    if system::has_asked() {
+    if desktop::has_asked() {
         "reopen"
     } else {
         PERMISSION
@@ -57,7 +53,7 @@ fn permission_page() -> &'static str {
 
 /// 言語を変えたとき。設定の窓の中は、画面が自分で変える。
 pub fn translate(app: &AppHandle) -> tauri::Result<()> {
-    app.set_menu(tray::app_menu(app)?)?;
+    tray::set_app_menu(app)?;
     // 使い方の窓の中は、前に出たときに画面が読み直す。
     let texts = app.state::<Arc<Service>>().texts();
     for (label, title) in [
@@ -100,18 +96,6 @@ pub fn reopen(app: &AppHandle) {
     }
 }
 
-/// 窓がある間だけ、画面の左上にメニューを出す。macOS は、Dock に出るアプリにしかメニューを出さない。
-fn show_app_menu(app: &AppHandle, shows: bool) {
-    let policy = if shows {
-        ActivationPolicy::Regular
-    } else {
-        ActivationPolicy::Accessory
-    };
-    if let Err(error) = app.set_activation_policy(policy) {
-        eprintln!("アプリのメニューを切り替えられませんでした: {error}");
-    }
-}
-
 /// `label` の窓が閉じるところ。
 pub fn closing(app: &AppHandle, label: &str) {
     // 許可がないと、教わったショートカットを押しても撮れない。
@@ -128,15 +112,12 @@ pub fn closed(app: &AppHandle, label: &str) {
 }
 
 fn show(app: &AppHandle, label: &str, page: &str) {
-    // 「ShoClip を非表示」の後は、戻さないと窓が見えず、前にも出せない。
-    if let Some(mtm) = MainThreadMarker::new() {
-        NSApplication::sharedApplication(mtm).unhideWithoutActivation();
-    }
+    prepare();
     if let Some(window) = app.get_webview_window(label) {
         // Dock にしまってあると、前に出せない。
         let _ = window.unminimize();
         if !system::is_driven() {
-            let _ = window.set_focus();
+            let _ = raise(&window);
         }
         return;
     }
@@ -145,20 +126,13 @@ fn show(app: &AppHandle, label: &str, page: &str) {
     // 中身が描けて `fit` が呼ばれるまでは、出さない。
     let window = WebviewWindowBuilder::new(app, label, url);
     let texts = app.state::<Arc<Service>>().texts();
-    // 中身を窓の上端まで伸ばす。タイトルは、画面の左上のメニューや Mission Control に出る。
     let window = match label {
-        SETTINGS => window
+        SETTINGS => stretch(window, (16.0, 25.0))
             .title(&texts.settings.title)
-            .title_bar_style(TitleBarStyle::Overlay)
-            .hidden_title(true)
-            .traffic_light_position(LogicalPosition::new(16.0, 25.0))
             .inner_size(660.0, 580.0)
             .min_inner_size(660.0, 580.0),
-        TUTORIAL => window
+        TUTORIAL => stretch(window, (14.0, 22.0))
             .title(&texts.tutorial.title)
-            .title_bar_style(TitleBarStyle::Overlay)
-            .hidden_title(true)
-            .traffic_light_position(LogicalPosition::new(14.0, 22.0))
             .inner_size(600.0, 608.0)
             .resizable(false)
             .maximizable(false)
@@ -171,10 +145,14 @@ fn show(app: &AppHandle, label: &str, page: &str) {
             .minimizable(false),
     };
     let made = window
+        .center()
         .visible(false)
         .focused(!system::is_driven())
         .always_on_bottom(system::is_driven())
         .build();
+    // Linux では、窓を作ると、アプリ全体の明るさが OS の設定に戻る。
+    #[cfg(target_os = "linux")]
+    app.state::<Arc<Service>>().use_appearance();
     match made {
         #[cfg(feature = "drive")]
         Ok(window) => crate::drive::keep_drawing(&window),
@@ -199,11 +177,7 @@ pub fn fit(window: WebviewWindow, height: f64) -> tauri::Result<()> {
         window.set_size(LogicalSize::new(width, height))?;
     }
     if !window.is_visible()? {
-        window.center()?;
-        window.show()?;
-        if !system::is_driven() {
-            window.set_focus()?;
-        }
+        open(&window)?;
     }
     Ok(())
 }
@@ -212,12 +186,4 @@ pub fn fit(window: WebviewWindow, height: f64) -> tauri::Result<()> {
 #[tauri::command]
 pub fn carry(window: WebviewWindow) -> tauri::Result<()> {
     window.start_dragging()
-}
-
-/// Tauri の窓は、中身がタイトルバーの下まで広がる。隠れる分だけ高くする。
-fn title_height(window: &WebviewWindow) -> tauri::Result<f64> {
-    let window = window.ns_window()?.cast::<NSWindow>();
-    // SAFETY: Tauri が持っている、生きている窓。コマンドはメインスレッドで動く。
-    let window = unsafe { &*window };
-    Ok(window.frame().size.height - window.contentLayoutRect().size.height)
 }

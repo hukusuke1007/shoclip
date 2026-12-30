@@ -13,6 +13,7 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_updater::{Error, Update, UpdaterExt};
 
 use crate::control::{Signal, post};
+use crate::os::desktop;
 use crate::{system, tray, windows};
 
 /// 自動で調べる間隔。何日も開いたままでも、その日のうちに気づけるようにする。
@@ -31,7 +32,7 @@ impl Offer for Found {
     fn install(&self) -> Result<(), Failure> {
         let archive = block_on(self.0.download(|_, _| (), || ()));
         archive
-            .and_then(|archive| self.0.install(archive))
+            .and_then(|archive| desktop::install(&self.0, &archive))
             .map_err(|error| {
                 eprintln!("更新できませんでした: {error}");
                 match error {

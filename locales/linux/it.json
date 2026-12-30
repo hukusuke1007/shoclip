@@ -1,0 +1,30 @@
+{
+  "folders": {
+    "movies": "Video"
+  },
+  "menu": {
+    "showImage": "Mostra ultima immagine nella cartella",
+    "showVideo": "Mostra ultimo video nella cartella"
+  },
+  "screen": {
+    "cancel": "Clic destro per annullare",
+    "carry": "Trascina per spostare l’area registrata"
+  },
+  "notice": {
+    "show": "Mostra nella cartella"
+  },
+  "trouble": {
+    "noPicture": "Il desktop non ha fornito immagini"
+  },
+  "settings": {
+    "pressKeys": "Scegli i tasti…"
+  },
+  "refusal": {
+    "login": "Impossibile modificare l’impostazione"
+  },
+  "permission": {
+    "ask": "Consenti la condivisione dello schermo",
+    "askText": "Nella prossima finestra, scegli lo schermo e condividilo con ShoClip.\nLe acquisizioni non vengono mai inviate altrove.",
+    "open": "Continua"
+  }
+}

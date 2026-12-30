@@ -142,11 +142,19 @@ pub(crate) fn quoted(text: impl Display) -> String {
     format!("'{}'", text.to_string().replace('\'', r"'\''"))
 }
 
-/// `agy mcp add` は、全体の設定にしか書けない。プロジェクトの設定には、macOS の `plutil` で書き足す。
+/// `agy mcp add` は、全体の設定にしか書けない。プロジェクトの設定には、OS に入っている道具で書き足す。
 fn add_to_agy_project(program: &str) -> String {
     let file = ".agents/mcp_config.json";
     let empty = quoted(json!({"mcpServers": {}}));
     let server = quoted(json!({"command": program, "args": ["mcp"]}));
+    if cfg!(target_os = "linux") {
+        let script = "import json, sys; from pathlib import Path; file = Path(sys.argv[1]); \
+                      all = json.loads(file.read_text() or \"{}\") if file.exists() else {}; \
+                      all.setdefault(\"mcpServers\", {})[\"shoclip\"] = json.loads(sys.argv[2]); \
+                      file.parent.mkdir(exist_ok=True); \
+                      file.write_text(json.dumps(all, indent=2, ensure_ascii=False) + \"\\n\")";
+        return format!("python3 -c {} {file} {server}", quoted(script));
+    }
     format!(
         "mkdir -p .agents; [ -s {file} ] || echo {empty} > {file}; \
          plutil -replace mcpServers.shoclip -json {server} -r {file}"

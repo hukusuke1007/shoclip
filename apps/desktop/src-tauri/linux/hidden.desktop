@@ -1,0 +1,6 @@
+[Desktop Entry]
+# Tauri が決まった名前で作るファイル。使うのは app.product.shoclip.desktop なので、一覧に出さない。
+Type=Application
+Name=ShoClip
+Exec=shoclip
+Hidden=true

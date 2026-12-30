@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=ShoClip
+Comment=Clip a region of your screen as an image or a video
+Comment[ja]=画面の範囲を、画像や動画で撮る
+Exec=shoclip
+Icon=shoclip
+Terminal=false
+Categories=Utility;
+Keywords=screenshot;screencast;recorder;
+StartupWMClass=shoclip

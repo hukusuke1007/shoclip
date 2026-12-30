@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { IS_LINUX } from "./os";
 import type { Language } from "./texts";
 
 /** 保存先。`other` は、利用者が選んだフォルダ */
@@ -144,9 +145,10 @@ export const carryWindow = () => invoke<null>("carry");
 /** 窓の高さを、中身に合わせる。`ref` に渡す。 */
 export function fitWindow(element: HTMLElement | null) {
   if (!element) return undefined;
-  const observer = new ResizeObserver(() => {
-    void invoke("fit", { height: element.getBoundingClientRect().height });
-  });
+  const fit = () => void invoke("fit", { height: element.getBoundingClientRect().height });
+  // Linux の WebView は、出していない窓の大きさの変化を知らせない。
+  if (IS_LINUX) fit();
+  const observer = new ResizeObserver(fit);
   observer.observe(element);
   return () => observer.disconnect();
 }

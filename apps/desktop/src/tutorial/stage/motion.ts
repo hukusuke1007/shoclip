@@ -40,5 +40,6 @@ export function widthOf(text: string, size: number, weight = 400) {
   return pen.measureText(text).width;
 }
 
-/** `⇧⌘F12` を、キーごとに分ける。 */
-export const keysOf = (shortcut: string) => shortcut.match(/[⌃⌥⇧⌘]|[^⌃⌥⇧⌘]+/gu) ?? [];
+/** `⇧⌘F12` か `Ctrl+Shift+F12` を、キーごとに分ける。 */
+export const keysOf = (shortcut: string) =>
+  shortcut.includes("+") ? shortcut.split("+") : (shortcut.match(/[⌃⌥⇧⌘]|[^⌃⌥⇧⌘]+/gu) ?? []);

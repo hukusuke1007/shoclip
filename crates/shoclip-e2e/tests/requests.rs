@@ -6,7 +6,7 @@ use std::process::Command;
 use serde_json::{Value, json};
 use shoclip_core::session::Kind;
 use shoclip_core::settings::Appearance;
-use shoclip_e2e::Fake;
+use shoclip_e2e::{Fake, usual};
 use shoclip_service::{Failure, Refusal, Service};
 
 fn ask(service: &Service, request: Value) -> Result<Value, Refusal> {
@@ -22,7 +22,8 @@ fn settings(service: &Service) -> Value {
 
 fn keys(key: &str) -> Value {
     json!({"type": "set-shortcut", "kind": "video", "shortcut": {
-        "control": false, "option": false, "shift": true, "command": true, "key": key
+        "control": cfg!(target_os = "linux"), "option": false, "shift": true,
+        "command": !cfg!(target_os = "linux"), "key": key
     }})
 }
 
@@ -37,9 +38,9 @@ fn the_first_settings_are_the_ones_we_promised() {
             "format": "mp4", "rate": 30, "rates": [15, 30, 60], "imageFormat": "png",
             "folder": "desktop", "folderName": "Desktop",
             "imageFolder": "desktop", "imageFolderName": "Desktop",
-            "shortcut": "⇧⌘7", "hasShortcut": true,
-            "imageShortcut": "⇧⌘6", "hasImageShortcut": true,
-            "trashShortcut": "⇧⌘⌫", "hasTrashShortcut": true,
+            "shortcut": usual("7"), "hasShortcut": true,
+            "imageShortcut": usual("6"), "hasImageShortcut": true,
+            "trashShortcut": usual("⌫"), "hasTrashShortcut": true,
             "changedShortcuts": [], "systemUsesKeys": true, "playsSound": true, "playsVideoSound": true, "opensAtLogin": false,
             "language": null, "shownLanguage": "en", "appearance": null,
             "checksUpdates": true, "allowsAgents": true,
@@ -76,22 +77,30 @@ fn settings_survive_a_restart() {
     }
     let after = settings(&fake.service().unwrap());
 
+    let other = if cfg!(target_os = "linux") {
+        "Ctrl+Super+X"
+    } else {
+        "⌃⌘X"
+    };
     assert_eq!(
         after,
         json!({
             "format": "gif", "rate": 10, "rates": [10, 20], "imageFormat": "jpeg",
             "folder": "other", "folderName": root.path().join("clips"),
             "imageFolder": "downloads", "imageFolderName": "下載項目",
-            "shortcut": "⇧⌘R", "hasShortcut": true,
-            "imageShortcut": "⇧⌘6", "hasImageShortcut": true,
-            "trashShortcut": "⌃⌘X", "hasTrashShortcut": true,
+            "shortcut": usual("R"), "hasShortcut": true,
+            "imageShortcut": usual("6"), "hasImageShortcut": true,
+            "trashShortcut": other, "hasTrashShortcut": true,
             "changedShortcuts": ["video", "trash"], "systemUsesKeys": true, "playsSound": false, "playsVideoSound": false, "opensAtLogin": true,
             "language": "zh-Hant", "shownLanguage": "zh-Hant", "appearance": "dark",
             "checksUpdates": false, "allowsAgents": false,
             "version": "0.1.0",
         })
     );
-    assert_eq!(fake.state().shortcuts, ["⇧⌘R", "⇧⌘6", "⌃⌘X"]);
+    assert_eq!(
+        fake.state().shortcuts,
+        [usual("R"), usual("6"), other.into()]
+    );
 }
 
 #[test]
@@ -136,18 +145,24 @@ fn opening_at_login_is_turned_on_only_once() {
 fn a_refused_key_leaves_the_old_one_working() {
     let root = tempfile::tempdir().unwrap();
     let fake = Fake::new(root.path()).unwrap();
-    fake.state().taken.insert("⇧⌘R".into());
+    fake.state().taken.insert(usual("R"));
     let service = fake.service().unwrap();
     for (key, answer) in [
-        ("KeyR", json!({"reason": "not-registered", "tried": "⇧⌘R"})),
+        (
+            "KeyR",
+            json!({"reason": "not-registered", "tried": usual("R")}),
+        ),
         (
             "Digit5",
-            json!({"reason": "used-by-system", "tried": "⇧⌘5"}),
+            json!({"reason": "used-by-system", "tried": usual("5")}),
         ),
-        ("Digit6", json!({"reason": "used-by-other", "tried": "⇧⌘6"})),
+        (
+            "Digit6",
+            json!({"reason": "used-by-other", "tried": usual("6")}),
+        ),
         (
             "Backspace",
-            json!({"reason": "used-by-other", "tried": "⇧⌘⌫"}),
+            json!({"reason": "used-by-other", "tried": usual("⌫")}),
         ),
         ("Escape", json!({"reason": "unknown-key"})),
     ] {
@@ -156,7 +171,7 @@ fn a_refused_key_leaves_the_old_one_working() {
         let refusal = ask(&service, keys(key)).unwrap_err();
 
         assert_eq!(serde_json::to_value(refusal).unwrap(), answer);
-        assert_eq!(fake.state().shortcuts, ["⇧⌘7", "⇧⌘6", "⇧⌘⌫"]);
+        assert_eq!(fake.state().shortcuts, [usual("7"), usual("6"), usual("⌫")]);
     }
 }
 
@@ -165,15 +180,15 @@ fn a_refused_key_leaves_the_old_one_working() {
 fn a_key_macos_gave_up_can_be_used() {
     let root = tempfile::tempdir().unwrap();
     let fake = Fake::new(root.path()).unwrap();
-    fake.state().system_keys.remove("⇧⌘4");
+    fake.state().system_keys.remove(&usual("4"));
     let service = fake.service().unwrap();
 
     ask(&service, keys("Digit4")).unwrap();
     let after = settings(&fake.service().unwrap());
 
-    assert_eq!(after["shortcut"], "⇧⌘4");
+    assert_eq!(after["shortcut"], usual("4"));
     assert_eq!(after["systemUsesKeys"], false);
-    assert_eq!(fake.state().shortcuts, ["⇧⌘4", "⇧⌘6", "⇧⌘⌫"]);
+    assert_eq!(fake.state().shortcuts, [usual("4"), usual("6"), usual("⌫")]);
 }
 
 #[test]
@@ -189,14 +204,14 @@ fn a_setting_that_cannot_be_saved_is_not_changed() {
     assert_eq!(json!(refusal), json!({"reason": "not-saved"}));
     assert_eq!(
         json!(refused_key),
-        json!({"reason": "not-saved", "tried": "⇧⌘R"})
+        json!({"reason": "not-saved", "tried": usual("R")})
     );
     let now = ask(&service, json!({"type": "settings"})).unwrap();
     assert_eq!(
         (&now["format"], &now["shortcut"]),
-        (&json!("mp4"), &json!("⇧⌘7"))
+        (&json!("mp4"), &json!(usual("7")))
     );
-    assert_eq!(fake.state().shortcuts, ["⇧⌘7", "⇧⌘6", "⇧⌘⌫"]);
+    assert_eq!(fake.state().shortcuts, [usual("7"), usual("6"), usual("⌫")]);
 }
 
 #[test]
@@ -303,9 +318,9 @@ fn each_shortcut_is_changed_on_its_own() {
 
     assert_eq!(
         (&view["shortcut"], &view["imageShortcut"]),
-        (&json!("⇧⌘7"), &json!("⇧⌘S"))
+        (&json!(usual("7")), &json!(usual("S")))
     );
-    assert_eq!(fake.state().shortcuts, ["⇧⌘7", "⇧⌘S", "⇧⌘⌫"]);
+    assert_eq!(fake.state().shortcuts, [usual("7"), usual("S"), usual("⌫")]);
 }
 
 #[test]

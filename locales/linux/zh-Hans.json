@@ -1,0 +1,30 @@
+{
+  "folders": {
+    "movies": "视频"
+  },
+  "menu": {
+    "showImage": "在文件夹中显示上次的图像",
+    "showVideo": "在文件夹中显示上次的视频"
+  },
+  "screen": {
+    "cancel": "按鼠标右键取消",
+    "carry": "拖移以移动录制区域"
+  },
+  "notice": {
+    "show": "在文件夹中显示"
+  },
+  "trouble": {
+    "noPicture": "未收到来自桌面的图像"
+  },
+  "settings": {
+    "pressKeys": "选择按键…"
+  },
+  "refusal": {
+    "login": "无法更改设置"
+  },
+  "permission": {
+    "ask": "请允许共享屏幕",
+    "askText": "在接下来的窗口中，选择要截取的显示器并共享给 ShoClip。\n截取的内容绝不会发送到外部。",
+    "open": "继续"
+  }
+}

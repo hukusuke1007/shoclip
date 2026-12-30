@@ -14,6 +14,7 @@ import {
 } from "../api";
 import { useCarry } from "../effects/useCarry";
 import { FOLDER } from "../marks";
+import { IS_LINUX } from "../os";
 import { LANGUAGES, type Language, useTexts } from "../texts";
 import { About } from "./About";
 import { Agents } from "./Agents";
@@ -55,7 +56,7 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
   );
   /** 新しいキーを待っているもの */
   const [waiting, setWaiting] = useState<Purpose | null>(null);
-  const { mutate: turnOff } = useMutation({ mutationFn: openKeyboard });
+  const { mutate: showKeyboard } = useMutation({ mutationFn: openKeyboard });
   const handlers = {
     mutationFn: askSettings,
     onSuccess: (next: Settings) => client.setQueryData(["settings"], next),
@@ -86,6 +87,22 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
     ) : null;
   const shortcut = (kind: Purpose, name = texts.settings.shortcut) => {
     const keys = allKeys[kind];
+    // Linux では、デスクトップの設定で決める。
+    if (IS_LINUX) {
+      return (
+        <div className="row">
+          <span id={`${kind}-label`}>{name}</span>
+          <button
+            type="button"
+            id={kind}
+            aria-labelledby={`${kind}-label ${kind}`}
+            onClick={() => showKeyboard()}
+          >
+            {keys.works ? keys.shortcut : texts.settings.pressKeys}
+          </button>
+        </div>
+      );
+    }
     const request = refused?.request;
     const isRefused =
       (request?.type === "set-shortcut" || request?.type === "reset-shortcut") &&
@@ -121,7 +138,7 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
             <button
               type="button"
               onMouseDown={(event) => event.preventDefault()}
-              onClick={() => turnOff()}
+              onClick={() => showKeyboard()}
             >
               {texts.permission.open}
             </button>
@@ -235,15 +252,17 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
 
             <Group title={texts.settings.video} mark="video">
               {shortcut("video")}
-              <div className="row">
-                <label htmlFor="format">{texts.settings.format}</label>
-                <Popup
-                  id="format"
-                  value={settings.format}
-                  choices={FORMATS}
-                  onChange={(format) => send({ type: "set-format", format })}
-                />
-              </div>
+              {!IS_LINUX && (
+                <div className="row">
+                  <label htmlFor="format">{texts.settings.format}</label>
+                  <Popup
+                    id="format"
+                    value={settings.format}
+                    choices={FORMATS}
+                    onChange={(format) => send({ type: "set-format", format })}
+                  />
+                </div>
+              )}
               {note("set-format")}
               <div className="row">
                 <label htmlFor="rate">{texts.settings.rate}</label>
@@ -262,9 +281,12 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
               {sound("video", texts.settings.recordSound)}
             </Group>
 
-            <Group title={texts.settings.preview} mark="trash">
-              {shortcut("trash", texts.notice.trash)}
-            </Group>
+            {/* Linux では、知らせを出している間だけ効くキーを作れない。 */}
+            {!IS_LINUX && (
+              <Group title={texts.settings.preview} mark="trash">
+                {shortcut("trash", texts.notice.trash)}
+              </Group>
+            )}
           </>
         )}
         {pane === "agents" && (

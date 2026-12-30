@@ -1,9 +1,11 @@
-//! 画面に出す文。`locales/<言語>.json` を、窓の中（React）と一緒に使う。
+//! 画面に出す文。`locales/<言語>.json` を、窓の中（React）と一緒に使う。Linux では、違う所だけを
+//! `locales/linux/<言語>.json` で上書きする。
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use serde::Deserialize;
+use serde_json::Value;
 use shoclip_core::language::Language;
 use shoclip_core::settings::Folder;
 
@@ -115,8 +117,10 @@ impl Texts {
     pub fn of(language: Language) -> &'static Self {
         static ALL: [OnceLock<Texts>; Language::ALL.len()] =
             [const { OnceLock::new() }; Language::ALL.len()];
-        ALL[language as usize]
-            .get_or_init(|| serde_json::from_str(source(language)).expect("訳のファイルを読めない"))
+        ALL[language as usize].get_or_init(|| {
+            let texts = read(language, cfg!(target_os = "linux"));
+            serde_json::from_value(texts).expect("訳のファイルを読めない")
+        })
     }
 
     /// 画面に出す、保存先の名前。選んだフォルダは、ホームを `~` にしたパスで見せる。
@@ -162,10 +166,28 @@ pub fn fill(text: &str, values: &[(&str, &str)]) -> String {
     filled + rest
 }
 
-const fn source(language: Language) -> &'static str {
+fn read(language: Language, is_linux: bool) -> Value {
+    let (all, linux) = source(language);
+    let read = |text| serde_json::from_str::<Value>(text).expect("訳のファイルを読めない");
+    let mut texts = read(all);
+    if is_linux && let Value::Object(sections) = read(linux) {
+        for (section, own) in sections {
+            if let (Value::Object(own), Value::Object(texts)) = (own, &mut texts[section]) {
+                texts.extend(own);
+            }
+        }
+    }
+    texts
+}
+
+/// どの OS でも使う文と、Linux だけの文。
+const fn source(language: Language) -> (&'static str, &'static str) {
     macro_rules! read {
         ($name:literal) => {
-            include_str!(concat!("../../../locales/", $name, ".json"))
+            (
+                include_str!(concat!("../../../locales/", $name, ".json")),
+                include_str!(concat!("../../../locales/linux/", $name, ".json")),
+            )
         };
     }
     match language {
@@ -184,13 +206,11 @@ const fn source(language: Language) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::{Map, Value};
 
     /// 文の名前と、その中の `{…}`。
-    fn shape(language: Language) -> Vec<(String, Vec<String>)> {
-        let all: Map<String, Value> = serde_json::from_str(source(language)).unwrap();
+    fn shape(language: Language, texts: &Value) -> Vec<(String, Vec<String>)> {
         let mut shape = Vec::new();
-        for (section, texts) in &all {
+        for (section, texts) in texts.as_object().unwrap() {
             for (key, text) in texts.as_object().unwrap() {
                 let text = text.as_str().unwrap();
                 assert!(!text.is_empty(), "{language:?} {section}.{key}");
@@ -209,9 +229,32 @@ mod tests {
     fn every_language_has_the_same_texts() {
         for language in Language::ALL {
             let _ = Texts::of(language);
-            assert_eq!(shape(language), shape(Language::En), "{language:?}");
+            for is_linux in [false, true] {
+                let shape = |language| shape(language, &read(language, is_linux));
+                assert_eq!(shape(language), shape(Language::En), "{language:?}");
+            }
         }
         assert_eq!(Texts::of(Language::ZhHant).menu.close, "關閉");
+    }
+
+    #[test]
+    fn linux_replaces_texts_that_every_system_has() {
+        let own = |language| serde_json::from_str::<Value>(source(language).1).unwrap();
+        let names = |language| {
+            let texts = shape(language, &own(language)).into_iter();
+            texts.map(|(name, _)| name).collect::<Vec<_>>()
+        };
+        for language in Language::ALL {
+            assert_eq!(names(language), names(Language::En), "{language:?}");
+            let known = shape(language, &read(language, false));
+            for name in names(language) {
+                assert!(known.iter().any(|(one, _)| *one == name), "{name}");
+            }
+            let shown = read(language, true).to_string();
+            for name in ["Finder", "访达"] {
+                assert!(!shown.contains(name), "{language:?} {name}");
+            }
+        }
     }
 
     #[test]

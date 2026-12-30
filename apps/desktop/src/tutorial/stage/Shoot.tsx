@@ -160,7 +160,8 @@ function ChangeKeys({ t, shortcut }: { t: number; shortcut: string }) {
   const { settings } = useTexts();
   const [clicked, done] = [1.5, 3];
   const waits = t > clicked && t < done;
-  const label = waits ? settings.pressKeys : t < clicked ? shortcut : "⌥⌘6";
+  const changed = shortcut.includes("+") ? "Ctrl+Alt+6" : "⌥⌘6";
+  const label = waits ? settings.pressKeys : t < clicked ? shortcut : changed;
   const width = widthOf(label, 12, 500) + 24;
   const come = go(t, 0.5, 1.35);
   const leave = go(t, done, done + 0.5);

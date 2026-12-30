@@ -42,7 +42,8 @@ pack() {
 says() { grep -Fq -- "$1" "$root/output"; }
 has() { [ "$("$command")" = "shoclip $1" ] && [ "$("$app/Contents/MacOS/shoclip")" = "shoclip $1" ]; }
 
-sed "s|folder=/Applications|folder=$root/Applications|" install.sh >"$root/install.sh"
+sed -e "s|folder=/Applications|folder=$root/Applications|" -e "s|/etc/os-release|$root/os-release|" \
+  install.sh >"$root/install.sh"
 check '置き場所を、一時フォルダに変えた' '! cmp -s install.sh "$root/install.sh"'
 
 fake curl 'for last; do :; done
@@ -54,7 +55,7 @@ app="$root/Applications/ShoClip.app"
 command="$HOME/.local/bin/shoclip"
 
 pack 0.1.0
-for system in 'Linux x86_64' 'Darwin x86_64' 'Darwin arm64 13.7'; do
+for system in 'FreeBSD amd64' 'Linux x86_64' 'Darwin x86_64' 'Darwin arm64 13.7'; do
   # shellcheck disable=SC2086
   on $system
   check "$system では、何も置かずに理由を伝える" \
@@ -113,3 +114,34 @@ rm -rf "$command" "$app"
 sed '$d' "$root/install.sh" >"$root/cut.sh"
 check '途中で切れたスクリプトは、何もしない' \
   'sh "$root/cut.sh" >"$root/output" 2>&1 && [ ! -s "$root/output" ] && [ ! -e "$command" ]'
+
+# ここから Linux。apt には何もさせず、渡されたものを残す。
+ubuntu() { printf 'ID=ubuntu\nVERSION_ID="%s"\nPRETTY_NAME="Ubuntu %s"\n' "$1" "$1" >"$root/os-release"; }
+fake apt-get 'echo "apt-get $*" >>"$ASKED"
+for last; do :; done
+cp "$last" "$HOME/installed.deb"'
+fake sudo 'echo sudo >>"$ASKED"; exec "$@"'
+fake id 'echo 1000'
+fake pgrep 'exit 1'
+echo new >"$release/ShoClip-linux-x64.deb"
+(cd "$release" && shasum -a 256 -- *.deb >SHA256SUMS)
+on Linux x86_64
+
+ubuntu 24.04
+: >"$ASKED"
+check '古い Ubuntu では、何も取らずに版を伝える' \
+  '! install && says "Ubuntu 26.04 or later, and this is Ubuntu 24.04" && [ ! -s "$ASKED" ]'
+ubuntu 26.04
+check 'Ubuntu では、.deb を apt で入れる' \
+  'install && [ "$(cat "$HOME/installed.deb")" = new ] && grep -q "^sudo" "$ASKED" && says "from your apps"'
+check 'リンクは作らない' '[ ! -e "$command" ]'
+fake id 'echo 0'
+: >"$ASKED"
+check 'root なら、sudo を使わない' 'install && ! grep -q "^sudo" "$ASKED"'
+fake pgrep 'exit 0'
+check '動いていれば、開き直しを案内する' 'install && says "Quit it from the top bar"'
+rm "$HOME/installed.deb"
+echo broken >>"$release/ShoClip-linux-x64.deb"
+check '中身が違う .deb は、入れない' '! install && says "checksum" && [ ! -e "$HOME/installed.deb" ]'
+on Linux riscv64
+check '配っていない CPU では、そう伝える' '! install && says "no version for riscv64"'
