@@ -91,6 +91,7 @@ function Page({ name, settings, time, onPlay }: PageProps) {
     shoot: [
       [image, <Keys key="image" shortcut={settings.imageShortcut} />],
       [video, <Keys key="video" shortcut={settings.shortcut} />],
+      [tutorial.give, tutorial.drag],
       [tutorial.changeKeys, capture],
     ],
     agents: [],

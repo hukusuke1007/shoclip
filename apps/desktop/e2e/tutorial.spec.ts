@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
 
-test.use({ hash: "#tutorial", viewport: { width: 600, height: 580 } });
+test.use({ hash: "#tutorial", viewport: { width: 600, height: 608 } });
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 /** 今見せている場面の行 */
@@ -59,6 +59,9 @@ test("絵は自分で進み、行を押すとその場面から見せる", async
   await button(page, "動画 ⇧ ⌘ 7").click();
   await expect(current(page)).toHaveText("動画⇧⌘7");
   await expect(page.locator(".stage")).toContainText("停止");
+  await button(page, "エージェントに渡す ドラッグ＆ドロップ").click();
+  await expect(current(page)).toHaveText("エージェントに渡すドラッグ＆ドロップ");
+  await expect(page.locator(".stage")).toContainText("エージェント");
 
   await button(page, "保存先はデスクトップ").click();
   await expect(current(page)).toHaveText("画像デスクトップ");

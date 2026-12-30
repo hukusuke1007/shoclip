@@ -103,7 +103,9 @@
   "tutorial": {
     "title": "Quick Guide",
     "shoot": "Capture with a shortcut",
-    "shootText": "Drag over an area and let go. You can change the keys in Settings.",
+    "shootText": "Drag over an area to capture it, then hand the capture to your agent.",
+    "give": "Give it to your agent",
+    "drag": "Drag and drop",
     "changeKeys": "Change the keys",
     "agents": "Your agent can capture too",
     "agentsText": "Set up MCP here, or later in Settings, and your agent can capture the screen by itself.",

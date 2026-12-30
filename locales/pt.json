@@ -103,7 +103,9 @@
   "tutorial": {
     "title": "Guia rápido",
     "shoot": "Capture com um atalho",
-    "shootText": "Arraste para selecionar uma área e solte. Você pode mudar as teclas nos Ajustes.",
+    "shootText": "Arraste para capturar uma área e entregue a captura ao seu agente.",
+    "give": "Entregar ao agente",
+    "drag": "Arrastar e soltar",
     "changeKeys": "Mudar as teclas",
     "agents": "Seu agente também captura",
     "agentsText": "Configure o MCP aqui, ou depois nos Ajustes, e seu agente poderá capturar a tela sozinho.",

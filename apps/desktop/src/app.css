@@ -873,6 +873,17 @@ kbd {
   display: flex;
   margin: 0 auto 0 -6px;
 }
+/* 言語と枚が替わっても、「次へ」の場所と幅は、なるべく変えない。 */
+.tutorial footer > button {
+  min-width: 76px;
+  height: 32px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.tutorial footer > .main {
+  min-width: 96px;
+}
 .tutorial nav button {
   display: grid;
   place-items: center;

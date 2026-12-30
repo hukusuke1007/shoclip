@@ -1,6 +1,6 @@
 import { useTexts } from "../../texts";
 import { type Film, go, mix, seen, snap, widthOf } from "./motion";
-import { AppWindow, around, type Box, Fade, MenuBar, Photo } from "./parts";
+import { AppWindow, around, between, type Box, Fade, MenuBar, Photo } from "./parts";
 
 export const ASK: Film = { length: 10.5, cuts: [{ at: 0, still: 9 }] };
 
@@ -26,12 +26,6 @@ export function Ask({ t }: { t: number }) {
   const { tutorial } = useTexts();
   const typed = tutorial.ask.slice(0, Math.round(tutorial.ask.length * go(t, 0.4, 1.8)));
   const fly = go(t, 3.5, 4.3);
-  const photo: Box = {
-    x: mix(RANGE.x, SMALL.x, fly),
-    y: mix(RANGE.y, SMALL.y, fly),
-    width: mix(RANGE.width, SMALL.width, fly),
-    height: mix(RANGE.height, SMALL.height, fly),
-  };
   return (
     <>
       <AppWindow {...TERMINAL} />
@@ -58,7 +52,7 @@ export function Ask({ t }: { t: number }) {
       </Line>
       {t > 3.4 && (
         <Fade opacity={seen(t, 3.4, ASK.length, 0.1)}>
-          <Photo from={RANGE} to={photo}>
+          <Photo from={RANGE} to={between(RANGE, SMALL, fly)}>
             <Form off={16} />
           </Photo>
         </Fade>

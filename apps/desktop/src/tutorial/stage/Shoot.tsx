@@ -1,4 +1,6 @@
 import { useTexts } from "../../texts";
+import { Chart, RANGE, REEL } from "./Chart";
+import { Give } from "./Give";
 import { type Film, go, mix, seen, snap, widthOf } from "./motion";
 import {
   AppWindow,
@@ -18,56 +20,25 @@ import {
   WIDTH,
 } from "./parts";
 
-/** 動画の場面と、キーを変える場面が始まる時刻 */
+/** 動画、渡す、キーを変える場面が始まる時刻 */
 const VIDEO = 4.8;
-const CHANGE = 11.8;
+const GIVE = 11.8;
+const CHANGE = 16.4;
 /** 場面の中で、範囲を選び終える時刻 */
 const CHOSEN = 2.35;
-/** 録画の長さ */
-const REEL = 2.5;
 
 export const SHOOT: Film = {
-  length: 16.6,
+  length: 21.2,
   cuts: [
     { at: 0, still: 3.6 },
     { at: VIDEO, still: VIDEO + CHOSEN + 1 },
+    { at: GIVE, still: GIVE + 2.1 },
     { at: CHANGE, still: CHANGE + 4 },
   ],
 };
 
 const WINDOW: Box = { x: 44, y: 42, width: 464, height: 250 };
-export const CARD: Box = { x: 220, y: 78, width: 224, height: 120 };
-const RANGE = around(CARD, 10);
 const CENTER = { x: RANGE.x + RANGE.width / 2, y: RANGE.y + RANGE.height / 2 };
-
-const BARS = [0.42, 0.66, 0.5, 0.82, 0.6, 0.94, 0.74];
-
-/** 撮られるもの。録画している間（`t` が 0 から `REEL` まで）は、棒が動く。 */
-export function Chart({ t = 0 }: { t?: number }) {
-  const { x, y, width, height } = CARD;
-  const step = (width - 24) / BARS.length;
-  const sway = 0.26 * Math.sin(Math.PI * Math.min(1, Math.max(0, t / REEL)));
-  return (
-    <>
-      <rect {...CARD} rx={7} fill="var(--side)" stroke="var(--line)" />
-      <path className="line" d={`M${x + 14} ${y + 16}h76M${x + 14} ${y + 27}h45`} />
-      {BARS.map((bar, index) => {
-        const tall = (height - 46) * Math.min(1, bar + sway * Math.sin(t * 5 + index * 0.9));
-        return (
-          <rect
-            key={bar}
-            x={x + 12 + step * (index + 0.16)}
-            y={y + height - 10 - tall}
-            width={step * 0.68}
-            height={tall}
-            rx={2.5}
-            fill="var(--off)"
-          />
-        );
-      })}
-    </>
-  );
-}
 
 const clock = (t: number) => `0:0${Math.min(3, Math.floor(t * 1.4))}`;
 
@@ -82,6 +53,7 @@ export function Shoot({ t, image, video }: { t: number; image: string; video: st
       <Take t={t} shortcut={image} saved={CHOSEN} isVideo={false} />
       <Take t={t - VIDEO} shortcut={video} saved={CHOSEN + REEL} isVideo />
       {isRecording && <Recording t={reel} />}
+      <Give t={t - GIVE} length={CHANGE - GIVE + 0.2} />
       <ChangeKeys t={t - CHANGE} shortcut={image} />
       <MenuBar time={isRecording ? clock(reel) : undefined} turn={snap(t, 2.3, 3.1)} />
     </>

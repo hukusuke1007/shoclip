@@ -1,8 +1,8 @@
 import { useTexts } from "../../texts";
+import { Chart, RANGE } from "./Chart";
 import { type Film, go, mix, seen } from "./motion";
 import {
-  around,
-  type Box,
+  between,
   Fade,
   MENU_ROW,
   MenuBar,
@@ -15,7 +15,6 @@ import {
   SETTINGS_WIDTH,
   SettingsWindow,
 } from "./parts";
-import { CARD, Chart } from "./Shoot";
 
 /** 動画の場面と、保存先を変える場面が始まる時刻 */
 const VIDEO = 2.7;
@@ -30,7 +29,6 @@ export const SAVE: Film = {
   ],
 };
 
-const RANGE = around(CARD, 10);
 const CENTER = { x: 196, y: 148 };
 
 /** 撮ったものがデスクトップに入り、設定で保存先を変える。 */
@@ -59,12 +57,7 @@ function Drop({ t, y, name, isVideo }: DropProps) {
   const width = 62;
   const file = { x: 494 - width / 2, y, width, height: (width * RANGE.height) / RANGE.width };
   const fly = go(t, 1.1, 1.85);
-  const now: Box = {
-    x: mix(held.x, file.x, fly),
-    y: mix(held.y, file.y, fly),
-    width: mix(held.width, file.width, fly),
-    height: mix(held.height, file.height, fly),
-  };
+  const now = between(held, file, fly);
   const open = fly > 0 ? mix(10, 0, go(t, 1.5, 2)) : 0;
   const photo = (
     <>

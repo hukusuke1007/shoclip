@@ -1,7 +1,7 @@
 import { type ReactNode, useId } from "react";
 import { CHECK, FOLDER, TRASH } from "../../marks";
 import { useTexts } from "../../texts";
-import { keysOf, widthOf } from "./motion";
+import { keysOf, mix, widthOf } from "./motion";
 
 /** 絵の大きさ。1 が 1 ポイント。 */
 export const WIDTH = 552;
@@ -20,6 +20,14 @@ export const around = ({ x, y, width, height }: Box, by: number): Box => ({
   y: y - by,
   width: width + by * 2,
   height: height + by * 2,
+});
+
+/** `from` から `to` へ、形と場所を変える途中。 */
+export const between = (from: Box, to: Box, at: number): Box => ({
+  x: mix(from.x, to.x, at),
+  y: mix(from.y, to.y, at),
+  width: mix(from.width, to.width, at),
+  height: mix(from.height, to.height, at),
 });
 
 export function Fade({ opacity, children }: { opacity: number; children: ReactNode }) {

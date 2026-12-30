@@ -103,7 +103,9 @@
   "tutorial": {
     "title": "Guida rapida",
     "shoot": "Acquisisci con una scorciatoia",
-    "shootText": "Trascina per selezionare un’area e rilascia. Puoi cambiare i tasti nelle Impostazioni.",
+    "shootText": "Trascina per acquisire un’area, poi passala al tuo agente.",
+    "give": "Passa all’agente",
+    "drag": "Trascina e rilascia",
     "changeKeys": "Cambia i tasti",
     "agents": "Anche il tuo agente può acquisire",
     "agentsText": "Configura MCP qui o nelle Impostazioni: il tuo agente acquisirà lo schermo da solo.",

@@ -159,7 +159,7 @@ fn show(app: &AppHandle, label: &str, page: &str) {
             .title_bar_style(TitleBarStyle::Overlay)
             .hidden_title(true)
             .traffic_light_position(LogicalPosition::new(14.0, 22.0))
-            .inner_size(600.0, 580.0)
+            .inner_size(600.0, 608.0)
             .resizable(false)
             .maximizable(false)
             .minimizable(false),

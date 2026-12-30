@@ -103,7 +103,9 @@
   "tutorial": {
     "title": "Guide rapide",
     "shoot": "Capturer avec un raccourci",
-    "shootText": "Sélectionnez une zone, puis relâchez. Le raccourci se change dans les Réglages.",
+    "shootText": "Sélectionnez une zone pour la capturer, puis donnez-la à votre agent.",
+    "give": "Donner à l’agent",
+    "drag": "Glisser-déposer",
     "changeKeys": "Modifier le raccourci",
     "agents": "Votre agent peut aussi capturer",
     "agentsText": "Avec MCP, votre agent capture l’écran lui-même. À activer ici ou dans les Réglages.",
