@@ -7,8 +7,8 @@ const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 
 /** 偽の OS で起きたこと */
 interface Happened {
-  /** 効いているショートカット */
-  shortcut: string | null;
+  /** 効いているショートカット。録画、画像の順 */
+  shortcuts: string[];
   opensAtLogin: boolean;
   asked: number;
   reopened: number;

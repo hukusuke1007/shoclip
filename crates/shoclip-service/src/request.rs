@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use shoclip_core::session::Kind;
 use shoclip_core::settings::Format;
 use shoclip_core::shortcut::{Shortcut, Unusable};
 
@@ -24,6 +25,7 @@ pub enum Request {
     /// ほかのフォルダを選ぶ。場所は、画面からは受け取らない
     PickFolder,
     SetShortcut {
+        kind: Kind,
         shortcut: Shortcut,
     },
     /// 新しいキーを待つ間は、今のショートカットで録画を始めない
@@ -70,6 +72,8 @@ pub enum Failure {
     TooSimple,
     UsedBySystem,
     UnknownKey,
+    /// もう片方のショートカットと同じ
+    UsedByOther,
     /// macOS に登録できない
     NotRegistered,
     /// 選べない値

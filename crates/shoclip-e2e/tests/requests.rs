@@ -11,7 +11,7 @@ fn ask(service: &Service, request: Value) -> Result<Value, Refusal> {
 }
 
 fn keys(key: &str) -> Value {
-    json!({"type": "set-shortcut", "shortcut": {
+    json!({"type": "set-shortcut", "kind": "video", "shortcut": {
         "control": false, "option": false, "shift": true, "command": true, "key": key
     }})
 }
@@ -26,7 +26,8 @@ fn the_first_settings_are_the_ones_we_promised() {
         json!({
             "format": "mp4", "rate": 30, "rates": [15, 30, 60],
             "folder": "desktop", "folderName": "デスクトップ",
-            "shortcut": "⇧⌘6", "hasShortcut": true, "opensAtLogin": false,
+            "shortcut": "⇧⌘6", "hasShortcut": true,
+            "imageShortcut": "⇧⌘7", "hasImageShortcut": true, "opensAtLogin": false,
         })
     );
 }
@@ -53,10 +54,11 @@ fn settings_survive_a_restart() {
         json!({
             "format": "gif", "rate": 10, "rates": [10, 20],
             "folder": "other", "folderName": "clips",
-            "shortcut": "⇧⌘R", "hasShortcut": true, "opensAtLogin": true,
+            "shortcut": "⇧⌘R", "hasShortcut": true,
+            "imageShortcut": "⇧⌘7", "hasImageShortcut": true, "opensAtLogin": true,
         })
     );
-    assert_eq!(fake.state().shortcut.as_deref(), Some("⇧⌘R"));
+    assert_eq!(fake.state().shortcuts, ["⇧⌘R", "⇧⌘7"]);
 }
 
 /// 断られたキーに替えて、録画を始められなくなることを防ぐ。
@@ -72,14 +74,15 @@ fn a_refused_key_leaves_the_old_one_working() {
             "Digit5",
             json!({"reason": "used-by-system", "tried": "⇧⌘5"}),
         ),
+        ("Digit7", json!({"reason": "used-by-other", "tried": "⇧⌘7"})),
         ("Escape", json!({"reason": "unknown-key"})),
     ] {
         ask(&service, json!({"type": "wait-for-keys", "waits": true})).unwrap();
-        assert_eq!(fake.state().shortcut, None);
+        assert!(fake.state().shortcuts.is_empty());
         let refusal = ask(&service, keys(key)).unwrap_err();
 
         assert_eq!(serde_json::to_value(refusal).unwrap(), answer);
-        assert_eq!(fake.state().shortcut.as_deref(), Some("⇧⌘6"));
+        assert_eq!(fake.state().shortcuts, ["⇧⌘6", "⇧⌘7"]);
     }
 }
 
@@ -103,7 +106,7 @@ fn a_setting_that_cannot_be_saved_is_not_changed() {
         (&now["format"], &now["shortcut"]),
         (&json!("mp4"), &json!("⇧⌘6"))
     );
-    assert_eq!(fake.state().shortcut.as_deref(), Some("⇧⌘6"));
+    assert_eq!(fake.state().shortcuts, ["⇧⌘6", "⇧⌘7"]);
 }
 
 #[test]
@@ -169,4 +172,20 @@ fn a_clip_can_go_elsewhere_when_the_folder_is_gone() {
         .place_in(&recording, &root.path().join("clips"), "clip")
         .unwrap();
     assert_eq!(fs::read_to_string(clip).unwrap(), "録画");
+}
+
+#[test]
+fn each_shortcut_is_changed_on_its_own() {
+    let root = tempfile::tempdir().unwrap();
+    let fake = Fake::new(root.path()).unwrap();
+    let service = fake.service().unwrap();
+    let mut request = keys("KeyS");
+    request["kind"] = json!("image");
+    let view = ask(&service, request).unwrap();
+
+    assert_eq!(
+        (&view["shortcut"], &view["imageShortcut"]),
+        (&json!("⇧⌘6"), &json!("⇧⌘S"))
+    );
+    assert_eq!(fake.state().shortcuts, ["⇧⌘6", "⇧⌘S"]);
 }

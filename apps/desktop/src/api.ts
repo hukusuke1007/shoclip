@@ -9,10 +9,15 @@ export interface Settings {
   folder: "desktop" | "movies" | "downloads" | "other";
   folderName: string;
   shortcut: string;
-  /** ショートカットを macOS に登録できているか */
+  /** 録画のショートカットを macOS に登録できているか */
   hasShortcut: boolean;
+  imageShortcut: string;
+  hasImageShortcut: boolean;
   opensAtLogin: boolean;
 }
+
+/** 撮るもの */
+export type Kind = "video" | "image";
 
 export interface Shortcut {
   control: boolean;
@@ -29,7 +34,7 @@ export type SettingsRequest =
   | { type: "set-rate"; rate: number }
   | { type: "set-folder"; folder: Exclude<Settings["folder"], "other"> }
   | { type: "pick-folder" }
-  | { type: "set-shortcut"; shortcut: Shortcut }
+  | { type: "set-shortcut"; kind: Kind; shortcut: Shortcut }
   | { type: "wait-for-keys"; waits: boolean }
   | { type: "set-login"; opens: boolean };
 
@@ -40,6 +45,7 @@ export interface Refusal {
     | "too-simple"
     | "used-by-system"
     | "unknown-key"
+    | "used-by-other"
     | "not-registered"
     | "not-allowed"
     | "not-saved"

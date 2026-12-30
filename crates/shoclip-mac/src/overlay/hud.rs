@@ -1,18 +1,20 @@
 //! 範囲のそばに出す、黒い面。録画中は時間と停止ボタン、止めた後は知らせを出す。
 
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use objc2::rc::Retained;
-use objc2::{AnyThread, MainThreadMarker, MainThreadOnly};
+use objc2::{AnyThread, MainThreadMarker};
 use objc2_app_kit::{
     NSBezierPath, NSCellImagePosition, NSColor, NSEvent, NSFont, NSImage, NSImageScaling,
-    NSImageView, NSPopUpMenuWindowLevel, NSTextField, NSView,
+    NSPopUpMenuWindowLevel, NSTextField, NSView,
 };
 use objc2_core_foundation::CGSize;
 use objc2_core_graphics::CGImage;
 use objc2_foundation::NSRect;
 use shoclip_core::geometry::{Point, Rect, Size, beside};
 
+use super::handle::{Handle, is_dragged};
 use super::parts::{Boxed, Button, Color, Panel, RADIUS, fill, label, png, rect, text};
 use super::screen::Screen;
 
@@ -40,6 +42,8 @@ pub enum Content<'a> {
 #[derive(Default)]
 pub struct Message<'a> {
     pub thumbnail: Option<&'a CGImage>,
+    /// 縮小画像をドラッグしたときに渡すもの
+    pub files: &'a [PathBuf],
     pub title: &'a str,
     pub text: &'a str,
     /// 最後の行。長いファイル名は、途中を省く
@@ -106,9 +110,12 @@ impl Hud {
         }
     }
 
-    /// マウスを載せているか。読んでいる途中で消さない。
+    /// マウスを載せているか、ドラッグしているか。使っている途中で消さない。
     #[must_use]
-    pub fn is_pointed(&self) -> bool {
+    pub fn is_used(&self) -> bool {
+        if is_dragged() {
+            return true;
+        }
         let (at, NSRect { origin, size }) = (NSEvent::mouseLocation(), self.panel.frame());
         (origin.x..=origin.x + size.width).contains(&at.x)
             && (origin.y..=origin.y + size.height).contains(&at.y)
@@ -190,7 +197,7 @@ fn card(message: &Message<'_>, press: &Rc<dyn Fn(Press)>, mtm: MainThreadMarker)
     let mut height: f64 = 0.0;
 
     if let Some(image) = message.thumbnail {
-        let tall = thumbnail(image, x, &view, mtm);
+        let tall = thumbnail(image, message.files, x, &view, mtm);
         height = height.max(tall);
         x += THUMBNAIL + PADDING;
     }
@@ -259,15 +266,19 @@ fn card(message: &Message<'_>, press: &Rc<dyn Fn(Press)>, mtm: MainThreadMarker)
     }
 }
 
-fn thumbnail(image: &CGImage, x: f64, view: &NSView, mtm: MainThreadMarker) -> f64 {
+fn thumbnail(
+    image: &CGImage,
+    files: &[PathBuf],
+    x: f64,
+    view: &NSView,
+    mtm: MainThreadMarker,
+) -> f64 {
     #[allow(clippy::cast_precision_loss)]
     let ratio = CGImage::height(Some(image)) as f64 / CGImage::width(Some(image)).max(1) as f64;
     // 縦長の範囲では、高さを抑えて中央に置く。
     let tall = (THUMBNAIL * ratio).round().clamp(40.0, 72.0);
-    let part = NSImageView::initWithFrame(
-        NSImageView::alloc(mtm),
-        rect(Rect::new(x, PADDING, THUMBNAIL, tall)),
-    );
+    let place = Rect::new(x, PADDING, THUMBNAIL, tall);
+    let part = Handle::new(place, files.to_vec(), mtm);
     let picture = NSImage::initWithCGImage_size(NSImage::alloc(), image, CGSize::new(0.0, 0.0));
     part.setImage(Some(&picture));
     part.setImageScaling(NSImageScaling::ScaleProportionallyUpOrDown);

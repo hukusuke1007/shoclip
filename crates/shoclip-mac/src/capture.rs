@@ -79,8 +79,8 @@ struct Shared {
 }
 
 /// Objective-C のオブジェクトを、別のスレッドへ渡す。
-struct Held<T>(T);
-// SAFETY: 中のオブジェクトは `Shared::queue` の上で、`work` を借りた1つの処理だけが使う。
+pub(crate) struct Held<T>(pub T);
+// SAFETY: 渡した側はもう使わない。録画では `Shared::queue` の上で、`work` を借りた1つの処理だけが使う。
 unsafe impl<T> Send for Held<T> {}
 
 #[derive(Default)]
@@ -197,18 +197,7 @@ impl Shared {
         let stream_of = |output: &Output| {
             // SAFETY: どれも、今の画面の一覧から取った有効なオブジェクトを渡す。
             unsafe {
-                let displays = content.displays();
-                let display = displays
-                    .iter()
-                    .find(|display| display.displayID() == shot.display)
-                    .ok_or("撮る画面が見つかりません")?;
-                let filter =
-                    SCContentFilter::initWithDisplay_excludingApplications_exceptingWindows(
-                        SCContentFilter::alloc(),
-                        &display,
-                        &own_application(content),
-                        &NSArray::new(),
-                    );
+                let filter = everything_but_us(content, shot.display)?;
                 let stream = SCStream::initWithFilter_configuration_delegate(
                     SCStream::alloc(),
                     &filter,
@@ -428,7 +417,29 @@ fn remove(file: &Path) {
     }
 }
 
-/// 自分の窓（枠と停止ボタン）を、録画から外す。
+/// `display` に見えているもの。自分の窓（選択画面、枠、停止ボタン）は外す。
+pub(crate) fn everything_but_us(
+    content: &SCShareableContent,
+    display: u32,
+) -> Result<Retained<SCContentFilter>, String> {
+    // SAFETY: どれも、今の画面の一覧から取った有効なオブジェクトを渡す。
+    unsafe {
+        let displays = content.displays();
+        let display = displays
+            .iter()
+            .find(|one| one.displayID() == display)
+            .ok_or("撮る画面が見つかりません")?;
+        Ok(
+            SCContentFilter::initWithDisplay_excludingApplications_exceptingWindows(
+                SCContentFilter::alloc(),
+                &display,
+                &own_application(content),
+                &NSArray::new(),
+            ),
+        )
+    }
+}
+
 fn own_application(content: &SCShareableContent) -> Retained<NSArray<SCRunningApplication>> {
     let own = i32::try_from(std::process::id()).unwrap_or(0);
     // SAFETY: 今の画面の一覧から取った、有効なオブジェクトだけを使う。
@@ -559,7 +570,7 @@ fn status(sample: &CMSampleBuffer) -> Option<SCFrameStatus> {
     }
 }
 
-fn describe(error: Option<&NSError>) -> String {
+pub(crate) fn describe(error: Option<&NSError>) -> String {
     error.map_or_else(
         || "画面を撮れませんでした".into(),
         |error| {

@@ -1,15 +1,17 @@
 //! 範囲のそばに出す知らせの文。
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use objc2_core_graphics::CGImage;
 use shoclip_mac::overlay::{Message, Press};
+
+use crate::store::is_image;
 
 pub enum Notice<'a> {
     Converting,
     Saved {
         folder: &'a str,
-        file: &'a Path,
+        file: &'a PathBuf,
         note: Option<Note>,
     },
     Unsaved {
@@ -19,11 +21,12 @@ pub enum Notice<'a> {
         reason: &'a str,
     },
     Copied {
-        file: &'a Path,
+        file: &'a PathBuf,
     },
     MakingFrames,
+    /// 動画と、コマの画像
     ForAgent {
-        frames: usize,
+        files: &'a [PathBuf],
     },
 }
 
@@ -80,10 +83,15 @@ impl Notice<'_> {
                 )
             },
             Self::Saved { folder, file, note } => Text {
-                buttons: &[
-                    ("Finder で表示", Press::Reveal),
-                    ("エージェント用にコピー", Press::CopyForAgent),
-                ],
+                // 画像はエージェントがそのまま見られるので、作り直さない。
+                buttons: if is_image(file) {
+                    &[("Finder で表示", Press::Reveal)]
+                } else {
+                    &[
+                        ("Finder で表示", Press::Reveal),
+                        ("エージェント用にコピー", Press::CopyForAgent),
+                    ]
+                },
                 ..text(
                     COPIED,
                     match note {
@@ -104,11 +112,11 @@ impl Notice<'_> {
                 ..text(
                     "保存できませんでした",
                     format!("「{folder}」に書き込めません"),
-                    "録画は残っています".into(),
+                    "撮ったものは残っています".into(),
                 )
             },
             Self::NotRecorded { reason } => {
-                text("録画できませんでした", (*reason).into(), String::new())
+                text("撮れませんでした", (*reason).into(), String::new())
             }
             Self::Copied { file } => text(COPIED, name(file), String::new()),
             Self::MakingFrames => text(
@@ -116,16 +124,28 @@ impl Notice<'_> {
                 "動画から、変わった所のコマを選んでいます".into(),
                 String::new(),
             ),
-            Self::ForAgent { frames: 0 } => text(
+            Self::ForAgent { files: [_] } => text(
                 COPIED,
                 "コマの画像を作れず、動画だけが入りました".into(),
                 String::new(),
             ),
-            Self::ForAgent { frames } => text(
+            Self::ForAgent { files } => text(
                 "エージェントに貼り付けられます",
-                format!("動画と、コマの画像 {frames}枚が入りました"),
+                format!("動画と、コマの画像 {}枚が入りました", files.len() - 1),
                 String::new(),
             ),
+        }
+    }
+
+    /// 縮小画像をドラッグしたときに渡すもの。
+    pub fn files(&self) -> &[PathBuf] {
+        match self {
+            Self::Saved { file, .. } | Self::Copied { file } => std::slice::from_ref(*file),
+            Self::ForAgent { files } => files,
+            Self::Converting
+            | Self::Unsaved { .. }
+            | Self::NotRecorded { .. }
+            | Self::MakingFrames => &[],
         }
     }
 
@@ -141,9 +161,14 @@ impl Notice<'_> {
 }
 
 impl Text {
-    pub fn message<'a>(&'a self, thumbnail: Option<&'a CGImage>) -> Message<'a> {
+    pub fn message<'a>(
+        &'a self,
+        thumbnail: Option<&'a CGImage>,
+        files: &'a [PathBuf],
+    ) -> Message<'a> {
         Message {
             thumbnail,
+            files,
             title: &self.title,
             text: &self.text,
             file: &self.file,

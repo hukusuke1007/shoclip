@@ -62,6 +62,16 @@ Release ==
   /\ engine' = [engine EXCEPT ![id + 1] = "starting"]
   /\ UNCHANGED <<notices, stored>>
 
+\* スクリーンショット。録画を挟まず、保存に進む。撮れなくても、同じ知らせが届く。
+ReleaseImage ==
+  /\ state = "selecting"
+  /\ state' = "storing"
+  /\ id' = id + 1
+  /\ asked' = FALSE
+  /\ notices' = notices \cup {[kind |-> "stored", id |-> id + 1]}
+  /\ stored' = [stored EXCEPT ![id + 1] = @ + 1]
+  /\ UNCHANGED engine
+
 \* 撮る側に止めるよう頼む。もう終わっていれば、何も起きない。
 Close(i) == engine' = [engine EXCEPT ![i] = IF @ \in Alive THEN "closing" ELSE @]
 
@@ -125,7 +135,7 @@ Stored(notice) ==
 Deliver == \E notice \in notices : Started(notice) \/ Ended(notice) \/ Stored(notice)
 
 Next ==
-  \/ Select \/ Cancel \/ Release \/ Stop
+  \/ Select \/ Cancel \/ Release \/ ReleaseImage \/ Stop
   \/ \E i \in Ids : FirstFrame(i) \/ End(i)
   \/ Deliver
 

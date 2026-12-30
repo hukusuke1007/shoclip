@@ -12,10 +12,10 @@ use std::time::{Duration, Instant};
 
 use dispatch2::{DispatchQueue, DispatchTime};
 use objc2::MainThreadMarker;
-use shoclip_core::geometry::{Rect, frame};
+use shoclip_core::geometry::{Rect, frame, still};
 use shoclip_core::limits::{SPARE_BYTES, longest};
 use shoclip_core::name;
-use shoclip_core::session::{Action, Event, Id, Session, State};
+use shoclip_core::session::{Action, Event, Id, Kind, Session, State};
 use shoclip_mac::capture::{self, Recording, Shot};
 use shoclip_mac::overlay::{Choice, Content, Frame, Hud, Press, Screen, Selection};
 use shoclip_mac::thumbnail::Thumbnail;
@@ -34,6 +34,8 @@ pub enum Signal {
     Session(Event),
     Chosen(Choice),
     Ended(Id, Result<(), String>),
+    /// 画像を撮れなかった
+    NotShot(Id, String),
     Progress(Id, f64),
     Stored(Id, Stored),
     /// 別の場所に保存した。取り消したら `None`
@@ -159,7 +161,12 @@ impl Control {
                 self.step(Event::Selected, mtm);
             }
             Signal::Ended(id, Ok(())) => self.step(Event::Ended(id), mtm),
-            Signal::Ended(id, Err(reason)) => self.failed(id, &reason, mtm),
+            Signal::Ended(id, Err(reason)) => {
+                if self.session.is_taking(id) {
+                    self.failed(id, &reason, mtm);
+                }
+            }
+            Signal::NotShot(id, reason) => self.failed(id, &reason, mtm),
             Signal::Progress(id, value) => {
                 if self.session.state() == (State::Storing { id })
                     && let Some(hud) = &self.hud
@@ -195,12 +202,12 @@ impl Control {
 
     /// 今終わると、撮ったものを失うか。
     fn is_busy(&self) -> bool {
-        self.is_moving || !matches!(self.session.state(), State::Idle | State::Selecting)
+        self.is_moving || !matches!(self.session.state(), State::Idle | State::Selecting { .. })
     }
 
     fn step(&mut self, event: Event, mtm: MainThreadMarker) {
         // 許可がないと、選んでも撮れない。先に許可を頼む。
-        if event == Event::Shortcut
+        if matches!(event, Event::Shortcut(_))
             && self.session.state() == State::Idle
             && !permission::is_allowed()
         {
@@ -208,12 +215,19 @@ impl Control {
             return;
         }
         match self.session.on(event) {
-            Some(Action::ShowSelection) => {
+            Some(Action::ShowSelection(kind)) => {
                 self.close_notice();
-                self.selection = Some(Selection::show(|choice| post(Signal::Chosen(choice)), mtm));
+                self.selection = None;
+                let hint = match kind {
+                    Kind::Video => "ドラッグして離すと、録画が始まる",
+                    Kind::Image => "ドラッグして離すと、画像を撮る",
+                };
+                let choose = |choice| post(Signal::Chosen(choice));
+                self.selection = Some(Selection::show(hint, choose, mtm));
             }
             Some(Action::HideSelection) => self.selection = None,
             Some(Action::Start(id)) => self.record(id, mtm),
+            Some(Action::Shoot(id)) => self.shoot(id),
             Some(Action::ShowTime(id)) => {
                 self.began = Some(Instant::now());
                 self.tick(id, mtm);
@@ -265,6 +279,26 @@ impl Control {
             capture::Notice::Started => post(Signal::Session(Event::Started(id))),
             capture::Notice::Ended(result) => post(Signal::Ended(id, result.map(|_| ()))),
         }));
+    }
+
+    fn shoot(&mut self, id: Id) {
+        self.selection = None;
+        self.copying += 1;
+        self.cut = None;
+        let Some((screen, region)) = self.place else {
+            return;
+        };
+        let service = self.service.clone();
+        thread::spawn(move || {
+            let frame = still(region, screen.scale);
+            let stem = name::stem(jiff::ZonedDateTime::now().datetime());
+            post(
+                match store::shoot(&service, screen.display, frame, stem, id) {
+                    Ok(stored) => Signal::Stored(id, stored),
+                    Err(reason) => Signal::NotShot(id, reason),
+                },
+            );
+        });
     }
 
     /// 経過時間を進める。上限に届いたら止める。
@@ -358,14 +392,6 @@ impl Control {
 
     /// 1枚も撮れなかった、または書けなかった。
     fn failed(&mut self, id: Id, reason: &str, mtm: MainThreadMarker) {
-        let is_ours = matches!(
-            self.session.state(),
-            State::Starting { id: now, .. } | State::Recording { id: now } | State::Stopping { id: now }
-                if now == id
-        );
-        if !is_ours {
-            return;
-        }
         self.finish();
         self.job = None;
         self.session.on(Event::Ended(id));
@@ -421,7 +447,10 @@ impl Control {
 
     fn copy(&mut self, files: &[&Path]) -> bool {
         self.copying += 1;
-        system::copy(files)
+        match files {
+            [file] if store::is_image(file) => system::copy_image(file),
+            _ => system::copy(files),
+        }
     }
 
     /// 動画と、代表のコマの画像を、一緒にクリップボードに入れる。
@@ -447,8 +476,8 @@ impl Control {
             .collect();
         self.copy(&files);
         if self.session.state() == State::Idle {
-            let frames = frames.len();
-            self.say(&Notice::ForAgent { frames }, self.place, mtm);
+            let files: Vec<_> = files.into_iter().map(Path::to_owned).collect();
+            self.say(&Notice::ForAgent { files: &files }, self.place, mtm);
         }
     }
 
@@ -522,7 +551,8 @@ impl Control {
             return;
         };
         let text = notice.text();
-        let message = text.message(self.thumbnail.as_ref().map(Thumbnail::image));
+        let thumbnail = self.thumbnail.as_ref().map(Thumbnail::image);
+        let message = text.message(thumbnail, notice.files());
         let content = Content::Message(message);
         self.hud = Some(Hud::show(&screen, region, &content, Rc::new(press), mtm));
         if let Some(seconds) = notice.seconds() {
@@ -545,7 +575,7 @@ impl Control {
         if notice != self.notice {
             return;
         }
-        if self.hud.as_ref().is_some_and(Hud::is_pointed) {
+        if self.hud.as_ref().is_some_and(Hud::is_used) {
             post_after(Duration::from_secs(1), Signal::Expired(notice));
         } else {
             self.close_notice();

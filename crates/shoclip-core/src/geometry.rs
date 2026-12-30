@@ -68,12 +68,12 @@ impl Rect {
     }
 }
 
-/// 撮る範囲と、できる動画の大きさ。
+/// 撮る範囲と、できる動画や画像の大きさ。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Frame {
     /// ディスプレイの中の位置（ポイント）
     pub source: Rect,
-    /// 動画の大きさ（ピクセル）。どちらも偶数
+    /// できるものの大きさ（ピクセル）。動画なら、どちらも偶数
     pub width: u32,
     pub height: u32,
 }
@@ -96,6 +96,18 @@ pub fn frame(region: Rect, scale: f64) -> Frame {
         source,
         width: shrink(width, ratio),
         height: shrink(height, ratio),
+    }
+}
+
+/// 画像を撮る範囲。縮めず、画面のピクセルをそのまま残す。
+#[must_use]
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+pub fn still(region: Rect, scale: f64) -> Frame {
+    let pixels = |side: f64| ((side * scale).round() as u32).max(1);
+    Frame {
+        source: region,
+        width: pixels(region.width),
+        height: pixels(region.height),
     }
 }
 
@@ -153,6 +165,18 @@ pub fn near_pointer(pointer: Point, size: Size, screen: Size) -> Point {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_image_keeps_every_pixel() {
+        let region = Rect::new(3.0, 5.0, 2001.0, 1333.0);
+
+        let sizes = [1.0, 2.0].map(|scale| still(region, scale));
+        assert_eq!(
+            sizes.map(|one| (one.width, one.height)),
+            [(2001, 1333), (4002, 2666)]
+        );
+        assert_eq!(sizes[1].source, region);
+    }
 
     const SCREEN: Size = Size {
         width: 1440.0,

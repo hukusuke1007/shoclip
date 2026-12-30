@@ -5,7 +5,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 /// 押したキー。`key` は、キーの位置を表す名前（`KeyboardEvent.code`）。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct Shortcut {
     pub control: bool,
@@ -27,19 +27,28 @@ pub enum Unusable {
     UnknownKey,
 }
 
-impl Default for Shortcut {
-    fn default() -> Self {
+impl Shortcut {
+    fn shift_command(key: &str) -> Self {
         Self {
-            control: false,
-            option: false,
             shift: true,
             command: true,
-            key: "Digit6".into(),
+            key: key.into(),
+            ..Self::default()
         }
     }
-}
 
-impl Shortcut {
+    /// 録画の、初めのショートカット。macOS の撮影（⇧⌘3〜5）の隣にする。
+    #[must_use]
+    pub fn video() -> Self {
+        Self::shift_command("Digit6")
+    }
+
+    /// スクリーンショットの、初めのショートカット。
+    #[must_use]
+    pub fn image() -> Self {
+        Self::shift_command("Digit7")
+    }
+
     /// # Errors
     /// 使えないキーなら、その理由を返す。
     pub fn check(&self) -> Result<(), Unusable> {
@@ -110,9 +119,11 @@ mod tests {
     }
 
     #[test]
-    fn the_default_can_be_used() {
-        assert_eq!(Shortcut::default().check(), Ok(()));
-        assert_eq!(Shortcut::default().to_string(), "⇧⌘6");
+    fn the_first_shortcuts_can_be_used() {
+        assert_eq!(Shortcut::video().check(), Ok(()));
+        assert_eq!(Shortcut::video().to_string(), "⇧⌘6");
+        assert_eq!(Shortcut::image().check(), Ok(()));
+        assert_eq!(Shortcut::image().to_string(), "⇧⌘7");
     }
 
     #[test]

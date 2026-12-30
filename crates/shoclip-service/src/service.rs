@@ -2,12 +2,15 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use serde_json::{Value, json};
+use shoclip_core::session::Kind;
 use shoclip_core::settings::{Folder, Settings};
 use shoclip_core::shortcut::Shortcut;
 
 use crate::files::{Files, NotPlaced, Record, place};
 use crate::request::{Failure, FolderChoice, Refusal, Request};
 use crate::system::System;
+
+const KINDS: [Kind; 2] = [Kind::Video, Kind::Image];
 
 pub struct Service {
     files: Files,
@@ -17,8 +20,8 @@ pub struct Service {
 
 struct Known {
     record: Record,
-    /// 今のショートカットを、macOS に登録できているか
-    has_shortcut: bool,
+    /// macOS に登録できているショートカット
+    working: Vec<Kind>,
     /// 新しいキーを待っていて、今のショートカットを外しているか
     waits: bool,
     /// 最後に見たとき、前回の動画があったか
@@ -35,7 +38,7 @@ impl Service {
             system,
             state: Mutex::new(Known {
                 record,
-                has_shortcut: false,
+                working: Vec::new(),
                 waits: false,
                 has_last,
             }),
@@ -56,21 +59,23 @@ impl Service {
         &self.files
     }
 
-    /// 保存してある設定のショートカットを効かせる。できなければ `false` を返す。
-    pub fn use_shortcut(&self) -> bool {
-        let shortcut = self.settings().shortcut;
-        let is_used = self.system.use_shortcut(Some(&shortcut)).is_ok();
+    /// 保存してある設定のショートカットを効かせる。どれかが効かなければ `false` を返す。
+    pub fn use_shortcuts(&self) -> bool {
+        let settings = self.settings();
+        let wanted = KINDS.map(|kind| (kind, settings.shortcut(kind)));
+        let working = self.system.use_shortcuts(&wanted);
+        let is_all = working.len() == KINDS.len();
         let mut state = self.state();
-        state.has_shortcut = is_used;
+        state.working = working;
         state.waits = false;
-        is_used
+        is_all
     }
 
     /// 新しいキーを待つのをやめる。キーを待ったまま窓を閉じると、画面からは頼めない。
     pub fn stop_waiting(&self) {
         let waits = self.state().waits;
         if waits {
-            self.use_shortcut();
+            self.use_shortcuts();
         }
     }
 
@@ -163,19 +168,19 @@ impl Service {
                     self.set_folder(self.known(folder))?;
                 }
             }
-            Request::SetShortcut { shortcut } => {
+            Request::SetShortcut { kind, shortcut } => {
                 let tried = shortcut.to_string();
-                self.set_shortcut(shortcut).map_err(|reason| {
+                self.set_shortcut(kind, shortcut).map_err(|reason| {
                     let tried = (reason != Failure::UnknownKey).then_some(tried);
                     Refusal { reason, tried }
                 })?;
             }
             Request::WaitForKeys { waits: true } => {
                 self.state().waits = true;
-                let _ = self.system.use_shortcut(None);
+                let _ = self.system.use_shortcuts(&[]);
             }
             Request::WaitForKeys { waits: false } => {
-                self.use_shortcut();
+                self.use_shortcuts();
             }
             Request::SetLogin { opens } => {
                 self.system
@@ -214,7 +219,9 @@ impl Service {
             },
             "folderName": name_of(&settings.folder),
             "shortcut": settings.shortcut.to_string(),
-            "hasShortcut": state.has_shortcut,
+            "hasShortcut": state.working.contains(&Kind::Video),
+            "imageShortcut": settings.image_shortcut.to_string(),
+            "hasImageShortcut": state.working.contains(&Kind::Image),
             "opensAtLogin": opens_at_login,
         })
     }
@@ -248,19 +255,26 @@ impl Service {
     }
 
     /// 断ったときは、前のショートカットを効かせ直す。
-    fn set_shortcut(&self, shortcut: Shortcut) -> Result<(), Failure> {
-        let changed = self.try_shortcut(shortcut);
-        self.use_shortcut();
+    fn set_shortcut(&self, kind: Kind, shortcut: Shortcut) -> Result<(), Failure> {
+        let changed = self.try_shortcut(kind, shortcut);
+        self.use_shortcuts();
         changed
     }
 
-    fn try_shortcut(&self, shortcut: Shortcut) -> Result<(), Failure> {
+    fn try_shortcut(&self, kind: Kind, shortcut: Shortcut) -> Result<(), Failure> {
         shortcut.check()?;
-        self.system
-            .use_shortcut(Some(&shortcut))
-            .map_err(|_| Failure::NotRegistered)?;
+        let settings = self.settings();
+        if KINDS
+            .iter()
+            .any(|other| *other != kind && *settings.shortcut(*other) == shortcut)
+        {
+            return Err(Failure::UsedByOther);
+        }
+        if self.system.use_shortcuts(&[(kind, &shortcut)]).is_empty() {
+            return Err(Failure::NotRegistered);
+        }
         self.change(|settings| {
-            settings.shortcut = shortcut;
+            *settings.shortcut_mut(kind) = shortcut;
             Ok(())
         })
     }

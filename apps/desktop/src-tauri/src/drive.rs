@@ -13,7 +13,7 @@ use objc2::rc::Retained;
 use objc2_app_kit::NSPasteboard;
 use objc2_foundation::NSString;
 use shoclip_core::geometry::Rect;
-use shoclip_core::session::Event;
+use shoclip_core::session::{Event, Kind};
 use shoclip_mac::overlay::{Choice, Press, Screen, stay_behind};
 
 use crate::control::{Signal, post};
@@ -45,7 +45,8 @@ pub fn start() -> bool {
             };
             let began = Instant::now();
             post(match words.first().copied().unwrap_or_default() {
-                "shortcut" => Signal::Session(Event::Shortcut),
+                "shortcut" => Signal::Session(Event::Shortcut(Kind::Video)),
+                "image" => Signal::Session(Event::Shortcut(Kind::Image)),
                 "cancel" => Signal::Chosen(Choice::Cancel),
                 "region" => {
                     let display: u32 = words.get(1).and_then(|one| one.parse().ok()).unwrap_or(0);

@@ -1,7 +1,7 @@
 //! 設定のファイル、撮っている途中のファイル、できた動画の置き場所。
 
-use std::ffi::OsString;
 use std::fs::{self, File};
+use std::hash::{BuildHasher, Hasher, RandomState};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
@@ -140,22 +140,29 @@ pub fn place(from: &Path, folder: &Path, stem: &str) -> Result<PathBuf, NotPlace
 fn copy(from: &Path, to: &Path) -> io::Result<()> {
     // 名前を先に取り、別の名前に写してから置き換える。途中で終わっても、できた動画に見えるものを残さない。
     File::create_new(to)?;
-    let mut hidden = OsString::from(".");
-    hidden.push(to.file_name().unwrap_or_default());
-    hidden.push(".part");
-    let part = to.with_file_name(hidden);
-    let copied = File::open(from)
-        .and_then(|mut source| {
-            let mut target = File::create(&part)?;
-            io::copy(&mut source, &mut target)?;
-            target.sync_all()
+    let copied = copy_beside(from, to).and_then(|part| {
+        fs::rename(&part, to).inspect_err(|_| {
+            let _ = fs::remove_file(&part);
         })
-        .and_then(|()| fs::rename(&part, to));
+    });
     if copied.is_err() {
-        let _ = fs::remove_file(&part);
         let _ = fs::remove_file(to);
     }
     copied
+}
+
+/// `to` と同じフォルダに、隠しファイルとして写す。
+fn copy_beside(from: &Path, to: &Path) -> io::Result<PathBuf> {
+    // 共有フォルダでは、ほかの人が先に同じ名前のリンクを置ける。推測できない名前にし、あれば開かない。
+    let random = RandomState::new().build_hasher().finish();
+    let part = to.with_file_name(format!(".shoclip-{random:016x}.part"));
+    let mut source = File::open(from)?;
+    let mut target =
+        File::create_new(&part).map_err(|error| io::Error::other(error.to_string()))?;
+    let copied = io::copy(&mut source, &mut target).and_then(|_| target.sync_all());
+    copied.map(|()| part.clone()).inspect_err(|_| {
+        let _ = fs::remove_file(&part);
+    })
 }
 
 #[cfg(test)]

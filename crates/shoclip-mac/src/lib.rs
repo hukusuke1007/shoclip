@@ -1,4 +1,4 @@
-//! macOS で画面を撮り、MP4 と GIF に書き出し、クリップボードに入れる。
+//! macOS で画面を撮り、MP4、GIF、PNG に書き出し、クリップボードに入れる。
 #![cfg(target_os = "macos")]
 
 pub mod capture;
@@ -8,7 +8,9 @@ pub mod gif;
 pub mod overlay;
 pub mod permission;
 pub mod sheet;
+pub mod still;
 pub mod thumbnail;
 
+mod canvas;
 mod dictionary;
 mod video;

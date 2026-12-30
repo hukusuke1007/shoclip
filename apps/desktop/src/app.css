@@ -82,7 +82,7 @@ button.main:hover {
   justify-items: start;
 }
 .form > label:not(.check),
-.form > #shortcut-label {
+.form > .name {
   grid-column: 1;
   justify-self: end;
 }

@@ -15,12 +15,9 @@ use std::sync::Arc;
 
 use objc2::MainThreadMarker;
 use serde_json::Value;
-use shoclip_core::session::Event;
 use shoclip_service::{Failure, Files, Refusal, Request, Service};
 use tauri::{ActivationPolicy, Manager, RunEvent, State, WindowEvent};
-use tauri_plugin_global_shortcut::ShortcutState;
 
-use crate::control::{Signal, post};
 use crate::system::Desktop;
 
 /// 窓からの頼みごとは、すべてここを通る。
@@ -50,15 +47,7 @@ fn main() {
     builder
         // 起動しただけで、使っているアプリからフォーカスを奪わない。窓を出すときは、自分で前に出る。
         .activate_ignoring_other_apps(false)
-        .plugin(
-            tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(|_, _, event| {
-                    if event.state() == ShortcutState::Pressed {
-                        post(Signal::Session(Event::Shortcut));
-                    }
-                })
-                .build(),
-        )
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .menu(tray::app_menu)
         .on_window_event(|window, event| {
             if matches!(event, WindowEvent::Destroyed) {
@@ -100,12 +89,12 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn Error>> {
     if drive::start() {
         return Ok(());
     }
-    let has_shortcut = service.use_shortcut();
+    let has_shortcuts = service.use_shortcuts();
     // メニューバーに出ただけでは、起動したことも、使うキーも分からない。
     if is_first {
         service.keep();
         windows::show_first(handle);
-    } else if !has_shortcut {
+    } else if !has_shortcuts {
         windows::show_settings(handle);
     }
     Ok(())

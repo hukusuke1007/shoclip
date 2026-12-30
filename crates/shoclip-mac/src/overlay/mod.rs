@@ -4,6 +4,7 @@
 //! どの窓も、使っているアプリからフォーカスを奪わない。奪うと、止めた後の ⌘V がそのアプリに届かない。
 
 mod frame;
+mod handle;
 mod hud;
 mod parts;
 mod screen;

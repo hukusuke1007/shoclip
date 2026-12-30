@@ -7,16 +7,22 @@ use std::sync::mpsc::channel;
 use block2::RcBlock;
 use dispatch2::DispatchQueue;
 use objc2::MainThreadMarker;
+use objc2::rc::Retained;
 use objc2_app_kit::{
     NSApplication, NSModalResponse, NSModalResponseOK, NSOpenPanel, NSPasteboard, NSWorkspace,
 };
 use objc2_foundation::{NSArray, NSString, NSURL};
 use objc2_service_management::{SMAppService, SMAppServiceStatus};
+use shoclip_core::session::{Event, Kind};
 use shoclip_core::shortcut::Shortcut;
+use shoclip_mac::clipboard;
 use shoclip_service::System;
 use tauri::{AppHandle, Manager};
-use tauri_plugin_global_shortcut::GlobalShortcutExt;
+use tauri_plugin_global_shortcut::{
+    GlobalShortcutExt, Shortcut as Keys, ShortcutEvent, ShortcutState,
+};
 
+use crate::control::{Signal, post};
 use crate::tray;
 use crate::windows;
 
@@ -96,13 +102,23 @@ impl System for Desktop {
         answer.recv().ok().flatten()
     }
 
-    fn use_shortcut(&self, shortcut: Option<&Shortcut>) -> Result<(), String> {
+    fn use_shortcuts(&self, wanted: &[(Kind, &Shortcut)]) -> Vec<Kind> {
         let keys = self.app.global_shortcut();
-        keys.unregister_all().map_err(|error| error.to_string())?;
-        shortcut.map_or(Ok(()), |shortcut| {
-            keys.register(tray::accelerator(shortcut).as_str())
-                .map_err(|error| error.to_string())
-        })
+        if let Err(error) = keys.unregister_all() {
+            eprintln!("前のショートカットを外せませんでした: {error}");
+        }
+        let register = |(kind, shortcut): &(Kind, &Shortcut)| {
+            let kind = *kind;
+            let pressed = move |_: &AppHandle, _: &Keys, event: ShortcutEvent| {
+                if event.state() == ShortcutState::Pressed {
+                    post(Signal::Session(Event::Shortcut(kind)));
+                }
+            };
+            keys.on_shortcut(tray::accelerator(shortcut).as_str(), pressed)
+                .is_ok()
+                .then_some(kind)
+        };
+        wanted.iter().filter_map(register).collect()
     }
 
     fn opens_at_login(&self) -> bool {
@@ -159,11 +175,19 @@ pub fn reveal(file: &Path) {
 }
 
 pub fn copy(files: &[&Path]) -> bool {
+    clipboard::copy(files, &pasteboard())
+}
+
+pub fn copy_image(file: &Path) -> bool {
+    clipboard::copy_image(file, &pasteboard())
+}
+
+fn pasteboard() -> Retained<NSPasteboard> {
     #[cfg(feature = "drive")]
     if is_driven() {
-        return shoclip_mac::clipboard::copy(files, &crate::drive::pasteboard());
+        return crate::drive::pasteboard();
     }
-    shoclip_mac::clipboard::copy(files, &NSPasteboard::generalPasteboard())
+    NSPasteboard::generalPasteboard()
 }
 
 /// 通しの確認で動いているか。使っている人の前に、窓を出さない。

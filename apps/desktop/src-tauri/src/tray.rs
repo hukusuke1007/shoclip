@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use objc2_app_kit::NSFont;
-use shoclip_core::session::Event;
+use shoclip_core::session::{Event, Kind};
 use shoclip_core::shortcut::Shortcut;
 use shoclip_service::Service;
 use tauri::image::Image;
@@ -12,6 +12,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, Tray
 use tauri::{AppHandle, Manager, Wry, include_image};
 
 use crate::control::{Signal, post};
+use crate::store::is_image;
 use crate::windows;
 
 const TRAY: &str = "tray";
@@ -92,26 +93,39 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let service = app.state::<Arc<Service>>();
     let item =
         |id: &str, text: &str, key: Option<&str>| MenuItem::with_id(app, id, text, true, key);
-    let keys = accelerator(&service.settings().shortcut);
+    let settings = service.settings();
+    let keys = [&settings.shortcut, &settings.image_shortcut].map(accelerator);
     let line = || PredefinedMenuItem::separator(app);
 
     let menu = Menu::with_items(
         app,
-        &[&item("record", "範囲を録画", Some(&keys))?, &line()?],
+        &[
+            &item("record", "範囲を録画", Some(&keys[0]))?,
+            &item("shoot", "範囲の画像を撮る", Some(&keys[1]))?,
+            &line()?,
+        ],
     )?;
     let mut clips: Vec<MenuItem<Wry>> = Vec::new();
     if crate::control::has_unsaved() {
-        clips.push(item("save", "保存できなかった動画を保存…", None)?);
+        clips.push(item("save", "保存できなかったものを保存…", None)?);
     }
-    if service.last().is_some() {
-        clips.push(item("copy", "前回の動画をコピー", None)?);
-        clips.push(item("agent", "前回の動画をエージェント用にコピー", None)?);
-        clips.push(item("reveal", "前回の動画を Finder で表示", None)?);
+    if let Some(last) = service.last() {
+        let is_image = is_image(&last);
+        let what = if is_image { "画像" } else { "動画" };
+        clips.push(item("copy", &format!("前回の{what}をコピー"), None)?);
+        if !is_image {
+            clips.push(item("agent", "前回の動画をエージェント用にコピー", None)?);
+        }
+        clips.push(item(
+            "reveal",
+            &format!("前回の{what}を Finder で表示"),
+            None,
+        )?);
     }
     if clips.is_empty() {
         clips.push(MenuItem::new(
             app,
-            "まだ動画がありません",
+            "まだ何も撮っていません",
             false,
             None::<&str>,
         )?);
@@ -136,7 +150,8 @@ pub fn app_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 
 pub fn pressed(app: &AppHandle, id: &str) {
     match id {
-        "record" => post(Signal::Session(Event::Shortcut)),
+        "record" => post(Signal::Session(Event::Shortcut(Kind::Video))),
+        "shoot" => post(Signal::Session(Event::Shortcut(Kind::Image))),
         "save" => post(Signal::SaveElsewhere),
         "copy" => post(Signal::CopyLast),
         "agent" => post(Signal::CopyLastForAgent),
@@ -173,7 +188,7 @@ mod tests {
             control: true,
             option: true,
             key: key.into(),
-            ..Shortcut::default()
+            ..Shortcut::video()
         }
     }
 

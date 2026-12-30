@@ -5,15 +5,15 @@ use std::path::{Path, PathBuf};
 use objc2::AnyThread;
 use objc2::rc::{Retained, autoreleasepool};
 use objc2_app_kit::{
-    NSBitmapImageFileType, NSBitmapImageRep, NSColor, NSDeviceRGBColorSpace, NSFont,
-    NSFontAttributeName, NSForegroundColorAttributeName, NSGraphicsContext, NSImageInterpolation,
-    NSRectFill, NSStringDrawing,
+    NSBitmapImageFileType, NSBitmapImageRep, NSColor, NSFont, NSFontAttributeName,
+    NSForegroundColorAttributeName, NSRectFill, NSStringDrawing,
 };
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_foundation::{NSDictionary, NSString};
 use shoclip_core::moments::{Step, moments};
 use shoclip_core::sheet::{GAP, LINE, MOST_SHEETS, PER_SHEET, layout};
 
+use crate::canvas::{empty, paint};
 use crate::gif::play::Player;
 use crate::thumbnail::frame_at;
 use crate::video::{Picture, Video};
@@ -141,31 +141,26 @@ fn sheet(moments: &[Moment], from: usize, title: &str, file: &Path) -> Result<()
     );
     let (width, height) = layout.size();
     let canvas = empty(width, height).ok_or_else(failed)?;
-    let context =
-        NSGraphicsContext::graphicsContextWithBitmapImageRep(&canvas).ok_or_else(failed)?;
-
-    NSGraphicsContext::saveGraphicsState_class();
-    NSGraphicsContext::setCurrentContext(Some(&context));
-    context.setImageInterpolation(NSImageInterpolation::High);
     // 下が原点の座標に、上から数えた位置を直す。
     let area = |x: f64, y: f64, width: f64, tall: f64| {
         CGRect::new(CGPoint::new(x, height - y - tall), CGSize::new(width, tall))
     };
-    NSColor::colorWithSRGBRed_green_blue_alpha(0.11, 0.11, 0.12, 1.0).set();
-    NSRectFill(area(0.0, 0.0, width, height));
-    write(title, area(GAP, GAP, width, LINE).origin);
-    for (at, moment) in moments.iter().enumerate() {
-        let (x, y) = layout.place(at);
-        write(
-            &format!("{}  {}", from + at, clock(moment.seconds)),
-            area(x, y, 0.0, LINE).origin,
-        );
-        moment
-            .image
-            .drawInRect(area(x, y + LINE, layout.width, layout.height));
-    }
-    context.flushGraphics();
-    NSGraphicsContext::restoreGraphicsState_class();
+    paint(&canvas, || {
+        NSColor::colorWithSRGBRed_green_blue_alpha(0.11, 0.11, 0.12, 1.0).set();
+        NSRectFill(area(0.0, 0.0, width, height));
+        write(title, area(GAP, GAP, width, LINE).origin);
+        for (at, moment) in moments.iter().enumerate() {
+            let (x, y) = layout.place(at);
+            write(
+                &format!("{}  {}", from + at, clock(moment.seconds)),
+                area(x, y, 0.0, LINE).origin,
+            );
+            moment
+                .image
+                .drawInRect(area(x, y + LINE, layout.width, layout.height));
+        }
+    })
+    .ok_or_else(failed)?;
 
     // SAFETY: 追加の設定はない。
     let png = unsafe {
@@ -190,17 +185,6 @@ fn write(text: &str, at: CGPoint) {
 fn clock(seconds: f64) -> String {
     let minutes = (seconds / 60.0).floor();
     format!("{minutes}:{:04.1}", (seconds - minutes * 60.0).min(59.9))
-}
-
-fn empty(width: f64, height: f64) -> Option<Retained<NSBitmapImageRep>> {
-    // SAFETY: 画素を置く場所は、AppKit が用意する。
-    unsafe {
-        #[allow(clippy::cast_possible_truncation)]
-        NSBitmapImageRep::initWithBitmapDataPlanes_pixelsWide_pixelsHigh_bitsPerSample_samplesPerPixel_hasAlpha_isPlanar_colorSpaceName_bytesPerRow_bitsPerPixel(
-            NSBitmapImageRep::alloc(), std::ptr::null_mut(), width as isize, height as isize,
-            8, 4, true, false, NSDeviceRGBColorSpace, 0, 32,
-        )
-    }
 }
 
 fn bitmap(picture: &Picture, (width, height): (u32, u32)) -> Option<Retained<NSBitmapImageRep>> {

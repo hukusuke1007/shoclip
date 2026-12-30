@@ -71,9 +71,12 @@ fn main() {
         save(name, draw_hud(&Content::Message(message), mtm));
     }
     let screen = Screen::pretend(720.0, 450.0);
-    save("before.png", draw_selection(screen, None, mtm));
+    save(
+        "before.png",
+        draw_selection(screen, "ドラッグして離すと、録画が始まる", None, mtm),
+    );
     let drag = (Point { x: 90.0, y: 80.0 }, Point { x: 560.0, y: 330.0 });
-    save("drag.png", draw_selection(screen, Some(drag), mtm));
+    save("drag.png", draw_selection(screen, "", Some(drag), mtm));
 }
 
 #[cfg(not(target_os = "macos"))]

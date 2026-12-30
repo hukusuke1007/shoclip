@@ -34,9 +34,9 @@ type Choose = Rc<dyn Fn(Choice)>;
 pub struct Selection(Vec<Retained<Panel>>);
 
 impl Selection {
-    /// すべてのディスプレイに出す。`choose` は1回だけ呼ぶ。
+    /// すべてのディスプレイに出す。`hint` は、離すと何が起きるか。`choose` は1回だけ呼ぶ。
     #[must_use]
-    pub fn show(choose: impl Fn(Choice) + 'static, mtm: MainThreadMarker) -> Self {
+    pub fn show(hint: &str, choose: impl Fn(Choice) + 'static, mtm: MainThreadMarker) -> Self {
         let is_done = Cell::new(false);
         let choose: Choose = Rc::new(move |choice| {
             if !is_done.replace(true) {
@@ -48,7 +48,7 @@ impl Selection {
             .map(|screen| {
                 let place = screen.place(screen.whole());
                 let panel = Panel::new(place, NSScreenSaverWindowLevel, true, mtm);
-                let view = Area::new(screen, choose.clone(), mtm);
+                let view = Area::new(screen, hint, choose.clone(), mtm);
                 panel.setContentView(Some(&view));
                 panel.setAcceptsMouseMovedEvents(true);
                 panel.makeFirstResponder(Some(&view));
@@ -204,7 +204,7 @@ define_class!(
 );
 
 impl Area {
-    fn new(screen: Screen, choose: Choose, mtm: MainThreadMarker) -> Retained<Self> {
+    fn new(screen: Screen, hint: &str, choose: Choose, mtm: MainThreadMarker) -> Retained<Self> {
         let shade = CAShapeLayer::new();
         shade.setFillColor(Some(&DIM.fade(0.42).CGColor()));
         // SAFETY: QuartzCore が持つ定数。
@@ -219,7 +219,7 @@ impl Area {
             choose,
             shade: shade.clone(),
             line: line.clone(),
-            hint: Tag::new(&["ドラッグして離すと、録画が始まる", "Esc で取り消し"], mtm),
+            hint: Tag::new(&[hint, "Esc で取り消し"], mtm),
             size: RefCell::new(Tag::new(&["0 × 0"], mtm)),
             from: Cell::new(None),
         });
@@ -365,10 +365,11 @@ fn cross() -> Retained<NSCursor> {
 #[must_use]
 pub fn draw(
     screen: Screen,
+    hint: &str,
     drag: Option<(Point, Point)>,
     mtm: MainThreadMarker,
 ) -> Option<Vec<u8>> {
-    let view = Area::new(screen, Rc::new(|_| ()), mtm);
+    let view = Area::new(screen, hint, Rc::new(|_| ()), mtm);
     match drag {
         Some((from, to)) => view.drag(from, to),
         None => view.point(Point {

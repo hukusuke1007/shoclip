@@ -168,7 +168,7 @@ impl App {
             state.refuses_login = refuses;
         }
         json!({
-            "shortcut": state.shortcut,
+            "shortcuts": state.shortcuts,
             "opensAtLogin": state.opens_at_login,
             "asked": state.asked,
             "reopened": state.reopened,

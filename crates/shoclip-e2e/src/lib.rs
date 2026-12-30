@@ -6,6 +6,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use shoclip_core::session::Kind;
 use shoclip_core::shortcut::Shortcut;
 use shoclip_service::{Files, Service, System};
 
@@ -13,7 +14,7 @@ use shoclip_service::{Files, Service, System};
 #[derive(Debug, Default)]
 pub struct State {
     /// 効いているショートカット
-    pub shortcut: Option<String>,
+    pub shortcuts: Vec<String>,
     /// ほかのアプリが使っているショートカット
     pub taken: HashSet<String>,
     pub opens_at_login: bool,
@@ -56,7 +57,7 @@ impl Fake {
     pub fn service(self: &Arc<Self>) -> io::Result<Service> {
         let files = Files::new(&self.root.join("config"), &self.root.join("cache"))?;
         let service = Service::new(files, self.clone());
-        service.use_shortcut();
+        service.use_shortcuts();
         Ok(service)
     }
 }
@@ -74,17 +75,18 @@ impl System for Fake {
     fn pick_folder(&self, _now: &Path) -> Option<PathBuf> {
         self.state().picked.clone()
     }
-    fn use_shortcut(&self, shortcut: Option<&Shortcut>) -> Result<(), String> {
+    fn use_shortcuts(&self, wanted: &[(Kind, &Shortcut)]) -> Vec<Kind> {
         let mut state = self.state();
-        state.shortcut = None;
-        let Some(shortcut) = shortcut.map(ToString::to_string) else {
-            return Ok(());
-        };
-        if state.taken.contains(&shortcut) {
-            return Err("使われている".into());
+        let mut working = Vec::new();
+        state.shortcuts.clear();
+        for (kind, shortcut) in wanted {
+            let shortcut = shortcut.to_string();
+            if !state.taken.contains(&shortcut) {
+                state.shortcuts.push(shortcut);
+                working.push(*kind);
+            }
         }
-        state.shortcut = Some(shortcut);
-        Ok(())
+        working
     }
     fn opens_at_login(&self) -> bool {
         self.state().opens_at_login

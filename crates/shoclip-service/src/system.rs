@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use shoclip_core::session::Kind;
 use shoclip_core::shortcut::Shortcut;
 
 /// OS に頼むこと。テストでは偽物に替える。
@@ -12,11 +13,10 @@ pub trait System: Send + Sync {
     /// フォルダを選んでもらい、閉じるまで待つ。取り消したら `None`。
     fn pick_folder(&self, now: &Path) -> Option<PathBuf>;
 
-    /// 効かせるショートカットを替える。`None` なら、どれも効かせない。
+    /// 効かせるショートカットを、渡したものだけにして、登録できたものを返す。
     ///
-    /// # Errors
-    /// 登録できないとき。ほかのアプリも使っているキーは、断られずに両方で動く。
-    fn use_shortcut(&self, shortcut: Option<&Shortcut>) -> Result<(), String>;
+    /// ほかのアプリも使っているキーは、断られずに両方で動く。
+    fn use_shortcuts(&self, wanted: &[(Kind, &Shortcut)]) -> Vec<Kind>;
 
     fn opens_at_login(&self) -> bool;
     /// # Errors

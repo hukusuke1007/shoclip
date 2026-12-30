@@ -6,6 +6,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
+use crate::session::Kind;
 use crate::shortcut::Shortcut;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -59,8 +60,12 @@ pub struct Settings {
     pub gif_rate: u32,
     #[serde(deserialize_with = "or_empty")]
     pub folder: Folder,
+    /// 録画のショートカット
     #[serde(deserialize_with = "or_empty")]
     pub shortcut: Shortcut,
+    /// スクリーンショットのショートカット
+    #[serde(deserialize_with = "or_empty")]
+    pub image_shortcut: Shortcut,
 }
 
 fn or_empty<'de, D, T>(from: D) -> Result<T, D::Error>
@@ -78,7 +83,8 @@ impl Default for Settings {
             mp4_rate: 30,
             gif_rate: 20,
             folder: Folder::default(),
-            shortcut: Shortcut::default(),
+            shortcut: Shortcut::video(),
+            image_shortcut: Shortcut::image(),
         }
     }
 }
@@ -89,6 +95,21 @@ impl Settings {
         match self.format {
             Format::Mp4 => self.mp4_rate,
             Format::Gif => self.gif_rate,
+        }
+    }
+
+    #[must_use]
+    pub const fn shortcut(&self, kind: Kind) -> &Shortcut {
+        match kind {
+            Kind::Video => &self.shortcut,
+            Kind::Image => &self.image_shortcut,
+        }
+    }
+
+    pub const fn shortcut_mut(&mut self, kind: Kind) -> &mut Shortcut {
+        match kind {
+            Kind::Video => &mut self.shortcut,
+            Kind::Image => &mut self.image_shortcut,
         }
     }
 
@@ -116,6 +137,12 @@ impl Settings {
         }
         if self.shortcut.check().is_err() {
             self.shortcut = first.shortcut;
+        }
+        // 前の版で、録画に今の初めのキーを選んでいることがある。
+        let can_use = |one: &Shortcut| one.check().is_ok() && *one != self.shortcut;
+        if !can_use(&self.image_shortcut) {
+            let choices = [Shortcut::image(), Shortcut::video()];
+            self.image_shortcut = choices.into_iter().find(can_use).unwrap_or_default();
         }
         self
     }
@@ -145,7 +172,18 @@ mod tests {
             ..Settings::default()
         };
         broken.shortcut.key = "Escape".into();
+        broken.image_shortcut.key = String::new();
 
         assert_eq!(broken.repaired(), Settings::default());
+    }
+
+    #[test]
+    fn the_two_shortcuts_are_never_the_same() {
+        let settings = Settings {
+            shortcut: Shortcut::image(),
+            ..Settings::default()
+        };
+
+        assert_eq!(settings.repaired().image_shortcut, Shortcut::video());
     }
 }
