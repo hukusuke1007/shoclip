@@ -62,6 +62,26 @@ function findSpills(stages: Element[]) {
   });
 }
 
+test.describe("Linux で開くと", () => {
+  test.use({ userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/147.0.0.0" });
+
+  test("キーとコマンドが、Linux 版のものになる", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    // フランス語は、キーの隣の文がいちばん長い。
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto("/fr/");
+    await expect(page.locator(".cuts button").first()).toHaveText(/CtrlShift6$/);
+    await expect(page.getByText("Ctrl+Shift+7 pour une vidéo")).toBeVisible();
+    await expect(page.locator(".command code")).toHaveText([
+      "claude mcp add --scope user shoclip -- /usr/bin/shoclip mcp",
+      "shoclip record --region 0,0,640,720 -o after.mp4 -- pnpm test:e2e",
+    ]);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(wide).toBe(320);
+    expect(await page.locator(".stage").evaluateAll(findSpills)).toEqual([]);
+  });
+});
+
 test("JavaScript が動かなくても、読めてダウンロードできる", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 interface RowProps {
   title: string;
-  text?: string;
+  text?: ReactNode;
   /** 右に置く絵など */
   children: ReactNode;
 }

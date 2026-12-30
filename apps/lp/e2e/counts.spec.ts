@@ -35,13 +35,15 @@ test("ダウンロードのボタンを押すと、ボタンの名前とペー�
   // 本物のダウンロードには進まない。
   await page.route("https://github.com/**", (route) => route.fulfill({ status: 204 }));
   await page.goto("/zh-hant/");
-  await page.locator(".hero .get").click();
+  await page.locator(".hero .get").first().click();
   await expect.poll(() => sent).toEqual(["mac-hero zh-Hant"]);
   await page.locator(".card .get").first().click();
   await expect.poll(() => sent).toEqual(["mac-hero zh-Hant", "mac-end zh-Hant"]);
+  await page.locator(".card").getByRole("link", { name: "arm64" }).click();
+  await expect.poll(() => sent.at(-1)).toBe("linux-end zh-Hant");
   await page.locator(".card .source").click();
   await page.waitForTimeout(200);
-  expect(sent).toHaveLength(2);
+  expect(sent).toHaveLength(3);
 });
 
 test("押された回数を、ボタンと言語ごとに足す", async () => {

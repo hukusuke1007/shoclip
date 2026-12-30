@@ -16,28 +16,30 @@ const count = (button: Button) =>
 /** ダウンロードのボタンと、対応する OS */
 export function Downloads({ place, children }: DownloadsProps) {
   const copy = useCopy();
-  const { mac, linux } = DOWNLOADS;
+  const { mac, x64, arm64 } = DOWNLOADS;
+  const countLinux = () => count(`linux-${place}`);
   return (
     <>
       <div className="gets">
         <a className="get" href={mac} onClick={() => count(`mac-${place}`)}>
           {copy.get}
         </a>
-        {linux && (
-          <a className="get" href={linux} onClick={() => count(`linux-${place}`)}>
-            {copy.getLinux}
-          </a>
-        )}
+        <a className="get" href={x64} onClick={countLinux}>
+          {copy.getLinux}
+        </a>
         {children}
       </div>
       <small>
         {copy.note}
-        {!linux && (
-          <>
-            <br />
-            {copy.linuxSoon}
-          </>
-        )}
+        <br />
+        {copy.noteLinux} ·{" "}
+        <a href={x64} onClick={countLinux}>
+          x64
+        </a>{" "}
+        /{" "}
+        <a href={arm64} onClick={countLinux}>
+          arm64
+        </a>
       </small>
     </>
   );

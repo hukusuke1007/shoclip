@@ -11,8 +11,8 @@ const VERSIONS = Object.fromEntries(LOCALES.map((locale) => [locale, homeOf(loca
 /** トップページ。同じ部品を、ブラウザーでも動かす（src/main.tsx）。 */
 export function Top({ locale }: { locale: Locale }) {
   const data = { locale, copy: COPIES[locale], texts: textsOf(locale) };
-  const { tagline, lead, note } = data.copy;
-  const description = `${lead} ${note}`;
+  const { tagline, lead, note, noteLinux } = data.copy;
+  const description = `${lead} ${note} / ${noteLinux}`;
   const about = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
@@ -21,8 +21,8 @@ export function Top({ locale }: { locale: Locale }) {
     url: ORIGIN + homeOf(locale),
     image: `${ORIGIN}/icon.png`,
     applicationCategory: "DeveloperApplication",
-    operatingSystem: DOWNLOADS.linux ? "macOS 14 or later, Linux" : "macOS 14 or later",
-    processorRequirements: "Apple silicon",
+    operatingSystem: "macOS 14 or later, Ubuntu 26.04 or later",
+    processorRequirements: "Apple silicon on Mac, x64 or arm64 on Linux",
     downloadUrl: DOWNLOADS.mac,
     license: LICENSE,
     offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },

@@ -125,9 +125,6 @@ ssh から動かすときは、`cargo test` に画面を使わせない。`crate
 
 ## 公式サイト
 
-`apps/lp` は、今は「Linux 版は準備中」と出している。配り始めるときに、次を直す。
+`apps/lp` は、Mac 版と Linux 版のダウンロードを並べる。`.deb` のボタンは x64 で、その下に x64 と arm64 のリンクを置く。ブラウザーからは CPU を確かめられないため、自動では選ばない。
 
-- `src/site.ts` の `linux` に、受け取る URL を入れる。「準備中」が消えて、ダウンロードのボタンが出る。
-- `src/copy/` の `note`（対応する OS）、`pasteText`（⇧⌘6、⇧⌘7、⌘V）、`a3`（GIF）は、macOS のことだけを書いている。
-- `src/parts/agents.tsx` の登録のコマンドは、`/Applications` の中を指している。Linux では `/usr/bin/shoclip` になる。
-- プライバシーポリシー（`src/pages/privacy.*.md`）の保存場所。Linux では `~/.config/app.product.shoclip/` と `~/.cache/app.product.shoclip/`。
+ショートカット、登録のコマンド、録画のコマンドは、Linux で開いた人にだけ Linux 版のものを見せる（`src/os.ts`）。

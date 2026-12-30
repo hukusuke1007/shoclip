@@ -19,6 +19,7 @@ import {
 import { SHOOT, Shoot } from "@app/tutorial/stage/Shoot";
 import type { ReactNode } from "react";
 import { useCopy } from "../copy";
+import { useOs } from "../os";
 import { PlacedChart, RATIO } from "./parts";
 
 declare module "react" {
@@ -40,14 +41,13 @@ export const STORY: Film = {
   cuts: [SHOOT.cuts[0], video, { at: give.at, still: give.at + 5 }, { at: SENT, still: SENT + 7 }],
 };
 
-export const KEYS = { image: "⇧⌘6", video: "⇧⌘7" };
-
 export function Story({ t }: { t: number }) {
-  if (t < give.at) return <Shoot t={t} {...KEYS} />;
+  const keys = useOs();
+  if (t < give.at) return <Shoot t={t} image={keys.image} video={keys.video} />;
   if (t >= SENT) return <Check t={t - SENT} />;
   return (
     <>
-      <Shoot t={0} {...KEYS} />
+      <Shoot t={0} image={keys.image} video={keys.video} />
       <Give t={t - give.at} next={Infinity} end={Infinity} />
       <MenuBar />
     </>

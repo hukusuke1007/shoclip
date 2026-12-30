@@ -1,10 +1,11 @@
 import { ASK, Ask } from "@app/tutorial/stage/Ask";
 import { type Texts, TextsProvider } from "@app/texts";
-import { type Copy, CopyProvider, Lines } from "../copy";
+import { type Copy, CopyProvider, Lines, useCopy } from "../copy";
 import { Both, BOTH } from "../films/Both";
 import { Paste, PASTE } from "../films/Paste";
 import { Proof, PROOF } from "../films/Proof";
 import type { Locale } from "../locales";
+import { useOs } from "../os";
 import { AgentIcons, Register } from "./agents";
 import { Command } from "./Command";
 import { Downloads } from "./Downloads";
@@ -40,7 +41,7 @@ export const Home = ({ locale, copy, texts }: HomeProps) => (
           <Film />
         </div>
         <AgentIcons />
-        <Row title={copy.paste} text={copy.pasteText}>
+        <Row title={copy.paste} text={<PasteText />}>
           <Short film={PASTE}>{(t) => <Paste t={t} />}</Short>
         </Row>
         <Row title={copy.shoot} text={copy.shootText}>
@@ -49,7 +50,7 @@ export const Home = ({ locale, copy, texts }: HomeProps) => (
         </Row>
         <Row title={copy.test} text={copy.testText}>
           <Short film={PROOF}>{(t) => <Proof t={t} />}</Short>
-          <Command>{'shoclip record --window "MyApp" -o after.mp4 -- pnpm test:e2e'}</Command>
+          <Record />
         </Row>
         <Row title={copy.both} text={copy.bothText}>
           <Short film={BOTH}>{(t) => <Both t={t} />}</Short>
@@ -68,3 +69,14 @@ export const Home = ({ locale, copy, texts }: HomeProps) => (
     </CopyProvider>
   </TextsProvider>
 );
+
+const Record = () => (
+  <Command>{`shoclip record ${useOs().target} -o after.mp4 -- pnpm test:e2e`}</Command>
+);
+
+/** 渡し方の文。`{image}` などを、見ている人の OS のキーに置き換える。 */
+function PasteText() {
+  const { pasteText } = useCopy();
+  const { image, video, paste } = useOs();
+  return pasteText.replace("{image}", image).replace("{video}", video).replace("{paste}", paste);
+}

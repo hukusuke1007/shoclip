@@ -12,6 +12,7 @@ import {
   Photo,
   PlayMark,
 } from "@app/tutorial/stage/parts";
+import { useOs } from "../os";
 import { clock, type Short } from "./parts";
 
 export const PROOF: Short = { length: 12, still: 10 };
@@ -36,6 +37,7 @@ const STEPS: [string, number][] = [
 
 /** コマンドが動いている間だけ録画し、動画のファイルを残す。 */
 export function Proof({ t }: { t: number }) {
+  const { target } = useOs();
   const isOn = t > RUNS && t < STOPS;
   const time = clock(t - RUNS);
   const fly = go(t, STOPS + 0.1, STOPS + 0.9);
@@ -46,7 +48,7 @@ export function Proof({ t }: { t: number }) {
       <path className="prompt" d="M37 80.5l4 4-4 4" />
       <Fade opacity={seen(t, -1, END)}>
         <Code y={88} at={go(t, 0.3, 1.5)}>
-          {"shoclip record --window MyApp \\"}
+          {`shoclip record ${target} \\`}
         </Code>
         <Code y={102} at={go(t, 1.5, 2.6)}>
           {"  -o after.mp4 -- pnpm test:e2e"}

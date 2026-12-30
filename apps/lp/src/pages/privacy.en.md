@@ -2,7 +2,7 @@ This policy explains how the ShoClip app, the `shoclip` command, and this websit
 
 - ShoClip has no accounts and no servers. Your captures and settings are never sent to the developer.
 - The app doesn’t collect usage data.
-- This website counts visits and clicks on the download buttons. It does this without cookies and without identifying you.
+- This website counts visits and clicks on the download buttons and links. It does this without cookies and without identifying you.
 
 ## The app
 
@@ -19,8 +19,8 @@ ShoClip stores the following on your computer.
 | What | Where | How long |
 | --- | --- | --- |
 | Images and videos you capture | The folder you chose in Settings. Your desktop at first | Until you delete them |
-| Captures made for agents and commands, and videos that couldn’t be saved to your folder | `~/Library/Caches/app.product.shoclip` | 7 days. The app deletes older ones by itself |
-| Your settings and the location of the last file you saved | `~/Library/Application Support/app.product.shoclip` | Until you delete them |
+| Captures made for agents and commands, and videos that couldn’t be saved to your folder | Mac: `~/Library/Caches/app.product.shoclip`<br>Linux: `~/.cache/app.product.shoclip` | 7 days. The app deletes older ones by itself |
+| Your settings and the location of the last file you saved. On Linux, also a record that you allowed screen sharing | Mac: `~/Library/Application Support/app.product.shoclip`<br>Linux: `~/.config/app.product.shoclip` | Until you delete them |
 
 Your captures also go to the clipboard so you can paste them right away. Captures made for agents and commands don’t.
 
@@ -40,9 +40,9 @@ This website is hosted on Cloudflare. Cloudflare receives your IP address in ord
 
 To learn how many people visit and where they come from, it uses Cloudflare Web Analytics. This records things like the page, the site you came from, your country, browser, operating system, and type of device, and how fast the page loaded. According to [Cloudflare](https://www.cloudflare.com/web-analytics/), it doesn’t use cookies or local storage, and doesn’t tell visitors apart by their IP address or browser information.
 
-### Clicks on the download buttons
+### Clicks on downloads
 
-When you click a download button, the site adds one to that day’s count for the button and the language of the page. It doesn’t record your IP address, your browser, or anything else that could identify you along with the count.
+When you click a download button or link, the site adds one to that day’s count for the version (Mac or Linux), the place on the page, and the language of the page. It doesn’t record your IP address, your browser, or anything else that could identify you along with the count.
 
 ### What it saves in your browser
 

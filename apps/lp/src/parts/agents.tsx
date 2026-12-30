@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { useCopy } from "../copy";
+import { useOs } from "../os";
 import { Command } from "./Command";
 
-/** 登録するもの。Linux 版を配り始めたら、置き場所が変わる。 */
-const APP = "shoclip -- /Applications/ShoClip.app/Contents/MacOS/shoclip mcp";
 /** アプリの設定の「エージェント」と同じ順、同じコマンド */
 const AGENTS = [
   { name: "Claude Code", icon: "claude-code.webp", add: "claude mcp add --scope user" },
@@ -32,6 +31,7 @@ export function AgentIcons() {
 
 /** エージェントを選んで、登録のコマンドをコピーする。 */
 export function Register() {
+  const { app } = useOs();
   const [chosen, choose] = useState(0);
   return (
     <>
@@ -48,7 +48,7 @@ export function Register() {
           </button>
         ))}
       </div>
-      <Command>{`${AGENTS[chosen].add} ${APP}`}</Command>
+      <Command>{`${AGENTS[chosen].add} shoclip -- ${app} mcp`}</Command>
     </>
   );
 }

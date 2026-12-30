@@ -3,12 +3,12 @@ export const ORIGIN = "https://shoclip.pages.dev";
 export const REPOSITORY = "https://github.com/hukusuke1007/shoclip";
 export const LICENSE = `${REPOSITORY}/blob/main/LICENSE`;
 
-/**
- * 配っているもの。Linux 版はまだない（docs/LINUX.md）。
- * 配り始めたら `linux` に URL を入れると、「準備中」が消えてボタンが出る。
- */
-export const DOWNLOADS: { mac: string; linux?: string } = {
-  mac: `${REPOSITORY}/releases/latest/download/ShoClip.dmg`,
+const LATEST = `${REPOSITORY}/releases/latest/download`;
+/** 配っているもの */
+export const DOWNLOADS = {
+  mac: `${LATEST}/ShoClip.dmg`,
+  x64: `${LATEST}/ShoClip-linux-x64.deb`,
+  arm64: `${LATEST}/ShoClip-linux-arm64.deb`,
 };
 
 /** Cloudflare Web Analytics のサイトの番号。ページに載る公開の値で、秘密ではない。サイトを公開するときに入れる。 */
