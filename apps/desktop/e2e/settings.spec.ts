@@ -374,7 +374,7 @@ test("どの言語でも、高さは変わらず、文がはみ出さない", as
   for (const language of ["en", "fr", "pt", "it", "es", "ja", "ko", "zh-Hans", "zh-Hant"]) {
     await page.getByRole("radio").nth(2).check();
     await page.locator("#language").selectOption(language);
-    await expect(page.locator(`[lang=${language}]`)).toBeVisible();
+    await expect(page.locator(`div[lang=${language}]`)).toBeVisible();
     for (const at of [0, 1, 2, 3]) {
       await page.getByRole("radio").nth(at).check();
       // 「プロジェクト」のほうが、実行のボタンの文が長い。
