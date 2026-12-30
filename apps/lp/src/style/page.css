@@ -131,10 +131,7 @@ nav {
   align-items: center;
   gap: 8px;
 }
-.tools a {
-  margin-right: 8px;
-}
-.tools :is(select, button) {
+.tools :is(a, select, button) {
   height: 36px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -144,8 +141,17 @@ nav {
   font-size: 14px;
   cursor: pointer;
 }
-.tools :is(select, button):hover {
+.tools :is(a, select, button):hover {
   background: var(--side);
+  text-decoration: none;
+}
+.tools a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 36px;
+  padding: 0 12px;
 }
 .tools select {
   padding: 0 8px;
@@ -548,8 +554,23 @@ kbd {
     font-weight: 600;
   }
 }
+/* 狭い幅では、GitHub は印だけにする。 */
+@media (max-width: 480px) {
+  header {
+    gap: 12px;
+  }
+  .tools {
+    gap: 6px;
+  }
+  .tools a {
+    padding: 0;
+  }
+  .tools a span {
+    display: none;
+  }
+}
 /* いちばん狭い幅では、GitHub はフッターだけに置く。 */
-@media (max-width: 380px) {
+@media (max-width: 350px) {
   .tools a {
     display: none;
   }

@@ -25,7 +25,7 @@ for (const path of PAGES) {
 
   test(`${path} は、どの幅でも横にはみ出さない`, async ({ page }) => {
     await page.goto(path);
-    for (const width of [320, 390, 768, 1024, 1280]) {
+    for (const width of [320, 360, 390, 768, 1024, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       const wide = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(wide, `${width}px`).toBeLessThanOrEqual(width);
