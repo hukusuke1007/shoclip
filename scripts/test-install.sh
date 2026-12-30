@@ -64,7 +64,7 @@ check '古い macOS では、版を伝える' 'says "macOS 14 or later, and this
 
 on Darwin arm64 14.0
 check '公証のないものは入れない' '! install && says "signature" && [ ! -e "$app" ] && [ ! -e "$command" ]'
-fake codesign 'case "$*" in *app.product.shoclip*notarized*) ;; *) exit 1 ;; esac'
+fake codesign 'case "$*" in *app.product.shoclip*subject.OU*notarized*) ;; *) exit 1 ;; esac'
 
 check 'アプリと、その中へのリンクを置く' \
   'install && has 0.1.0 && [ "$(readlink "$command")" = "$app/Contents/MacOS/shoclip" ]'

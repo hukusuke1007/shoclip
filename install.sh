@@ -36,7 +36,8 @@ fetch() {
     fail "could not download $from/$1"
 }
 
-# Downloads the app and checks that it arrived intact and that Apple notarized it.
+# Downloads the app and checks that it arrived intact, and that it was signed by ShoClip's developer and
+# notarized by Apple.
 prepare() {
   fetch SHA256SUMS
   say 'Downloading ShoClip.app.tar.gz'
@@ -47,7 +48,7 @@ prepare() {
     fail 'ShoClip.app.tar.gz does not match its checksum. Run the command again.'
   tar -xzf "$work/ShoClip.app.tar.gz" -C "$work"
   codesign --verify --deep --strict --check-notarization \
-    -R='identifier "app.product.shoclip" and anchor apple generic and notarized' \
+    -R='identifier "app.product.shoclip" and anchor apple generic and certificate leaf[subject.OU] = "4AS3CXE83Y" and notarized' \
     "$work/ShoClip.app" 2>/dev/null ||
     fail "Apple's signature on ShoClip.app could not be confirmed."
   version=$("$work/$INSIDE" --version) || fail 'it does not run on this Mac.'

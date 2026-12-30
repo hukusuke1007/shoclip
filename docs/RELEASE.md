@@ -23,7 +23,8 @@ GitHub Releases に、署名と公証を受けたアプリを置く。人は `.d
 curl -fsSL https://raw.githubusercontent.com/hukusuke1007/shoclip/main/install.sh | sh
 ```
 
-- すべて受け取り、`SHA256SUMS` と Apple の公証を確かめてから、入れ替える。失敗したら前の版を残す。
+- すべて受け取り、`SHA256SUMS`、署名したチーム、Apple の公証を確かめてから、入れ替える。失敗したら前の版を残す。
+- チームまで見るのは、ほかの開発者が同じバンドル ID で公証を受けたアプリを、断るため。証明書のチームを変えたら、`install.sh` の `subject.OU` も直す。違っていれば `pnpm dist` が止まる。
 - `/Applications` に置く。書けなければ `~/Applications` に置く。パスワードを求めず、シェルの設定ファイルを書き換えない。
 - `~/.local/bin/shoclip` を、置いたアプリの実行ファイルへのリンクにする。別の `shoclip` があれば、上書きせずに伝える。
 - 動いている ShoClip は終わらせない。録画中だと、その録画が失われる。開き直すように案内する。
@@ -42,7 +43,7 @@ curl -fsSL https://raw.githubusercontent.com/hukusuke1007/shoclip/main/install.s
 
 ## 証明書と鍵
 
-チャット、リポジトリ、ログに書かない。氏名とチーム ID も書かない。同じ名前の環境変数を渡すと、そちらを使う。
+チャット、リポジトリ、ログに書かない。氏名とチーム ID も書かない。チーム ID だけは、`install.sh` が署名を確かめるのに要るので、そこにだけ書く（2026-12-30 に決めた）。配ったアプリの署名からも読める。同じ名前の環境変数を渡すと、そちらを使う。
 
 | 環境変数 | 値 | 渡さないとき |
 | --- | --- | --- |

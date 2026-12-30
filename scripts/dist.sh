@@ -35,6 +35,9 @@ spctl -a -vv -t open --context context:primary-signature "$dmg"
 opened=$(mktemp -d)
 tar -xzf "$app.tar.gz" -C "$opened"
 xcrun stapler validate "$opened/ShoClip.app"
+# install.sh が受け付ける署名か。証明書のチームが変わると、誰も入れられなくなる。
+codesign --verify --deep --strict --check-notarization \
+  -R="$(sed -n "s/^ *-R='\(.*\)'.*/\1/p" install.sh)" "$opened/ShoClip.app"
 rm -r "$opened"
 
 # GitHub Releases に載せるもの。名前に版を入れず、最新の版をいつも同じ URL で受け取れるようにする。
