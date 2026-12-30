@@ -100,7 +100,9 @@
   "attach": {
     "title": "Joindre automatiquement",
     "allow": "Joindre au champ actif",
-    "needs": "Accès Accessibilité requis"
+    "needs": "Accès Accessibilité requis",
+    "add": "Ajoutez ShoClip avec +",
+    "lacks": "Non autorisé"
   },
   "agents": {
     "title": "Agents",

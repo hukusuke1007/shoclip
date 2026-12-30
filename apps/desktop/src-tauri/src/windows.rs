@@ -111,6 +111,8 @@ fn show(app: &AppHandle, label: &str, page: &str) {
         NSApplication::sharedApplication(mtm).unhideWithoutActivation();
     }
     if let Some(window) = app.get_webview_window(label) {
+        // Dock にしまってあると、前に出せない。
+        let _ = window.unminimize();
         if !system::is_driven() {
             let _ = window.set_focus();
         }
@@ -118,7 +120,7 @@ fn show(app: &AppHandle, label: &str, page: &str) {
     }
     show_app_menu(app, true);
     let url = WebviewUrl::App(format!("index.html#{page}").into());
-    // 高さは、中身が描けてから `fit` で合わせ、それまでは出さない。
+    // 中身が描けて `fit` が呼ばれるまでは、出さない。
     let window = WebviewWindowBuilder::new(app, label, url);
     let window = if label == SETTINGS {
         // 左の一覧を窓の上端まで伸ばす。タイトルは、画面の左上のメニューや Mission Control に出る。
@@ -127,14 +129,17 @@ fn show(app: &AppHandle, label: &str, page: &str) {
             .title_bar_style(TitleBarStyle::Overlay)
             .hidden_title(true)
             .traffic_light_position(LogicalPosition::new(16.0, 25.0))
-            .inner_size(580.0, 100.0)
+            .inner_size(580.0, 620.0)
+            .min_inner_size(580.0, 620.0)
     } else {
-        window.title("ShoClip").inner_size(400.0, 100.0)
+        window
+            .title("ShoClip")
+            .inner_size(400.0, 100.0)
+            .resizable(false)
+            .maximizable(false)
+            .minimizable(false)
     };
     let made = window
-        .resizable(false)
-        .maximizable(false)
-        .minimizable(false)
         .visible(false)
         .focused(!system::is_driven())
         .always_on_bottom(system::is_driven())
@@ -145,20 +150,18 @@ fn show(app: &AppHandle, label: &str, page: &str) {
     }
 }
 
-/// 窓の高さを中身に合わせ、まだ出していなければ出す。
+/// 中身が描けた窓を、まだ出していなければ出す。設定のほかは、高さを中身に合わせる。
 #[tauri::command]
 pub fn fit(window: WebviewWindow, height: f64) -> tauri::Result<()> {
-    let width = window
-        .inner_size()?
-        .to_logical::<f64>(window.scale_factor()?)
-        .width;
-    let hidden = if window.label() == SETTINGS {
-        0.0
-    } else {
-        title_height(&window)?
-    };
-    let height = height.clamp(80.0, 700.0) + hidden;
-    window.set_size(LogicalSize::new(width, height))?;
+    // 設定の大きさは、利用者が決める。
+    if window.label() != SETTINGS {
+        let width = window
+            .inner_size()?
+            .to_logical::<f64>(window.scale_factor()?)
+            .width;
+        let height = height.clamp(80.0, 700.0) + title_height(&window)?;
+        window.set_size(LogicalSize::new(width, height))?;
+    }
     if !window.is_visible()? {
         window.center()?;
         window.show()?;

@@ -39,7 +39,7 @@ fn the_first_settings_are_the_ones_we_promised() {
             "imageShortcut": "⇧⌘6", "hasImageShortcut": true, "opensAtLogin": false,
             "language": null, "shownLanguage": "en",
             "checksUpdates": true, "allowsAgents": false,
-            "attaches": false, "canAttach": false,
+            "attaches": false, "lacksAttach": [], "addsByHand": false,
             "attachTo": ["t3-code", "cmux", "ghostty", "grok-build", "vs-code"],
             "version": "0.1.0",
         })
@@ -81,7 +81,8 @@ fn settings_survive_a_restart() {
             "imageShortcut": "⇧⌘6", "hasImageShortcut": true, "opensAtLogin": true,
             "language": "zh-Hant", "shownLanguage": "zh-Hant",
             "checksUpdates": false, "allowsAgents": true,
-            "attaches": true, "canAttach": false,
+            "attaches": true, "addsByHand": false,
+            "lacksAttach": ["t3-code", "ghostty", "grok-build", "vs-code", "slack"],
             "attachTo": ["t3-code", "ghostty", "grok-build", "vs-code", "slack"],
             "version": "0.1.0",
         })

@@ -34,8 +34,12 @@ pub enum Press {
     Reveal,
     CopyForAgent,
     SaveElsewhere,
+    /// 写真をつかんで、運び始めた
+    Taken,
     /// 写真を、ほかのアプリに渡し終えた
     Given,
+    /// 渡さずに、カニに返した
+    Returned,
 }
 
 pub enum Content<'a> {

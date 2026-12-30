@@ -88,11 +88,10 @@ button.main:hover {
   outline: 3px solid var(--wait);
 }
 
-/* 高さは、一番項目の多い「エージェント」に合わせ、どの分類でも変えない。 */
+/* 窓の大きさに合わせる。一番小さくしたときの高さは、一番項目の多い「エージェント」に合わせてある（windows.rs）。 */
 .form {
   box-sizing: border-box;
-  width: 580px;
-  height: 620px;
+  height: 100vh;
   display: grid;
   grid-template: 46px minmax(0, 1fr) / 172px 1fr;
 }
@@ -145,11 +144,10 @@ button.main:hover {
   stroke-linejoin: round;
 }
 
-/* 窓のタイトルバーの代わり。つかむと窓が動く。左の一覧と続いて見えるように、同じ色にする。 */
+/* 窓のタイトルバーの代わり。つかむと窓が動く。中身と同じ色にし、左の一覧とは分ける。 */
 .header {
   padding: 0 24px;
   border-bottom: 1px solid var(--line);
-  background: var(--side);
   font-size: 15px;
   font-weight: 600;
   line-height: 45px;
@@ -161,6 +159,11 @@ button.main:hover {
   align-content: start;
   gap: 20px;
   overflow-y: auto;
+}
+.body > * {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 640px;
 }
 .body h2 {
   font-size: 13px;
@@ -219,6 +222,9 @@ label.row {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.name small {
+  font-size: 12px;
 }
 .name img,
 .name i {

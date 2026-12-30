@@ -21,7 +21,7 @@ interface Happened {
   servesAgents: boolean;
   /** クリップボードの文字 */
   copied: string;
-  /** 「アクセシビリティ」の許可を頼んだ数 */
+  /** 添付の許可を頼んだ数 */
   askedAttach: number;
 }
 
@@ -34,8 +34,10 @@ interface Fate {
   offer?: string;
   isOffline?: boolean;
   isBusy?: boolean;
-  /** 「アクセシビリティ」を許す */
-  canAttach?: boolean;
+  /** 添付を許すアプリ */
+  canAttach?: string[];
+  /** 許可を、システム設定で足す macOS */
+  addsByHand?: boolean;
 }
 
 interface App {

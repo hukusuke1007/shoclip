@@ -34,8 +34,10 @@ export interface Settings {
   /** 撮ったら、使っているアプリの入力欄に添付するか */
   attaches: boolean;
   attachTo: AttachPlace[];
-  /** 添付に要る「アクセシビリティ」を許されているか */
-  canAttach: boolean;
+  /** 添付すると決めたのに、macOS の許可が足りないアプリ */
+  lacksAttach: AttachPlace[];
+  /** 許可を、システム設定で足す macOS か */
+  addsByHand: boolean;
   version: string;
 }
 
@@ -119,7 +121,7 @@ export const copyCommand = (agent: Agent) =>
 export const askAppIcons = () =>
   invoke<{ place: AttachPlace; url: string }[]>("call", { request: { type: "app-icons" } });
 
-/** システム設定の「アクセシビリティ」を開く。 */
+/** システム設定の、添付の許可の画面を開く。 */
 export const openAttachPermission = () =>
   invoke<null>("call", { request: { type: "allow-attach" } });
 

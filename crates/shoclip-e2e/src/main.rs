@@ -178,8 +178,11 @@ impl App {
         if let Some(is_busy) = body["isBusy"].as_bool() {
             state.is_busy = is_busy;
         }
-        if let Some(can_attach) = body["canAttach"].as_bool() {
-            state.can_attach = can_attach;
+        if let Ok(places) = serde_json::from_value(body["canAttach"].clone()) {
+            state.can_attach = places;
+        }
+        if let Some(adds_by_hand) = body["addsByHand"].as_bool() {
+            state.adds_by_hand = adds_by_hand;
         }
         json!({
             "shortcuts": state.shortcuts,

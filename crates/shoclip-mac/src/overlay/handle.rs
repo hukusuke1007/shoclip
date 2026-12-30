@@ -10,8 +10,9 @@ use objc2::{
     AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, Message, define_class, msg_send,
 };
 use objc2_app_kit::{
-    NSAnimationContext, NSCursor, NSDragOperation, NSDraggingContext, NSDraggingItem,
-    NSDraggingSession, NSDraggingSource, NSEvent, NSImage, NSTrackingAreaOptions, NSView,
+    NSAnimationContext, NSCursor, NSDragOperation, NSDraggingContext, NSDraggingDestination,
+    NSDraggingInfo, NSDraggingItem, NSDraggingSession, NSDraggingSource, NSEvent, NSImage,
+    NSPasteboardTypeFileURL, NSPopUpMenuWindowLevel, NSTrackingAreaOptions, NSView,
 };
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_foundation::{NSArray, NSPoint};
@@ -19,7 +20,7 @@ use shoclip_core::geometry::Rect;
 
 use super::crab::Crab;
 use super::hud::Press;
-use super::parts::{Boxed, name, rect, track};
+use super::parts::{Boxed, Panel, name, rect, track};
 use crate::clipboard::url;
 
 /// マウスを載せると浮く高さ。部品の一番上に、この分を空けておく。
@@ -27,7 +28,19 @@ pub(super) const LIFT: f64 = 3.0;
 
 thread_local! {
     /// ドラッグしている間、知らせを片付けても残しておく。
-    static HELD: RefCell<Option<Retained<Handle>>> = const { RefCell::new(None) };
+    static HELD: RefCell<Option<Held>> = const { RefCell::new(None) };
+}
+
+struct Held {
+    _handle: Retained<Handle>,
+    /// 知らせに重ねる、見えない窓。写真を戻したときに、下のアプリに落とさせない
+    net: Retained<Panel>,
+}
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        self.net.orderOut(None);
+    }
 }
 
 /// どこかへドラッグしている途中か。
@@ -111,6 +124,7 @@ define_class!(
         fn ended(&self, _: &NSDraggingSession, _: CGPoint, done: NSDragOperation) {
             if done == NSDragOperation::None {
                 self.let_go(false);
+                (self.ivars().tell)(Press::Returned);
             } else {
                 (self.ivars().tell)(Press::Given);
             }
@@ -118,6 +132,40 @@ define_class!(
         }
     }
 );
+
+define_class!(
+    /// 落とせるものを受け取る面。何もしないと返すので、写真はカニに戻る。
+    // SAFETY: `NSView` を継ぐ決まりを守り、`Drop` も実装しない。
+    #[unsafe(super(NSView))]
+    #[thread_kind = MainThreadOnly]
+    #[name = "ShoClipNet"]
+    struct Net;
+
+    unsafe impl NSObjectProtocol for Net {}
+
+    unsafe impl NSDraggingDestination for Net {
+        #[unsafe(method(draggingEntered:))]
+        fn entered(&self, _: &ProtocolObject<dyn NSDraggingInfo>) -> NSDragOperation {
+            NSDragOperation::None
+        }
+    }
+);
+
+/// 写真を運んでいる間、知らせの場所を覆う。透明な所も受け取らないと、写真のあった所から下のアプリに落ちる。
+fn net(over: CGRect, mtm: MainThreadMarker) -> Retained<Panel> {
+    let panel = Panel::new(over, NSPopUpMenuWindowLevel + 1, false, mtm);
+    let this = Net::alloc(mtm).set_ivars(());
+    let place = CGRect::new(CGPoint::ZERO, over.size);
+    // SAFETY: `NSView` の決まった初期化を呼ぶだけ。
+    let view: Retained<Net> = unsafe { msg_send![super(this), initWithFrame: place] };
+    // SAFETY: macOS が持つ定数を読むだけ。
+    let file = unsafe { NSPasteboardTypeFileURL };
+    view.registerForDraggedTypes(&NSArray::from_slice(&[file]));
+    panel.setContentView(Some(&view));
+    panel.catch_mouse();
+    panel.orderFrontRegardless();
+    panel
+}
 
 impl Handle {
     /// `tip` は、ドラッグできることの案内。
@@ -194,10 +242,14 @@ impl Handle {
 
     fn carry(&self, event: &NSEvent) {
         let items = self.items();
-        if items.is_empty() {
+        let (Some(window), false) = (self.window(), items.is_empty()) else {
             return;
-        }
-        HELD.set(Some(self.retain()));
+        };
+        HELD.set(Some(Held {
+            _handle: self.retain(),
+            net: net(window.frame(), self.mtm()),
+        }));
+        (self.ivars().tell)(Press::Taken);
         self.beginDraggingSessionWithItems_event_source(
             &NSArray::from_retained_slice(&items),
             event,

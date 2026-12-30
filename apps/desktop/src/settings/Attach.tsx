@@ -14,7 +14,7 @@ const PLACES: { place: AttachPlace; name: string }[] = [
 ];
 
 interface Props {
-  settings: Pick<Settings, "attaches" | "attachTo" | "canAttach">;
+  settings: Pick<Settings, "attaches" | "attachTo" | "lacksAttach" | "addsByHand">;
   onChange: (attaches: boolean) => void;
   onPlace: (place: AttachPlace, attaches: boolean) => void;
   note: ReactNode;
@@ -24,7 +24,9 @@ interface Props {
 export function Attach({ settings, onChange, onPlace, note }: Props) {
   const { attach, permission } = useTexts();
   const { mutate } = useMutation({ mutationFn: openAttachPermission });
-  const { attaches, attachTo, canAttach } = settings;
+  const { attaches, attachTo, lacksAttach, addsByHand } = settings;
+  // どれも許されていないときは、上の1行で足りる。
+  const isPartly = lacksAttach.length < attachTo.length;
   const { data: icons } = useQuery({
     queryKey: ["app-icons"],
     queryFn: askAppIcons,
@@ -36,10 +38,10 @@ export function Attach({ settings, onChange, onPlace, note }: Props) {
       <Switch isOn={attaches} onChange={onChange}>
         {attach.allow}
       </Switch>
-      {attaches && !canAttach && (
+      {lacksAttach.length > 0 && (
         <div className="row">
           <p className="note" role="alert">
-            {attach.needs}
+            {addsByHand ? attach.add : attach.needs}
           </p>
           <button type="button" onClick={() => mutate()}>
             {permission.open}
@@ -57,6 +59,9 @@ export function Attach({ settings, onChange, onPlace, note }: Props) {
             >
               {icon ? <img src={icon.url} alt="" /> : <i />}
               {name}
+              {isPartly && lacksAttach.includes(place) && (
+                <small className="note">{attach.lacks}</small>
+              )}
             </Switch>
           );
         })}

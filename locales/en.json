@@ -100,7 +100,9 @@
   "attach": {
     "title": "Auto-attach",
     "allow": "Attach to the focused input",
-    "needs": "Needs Accessibility access"
+    "needs": "Needs Accessibility access",
+    "add": "Add ShoClip with +",
+    "lacks": "Not allowed"
   },
   "agents": {
     "title": "Agents",

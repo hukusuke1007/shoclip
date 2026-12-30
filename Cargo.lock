@@ -3595,6 +3595,7 @@ dependencies = [
  "color_quant",
  "dispatch2",
  "gif",
+ "libc",
  "objc2",
  "objc2-app-kit",
  "objc2-application-services",

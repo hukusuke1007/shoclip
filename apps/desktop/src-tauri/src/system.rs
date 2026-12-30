@@ -33,6 +33,7 @@ use crate::{agent, leave, tray, update, windows};
 const PRIVACY: &str =
     "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture";
 
+/// macOS 27.3 からは「システムとアプリの保護の上書き」が開く。
 const ACCESSIBILITY: &str =
     "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
 
@@ -200,8 +201,12 @@ impl System for Desktop {
         }
     }
 
-    fn can_attach(&self) -> bool {
-        is_driven() || field::is_allowed()
+    fn lacks_attach(&self, place: Place) -> bool {
+        !is_driven() && app_icon::is_installed(place.bundle()) && !field::is_allowed(place)
+    }
+
+    fn adds_by_hand(&self) -> bool {
+        field::is_added_by_hand()
     }
 
     fn ask_attach(&self) {
@@ -209,7 +214,7 @@ impl System for Desktop {
     }
 
     fn open_attach(&self) {
-        // 頼まないと、一覧に ShoClip が載らない。
+        // 頼まないと、一覧にも、27.3 からの「最近の要求」にも、ShoClip が載らない。
         field::ask();
         open(ACCESSIBILITY);
     }
@@ -228,6 +233,28 @@ impl System for Desktop {
 
     fn open_page(&self, url: &'static str) {
         open(url);
+    }
+}
+
+/// Esc を、どのアプリを使っていても受け取る、またはやめる。受け取っている間は、ほかのアプリに届かない。
+pub fn catch_escape(app: &AppHandle, catches: bool) {
+    const KEY: &str = "Escape";
+    let keys = app.global_shortcut();
+    if is_driven() || keys.is_registered(KEY) == catches {
+        return;
+    }
+    let pressed = |_: &AppHandle, _: &Keys, event: ShortcutEvent| {
+        if event.state() == ShortcutState::Pressed {
+            post(Signal::Escape);
+        }
+    };
+    let changed = if catches {
+        keys.on_shortcut(KEY, pressed)
+    } else {
+        keys.unregister(KEY)
+    };
+    if let Err(error) = changed {
+        eprintln!("Esc の受け取りを切り替えられませんでした: {error}");
     }
 }
 
@@ -264,7 +291,7 @@ pub fn front() -> Option<Target> {
     if is_driven() {
         return crate::drive::front();
     }
-    field::is_allowed().then(field::front).flatten()
+    field::front().filter(|target| field::is_allowed(target.place))
 }
 
 /// フォーカスが、貼ってよい入力欄にあるか。

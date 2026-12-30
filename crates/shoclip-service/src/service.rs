@@ -314,7 +314,8 @@ impl Service {
 
     fn view(&self) -> Value {
         let opens_at_login = self.system.opens_at_login();
-        let can_attach = self.system.can_attach();
+        let lacks_attach = self.lacking(&self.settings());
+        let adds_by_hand = self.system.adds_by_hand();
         let shown = self.language();
         let program = self.system.program().unwrap_or_default();
         let command = |agent: Agent| json!({ "agent": agent, "text": agent.command(&program) });
@@ -344,7 +345,8 @@ impl Service {
             "commands": commands,
             "attaches": settings.attaches,
             "attachTo": settings.attach_to(),
-            "canAttach": can_attach,
+            "lacksAttach": lacks_attach,
+            "addsByHand": adds_by_hand,
             "version": self.system.version(),
         })
     }
@@ -380,10 +382,18 @@ impl Service {
             settings.attaches = attaches;
             Ok(())
         })?;
-        if attaches && !self.system.can_attach() {
+        if attaches && !self.lacking(&self.settings()).is_empty() {
             self.system.ask_attach();
         }
         Ok(())
+    }
+
+    /// 添付すると決めたのに、macOS の許可が足りないアプリ。
+    fn lacking(&self, settings: &Settings) -> Vec<Place> {
+        let places = settings.attach_to().iter().copied();
+        places
+            .filter(|place| settings.attaches && self.system.lacks_attach(*place))
+            .collect()
     }
 
     fn set_folder(&self, kind: Kind, folder: Folder) -> Result<(), Failure> {

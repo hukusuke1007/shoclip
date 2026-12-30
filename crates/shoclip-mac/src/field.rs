@@ -3,6 +3,7 @@
 //! 読むのは部品の種類とクラス名だけで、入力した中身は読まない。`AXManualAccessibility` も立てない。
 //! 立てると、VS Code がスクリーンリーダー用の案内を出す。
 
+use std::ffi::CStr;
 use std::ptr::NonNull;
 use std::thread;
 use std::time::Duration;
@@ -33,14 +34,43 @@ pub struct Target {
     pub place: Place,
 }
 
-/// ほかのアプリの部品を読み、キーを送ることを許されているか。尋ねるダイアログは出さない。
+/// `place` の部品を読み、キーを送ることを許されているか。尋ねるダイアログは出さない。
 #[must_use]
-pub fn is_allowed() -> bool {
-    // SAFETY: 許可の有無を聞くだけ。
-    unsafe { AXIsProcessTrusted() }
+pub fn is_allowed(place: Place) -> bool {
+    // SAFETY: どちらも、許可の有無を聞くだけ。キーは macOS が持つ定数で、値はその求める型に合わせてある。
+    unsafe {
+        let Some(target) = target_key() else {
+            return AXIsProcessTrusted();
+        };
+        let bundle = CFString::from_static_str(place.bundle());
+        let options = CFDictionary::<CFString, CFString>::from_slices(&[target], &[&bundle]);
+        AXIsProcessTrustedWithOptions(Some(options.as_opaque()))
+    }
 }
 
-/// macOS に許可を頼む。macOS のダイアログが出て、システム設定の一覧にこのアプリが載る。
+/// 許可をアプリごとに選ぶ macOS（27.3 以降）か。
+///
+/// 支援技術のほかのアプリは「アクセシビリティ」の一覧に載らず、頼んでもダイアログが出ない。利用者が
+/// 「システムとアプリの保護の上書き」に足す。
+#[must_use]
+pub fn is_added_by_hand() -> bool {
+    target_key().is_some()
+}
+
+/// 相手のアプリを指定するキー。前の macOS にはなく、直に使うと起動できないので、動かしてから探す。
+fn target_key() -> Option<&'static CFString> {
+    const NAME: &CStr = c"kAXTrustedCheckOptionTargetBundleIdentifier";
+    // SAFETY: 見つかれば、macOS が持ち続ける `CFStringRef` の定数の場所を指す。
+    unsafe {
+        let found = libc::dlsym(libc::RTLD_DEFAULT, NAME.as_ptr());
+        found
+            .cast::<Option<&'static CFString>>()
+            .as_ref()
+            .copied()?
+    }
+}
+
+/// macOS に許可を頼む。27.3 より前では、ダイアログが出て、システム設定の一覧にこのアプリが載る。
 pub fn ask() {
     // SAFETY: キーは macOS が持つ定数で、値はその求める型に合わせてある。
     unsafe {

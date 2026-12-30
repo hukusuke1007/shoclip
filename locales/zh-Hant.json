@@ -100,7 +100,9 @@
   "attach": {
     "title": "自動附加",
     "allow": "擷取後附加到輸入欄位",
-    "needs": "需要「輔助使用」權限"
+    "needs": "需要「輔助使用」權限",
+    "add": "用「+」加入 ShoClip",
+    "lacks": "未允許"
   },
   "agents": {
     "title": "AI 代理",

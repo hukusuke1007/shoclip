@@ -64,6 +64,8 @@ pub enum Signal {
     Move,
     Expired(u64),
     Press(Press),
+    /// 知らせを出している間に、Esc が押された
+    Escape,
     SaveElsewhere,
     CopyLast,
     CopyLastForAgent,
@@ -116,6 +118,7 @@ pub fn start(app: &AppHandle, service: Arc<Service>) {
         frame: None,
         hud: None,
         notice: 0,
+        can_escape: false,
         place: None,
         spot: None,
         grabbed: None,
@@ -173,6 +176,8 @@ struct Control {
     hud: Option<Hud>,
     /// 今の知らせの番号。前の知らせのための時間切れで、今の知らせを消さない
     notice: u64,
+    /// 今の知らせを、Esc で閉じられるか
+    can_escape: bool,
     /// 知らせを出す場所
     place: Option<(Screen, Rect)>,
     /// 利用者が、停止ボタンか知らせを動かした先。次に撮るまで使う
@@ -253,6 +258,11 @@ impl Control {
             Signal::Move => self.animate(),
             Signal::Expired(notice) => self.expired(notice),
             Signal::Press(press) => self.press(press, mtm),
+            Signal::Escape => {
+                if self.can_escape {
+                    self.close_notice_if_idle();
+                }
+            }
             Signal::SaveElsewhere => self.save_elsewhere(mtm),
             Signal::CopyLast => self.look(Some(Use::Copy)),
             Signal::CopyLastForAgent => self.look(Some(Use::CopyForAgent { is_beside: false })),
@@ -735,6 +745,9 @@ impl Control {
             Press::CopyForAgent => self.look(Some(Use::CopyForAgent { is_beside: true })),
             Press::SaveElsewhere => self.save_elsewhere(mtm),
             Press::Given => self.close_notice_if_idle(),
+            // 運んでいる間の Esc は、macOS がドラッグの取り消しに使う。
+            Press::Taken => system::catch_escape(&self.app, false),
+            Press::Returned => system::catch_escape(&self.app, self.can_escape),
         }
     }
 
@@ -891,6 +904,8 @@ impl Control {
         self.hud = Some(Hud::show(&screen, region, self.spot, &content, press, mtm));
         if let Some(seconds) = notice.seconds() {
             post_after(Duration::from_secs(seconds), Signal::Expired(self.notice));
+            self.can_escape = true;
+            system::catch_escape(&self.app, true);
         }
     }
 
@@ -899,6 +914,8 @@ impl Control {
         let spot = self.hud.as_ref().and_then(Hud::chosen_spot);
         self.spot = spot.or(self.spot);
         self.hud = None;
+        self.can_escape = false;
+        system::catch_escape(&self.app, false);
     }
 
     fn close_notice_if_idle(&mut self) {

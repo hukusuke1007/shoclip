@@ -20,7 +20,7 @@ use shoclip_mac::field::Target;
 use shoclip_mac::overlay::{Choice, Press, Screen, stay_behind};
 
 use shoclip_service::{Request, Service};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, LogicalSize, Manager};
 
 use crate::control::{Signal, post};
 use crate::windows;
@@ -91,6 +91,7 @@ pub fn start() -> bool {
                 })),
                 "stop" => Signal::Press(Press::Stop),
                 "agent" => Signal::Press(Press::CopyForAgent),
+                "escape" => Signal::Escape,
                 "copy" => Signal::CopyLast,
                 "settings" => Signal::Show(windows::show_settings),
                 "general" => Signal::Show(windows::show_general),
@@ -112,6 +113,11 @@ pub fn start() -> bool {
                 "agents-off" => Signal::Show(|app| allow_agents(app, false)),
                 "hide" => Signal::Show(|app| {
                     let _ = app.hide();
+                }),
+                "wide" => Signal::Show(|app| {
+                    for window in app.webview_windows().values() {
+                        let _ = window.set_size(LogicalSize::new(1100.0, 760.0));
+                    }
                 }),
                 "close" => Signal::Show(|app| {
                     for window in app.webview_windows().values() {

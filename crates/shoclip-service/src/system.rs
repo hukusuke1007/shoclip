@@ -59,11 +59,13 @@ pub trait System: Send + Sync {
     /// # Errors
     /// 受付を作れないとき。
     fn serve_agents(&self, allows: bool) -> Result<(), String>;
-    /// 入力欄への添付に要る「アクセシビリティ」を許されているか。
-    fn can_attach(&self) -> bool;
-    /// 「アクセシビリティ」の許可を macOS に頼む。
+    /// `place` への添付に、macOS の許可が足りないか。入っていないアプリなら `false`。
+    fn lacks_attach(&self, place: Place) -> bool;
+    /// 許可を、利用者がシステム設定で足す macOS か。頼んでも、ダイアログが出ない。
+    fn adds_by_hand(&self) -> bool;
+    /// 添付の許可を macOS に頼む。
     fn ask_attach(&self);
-    /// 許可を頼み直し、システム設定の「アクセシビリティ」を開く。
+    /// 許可を頼み直し、システム設定の、その許可の画面を開く。
     fn open_attach(&self);
     /// アプリの絵（PNG）。入っていなければ `None`。
     fn app_icon(&self, place: Place) -> Option<Vec<u8>>;

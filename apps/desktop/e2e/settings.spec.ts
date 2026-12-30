@@ -249,8 +249,8 @@ test("左の一覧は、キーでも切り替えられる", async ({ page }) => 
   await expect(format(page)).toBeVisible();
 });
 
-test("どの言語でも、高さは変わらず、文がはみ出さない", async ({ page, app }) => {
-  await app.control({ canAttach: true });
+/** すべての項目を出して、どの言語のどの分類でも、`expected` のとおりに収まるかを見る。 */
+async function measure(page: Page, expected: { scrolls?: boolean }) {
   await page.getByRole("radio").nth(1).check();
   await page.getByRole("checkbox", { name: "撮ったら入力欄に添付" }).click();
   await page.getByRole("checkbox", { name: "MCP での撮影を許可" }).click();
@@ -274,10 +274,30 @@ test("どの言語でも、高さは変わらず、文がはみ出さない", as
           tall: lines.filter((one) => one.getBoundingClientRect().height > 24).length,
         };
       });
-      const expected = { height: 620, scrolls: false, wide: 0, tall: 0 };
-      expect({ language, at, ...sizes }).toEqual({ language, at, ...expected });
+      const all = { language, at, height: 620, wide: 0, tall: 0, ...expected };
+      expect({ language, at, ...sizes }).toMatchObject(all);
     }
   }
+}
+
+test("どの言語でも、高さは変わらず、文がはみ出さない", async ({ page, app }) => {
+  await app.control({ canAttach: ["t3-code", "cmux", "ghostty", "grok-build", "vs-code"] });
+  await measure(page, { scrolls: false });
+});
+
+test("許可が足りない間も、文がはみ出さない", async ({ page, app }) => {
+  await app.control({ canAttach: ["t3-code"], addsByHand: true });
+  await measure(page, {});
+});
+
+test("窓を広げると、中身も広がる", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  const sizes = await page.getByRole("main").evaluate((main) => ({
+    height: main.getBoundingClientRect().height,
+    width: main.querySelector("section")?.getBoundingClientRect().width,
+    scrolls: document.documentElement.scrollWidth > innerWidth,
+  }));
+  expect(sizes).toEqual({ height: 900, width: 640, scrolls: false });
 });
 
 test.describe("対応していない言語の Mac", () => {

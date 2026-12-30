@@ -4,12 +4,16 @@
 #[cfg(target_os = "macos")]
 fn main() {
     use objc2_foundation::{NSDate, NSRunLoop};
-    use shoclip_mac::field::{focused, front, is_allowed};
+    use shoclip_core::attach::Place;
+    use shoclip_mac::field::{focused, front, is_added_by_hand, is_allowed};
     use std::time::{Duration, Instant};
 
     let seconds = std::env::args().nth(1).and_then(|one| one.parse().ok());
     let until = Instant::now() + Duration::from_secs(seconds.unwrap_or(10));
-    println!("許可: {}", is_allowed());
+    println!("手で足す macOS: {}", is_added_by_hand());
+    for place in Place::ALL {
+        println!("{}の許可: {}", place.name(), is_allowed(place));
+    }
     let mut last = None;
     while Instant::now() < until {
         // 手前のアプリの替わりは、ここで届く。

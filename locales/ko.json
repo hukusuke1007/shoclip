@@ -100,7 +100,9 @@
   "attach": {
     "title": "자동 첨부",
     "allow": "캡처하면 입력란에 첨부",
-    "needs": "‘손쉬운 사용’ 권한 필요"
+    "needs": "‘손쉬운 사용’ 권한 필요",
+    "add": "+로 ShoClip 추가",
+    "lacks": "허용 안 됨"
   },
   "agents": {
     "title": "에이전트",

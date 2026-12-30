@@ -100,7 +100,9 @@
   "attach": {
     "title": "自动附加",
     "allow": "截取后附加到输入框",
-    "needs": "需要“辅助功能”权限"
+    "needs": "需要“辅助功能”权限",
+    "add": "用“+”添加 ShoClip",
+    "lacks": "未允许"
   },
   "agents": {
     "title": "智能体",

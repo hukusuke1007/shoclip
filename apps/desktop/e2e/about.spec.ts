@@ -103,8 +103,17 @@ test.describe("エージェント", () => {
     await expect.poll(async () => (await app.control()).opened).toEqual(["アクセシビリティ"]);
 
     // 許可して戻ると、案内が消える。
-    await app.control({ canAttach: true });
-    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    const back = () => page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    const places = ["t3-code", "cmux", "ghostty", "grok-build", "slack"];
+    await expect(attach.getByText("未許可")).toHaveCount(0);
+    await app.control({ canAttach: places, addsByHand: true });
+    await back();
+    // 一部のアプリだけを許したら、足りないものが分かる。
+    await expect(attach.getByRole("alert")).toHaveText("「＋」で ShoClip を追加");
+    await expect(attach.getByText("未許可")).toHaveCount(1);
+    await expect(attach.getByRole("checkbox", { name: "VS Code 未許可" })).toBeChecked();
+    await app.control({ canAttach: [...places, "vs-code"] });
+    await back();
     await expect(attach.getByRole("alert")).toHaveCount(0);
 
     const slack = attach.getByRole("checkbox", { name: "Slack" });
