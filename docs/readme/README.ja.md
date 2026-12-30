@@ -4,199 +4,177 @@
 
 <p align="center">エージェントのためのクリップツール</p>
 
+<p align="center"><a href="https://shoclip.pages.dev/ja/"><b>shoclip.pages.dev</b></a></p>
+
 <p align="center">
   <a href="https://github.com/hukusuke1007/shoclip/releases/latest"><img src="https://img.shields.io/github/v/release/hukusuke1007/shoclip?label=release" alt="latest release"></a>
   <a href="https://github.com/hukusuke1007/shoclip/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/hukusuke1007/shoclip/ci.yml?branch=main&label=CI" alt="CI"></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="license: MIT"></a>
-  <a href="#動かす"><img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS: 14 or later"></a>
-  <a href="#ubuntu-で使う"><img src="https://img.shields.io/badge/Ubuntu-26.04%2B-blue" alt="Ubuntu: 26.04 or later"></a>
+  <a href="#入れ方"><img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS: 14 or later"></a>
+  <a href="#入れ方"><img src="https://img.shields.io/badge/Ubuntu-26.04%2B-blue" alt="Ubuntu: 26.04 or later"></a>
 </p>
 
-<p align="center"><a href="../../README.md">English</a> | 日本語</p>
+<p align="center">
+  <a href="#エージェントをつなぐ"><img src="https://img.shields.io/badge/Codex-MCP-blueviolet" alt="Codex: MCP"></a>
+  <a href="#エージェントをつなぐ"><img src="https://img.shields.io/badge/Claude_Code-MCP-blueviolet" alt="Claude Code: MCP"></a>
+  <a href="#エージェントをつなぐ"><img src="https://img.shields.io/badge/Antigravity-MCP-blueviolet" alt="Antigravity: MCP"></a>
+  <a href="#エージェントをつなぐ"><img src="https://img.shields.io/badge/Grok_Build-MCP-blueviolet" alt="Grok Build: MCP"></a>
+  <a href="#エージェントをつなぐ"><img src="https://img.shields.io/badge/OpenCode-MCP-blueviolet" alt="OpenCode: MCP"></a>
+</p>
 
-画面で起きていることを、言葉で説明する代わりに、そのままエージェントに見せられます。ShoClip は macOS のメニューバー（[Ubuntu](#ubuntu-で使う) では上のバー）に常駐し、ドラッグした範囲を画像か動画にします。撮ったものは、Claude Code、Codex、T3 Code、cmux に、すぐ貼り付けるかドラッグで渡せます。
+<p align="center">
+  <a href="../../README.md">English</a> |
+  日本語 |
+  <a href="README.zh-Hans.md">简体中文</a> |
+  <a href="README.zh-Hant.md">繁體中文</a> |
+  <a href="README.ko.md">한국어</a> |
+  <a href="README.es.md">Español</a> |
+  <a href="README.fr.md">Français</a> |
+  <a href="README.it.md">Italiano</a> |
+  <a href="README.pt.md">Português</a>
+</p>
 
-- **自分で撮って見せる。** 気になる所をドラッグし、⌘V で貼る。MCP で受け取らせることもできる。動画は、画面が変わった瞬間の画像で渡るので、動画を見られないエージェントにも動きが伝わる。
-- **エージェントが自分で見る。** [MCP](#エージェントが自分で撮る) か [`shoclip` コマンド](#ターミナルから撮る)で、エージェントが窓を撮影・録画して、作ったものを自分で確かめられる。
-- **人にもそのまま渡せる。** 同じものを、Slack、X、GitHub の PR にも貼れる。
+---
 
-## 使い方
+## 画面で起きていることをエージェントに見せられる
 
-Mac での使い方です。Ubuntu で違うところは、[Ubuntu で使う](#ubuntu-で使う)にまとめています。
+ドラッグした範囲を画像か動画にして、そのままエージェントに渡せるアプリです。MCP でつなぐと、エージェントも自分で画面を撮れます。
 
-1. ⌘⇧2 を押し、撮りたい範囲をドラッグする。指を離すと録画が始まる。
-2. 範囲のそばの「停止」か、メニューバーのカニを押す。
-3. 貼り付けたい所で ⌘V を押す。動画はデスクトップにも残る。
+<p align="center"><img src="../images/story.ja.webp" width="720" alt="グラフを画像と動画で撮り、エージェントにドラッグして渡すと、エージェントがグラフを青に直し、自分で撮って確かめる"></p>
 
-動画ではなく画像がほしいときは、⌘⇧1 を押してドラッグします。離すと画像が撮れ、同じようにクリップボードとデスクトップに入ります。
+メニューバーに常駐する、macOS と Ubuntu 用の無料のデスクトップアプリです。ターミナルで使う `shoclip` コマンドもあります。アカウントの登録はなく、ShoClip が撮ったものをどこかへ送ることもありません。
 
-録画している間も、画像を撮ったり、次の録画を始めたりできます。停止ボタンは録画ごとに出ます。2つ以上録画しているときにカニを押すと、メニューの「すべての画面収録を停止」でまとめて止められます。撮ったものは、横に並んで出ます。
+- **[Mac 版をダウンロード](https://github.com/hukusuke1007/shoclip/releases/latest/download/ShoClip.dmg)**（Apple シリコン、macOS 14 以降）
+- **[Linux 版をダウンロード](https://github.com/hukusuke1007/shoclip/releases/latest/download/ShoClip-linux-x64.deb)**（Ubuntu 26.04 以降、x64）
 
-選んでいる途中なら、Esc で取り消せます。録画をやめるには、停止ボタンか赤い枠にマウスを載せて Esc を押します。撮った分は保存しません。範囲の枠と停止ボタンは、動画に映りません。
+arm64 版とほかの入れ方は、[入れ方](#入れ方)にあります。
 
-録画中に範囲を広げるには、赤い枠の辺か角をドラッグします。離したときに、録画の範囲が変わります。できる動画は、どの範囲も入る大きさになり、広げる前の分は、まわりが黒くなります。
+## できること
 
-範囲ごと動かすには、時間の左の矢印か、⌘ を押しながら枠の中をドラッグします。同じディスプレイの中で、録画がその場所に付いていきます。停止ボタンや知らせが邪魔なときも、ドラッグで動かせます。
+### 撮って、そのまま渡せる
 
-撮り終えると、範囲のそばでカニが撮ったものを差し出します。つかんで、ほかのアプリの窓へドラッグすると渡せます。動画は、押すか、マウスを載せてスペースキーを押すと、その場で再生と一時停止ができます。大きさは、辺か角のドラッグ、トラックパッドのピンチ、再生のバーの右端のボタンで変えられます。
+<img src="../images/paste.ja.webp" width="552" alt="撮った画像を、⌘V でエージェントの入力欄に貼る">
 
-写真の上の ✓ を押すと、ファイルを残して閉じます。いらなければ、右のゴミ箱のボタンか ⇧⌘⌫ で、ファイルを macOS のゴミ箱に入れられます。何もしなければ、10秒で消えて、ファイルは残ります。一度再生した動画は、閉じるまで消えません。Esc を押すと、1つずつ閉じます。マウスを載せているものが先で、なければ新しいものからです。カニが消えた後は、メニューの「前回の動画を Finder に表示」か「前回の画像を Finder に表示」で見つかります。
+- ⇧⌘1 を押してドラッグすると画像、⇧⌘2 を押してドラッグすると動画が撮れます。録画は、指を離すと始まり、「停止」を押すと終わります。
+- エージェントの入力欄に ⌘V で貼るか、カニからドラッグして渡します。ファイルはデスクトップにも残ります。保存先は変えられます。
+- 動画を見られないエージェントには、[MCP でつないで](#エージェントをつなぐ)「今撮ったものを見て」と頼みます。画面が変わった瞬間が、画像で伝わります。
+- 同じものを、Slack や GitHub の PR に貼って、人にも見せられます。
 
-撮ったものを処理している間は、メニューバーのカニがハサミを動かします。
+### エージェントも自分で撮れる
 
-### エージェントに渡す
+<img src="../images/ask.ja.webp" width="552" alt="エージェントがスクリーンショットを撮り、ずれたボタンを見つけて直す">
 
-画像は、撮った直後に ⌘V で貼るか、カニのハサミからドラッグして渡します。
+[MCP でつなぐ](#エージェントをつなぐ)と、作ったものが思ったとおりに見えるか、エージェントが自分で撮影・録画して確かめます。「シミュレーターを撮って、余白を確かめて」のように頼みます。録画中は赤い枠と停止ボタンが出て、自分で止められます。
 
-動画を見られないエージェントにも、動きを見せられます。[MCP でつないで](#エージェントが自分で撮る)、「今撮ったものを見て」と頼むと、画面が変わった瞬間を時刻つきで並べた画像が渡ります。
+### 動いた証拠を、動画で残せる
 
-T3 Code には添付として、cmux や Ghostty などのターミナルにはファイルのパスとして入ります。Claude Code や Codex は、そのパスからファイルを読みます。
+<img src="../images/proof.ja.webp" width="552" alt="ターミナルでテストが動いている間だけ ShoClip が窓を録画し、after.mp4 ができる">
 
-### エージェントが自分で撮る
-
-MCP サーバーが入っています。初めからオンで、エージェントに登録すると使えます。
-
-設定の「エージェント」で Claude Code、Codex、agy、OpenCode、Grok のどれかを選び、「ターミナルで実行」を押します。ターミナルが開き、画面に出ているコマンドが実行されます。コマンドをコピーして、自分で実行することもできます。
-
-「全体」は、すべてのプロジェクトで使えるように登録します。「プロジェクト」は、「フォルダを選んで実行…」で選んだ1つだけに登録します。そのフォルダにできる設定ファイルには、この Mac での ShoClip の場所が書かれるので、コミットする前に確かめてください。Codex がそのファイルを読むのは、Codex で信頼したプロジェクトだけです。
-
-ほかのエージェントには、stdio のサーバーとして次を登録します。
-
-```json
-{ "mcpServers": { "shoclip": { "command": "/Applications/ShoClip.app/Contents/MacOS/shoclip", "args": ["mcp"] } } }
-```
-
-ShoClip を別の場所に置いているなら、パスを変えてください。後は「シミュレーターを撮って、余白を確かめて」「今撮ったものを見て」のように頼みます。
-
-| 道具 | できること |
-| --- | --- |
-| `list_targets` | 画面と、開いている窓を並べる |
-| `take_screenshot` | 窓、画面、その一部を撮る。どちらの指定もなければメインディスプレイ。窓は、ほかの窓の下にあっても撮れる |
-| `start_recording` | 窓のある所、画面、その一部を録画する。どちらの指定もなければメインディスプレイ。上に重なった窓も映る。長さの指定がなければ2分で止まる |
-| `stop_recording` | 画面が変わった瞬間の画像と、MP4 を返す |
-| `get_last_capture` | 利用者が最後に撮ったものを返す |
-| `get_save_folders` | 利用者が撮ったものの保存先と、エージェントが撮ったものの置き場所を返す |
-
-オンの間は、自分のアカウントで動くどのプログラムも、MCP や `shoclip` コマンドで、画面収録の許可なしに ShoClip を通して画面を撮れます。エージェントが撮ったものは、そのエージェントが使う AI のサービスに送られます。使わないなら、設定の「エージェント」で「MCP とコマンドでの撮影を許可」をオフにしてください。エージェントがスクリーンショットを撮ると、メニューバーのカニが動きます。録画中は、いつもと同じ赤い枠と停止ボタンが出て、自分で止められます。
-
-エージェントが撮ったものは、クリップボードや保存先には入りません。`~/Library/Caches/app.product.shoclip/frames/` に7日間残ります。
-
-### ターミナルから撮る
-
-`shoclip` コマンドを使うと、ターミナルやスクリプト、MCP でつないでいないエージェントからも撮れます。コマンドはアプリの中に入っているので、リンクを作ります。ShoClip を別の場所に置いているなら、パスを変えてください。
-
-```sh
-mkdir -p ~/.local/bin && ln -s /Applications/ShoClip.app/Contents/MacOS/shoclip ~/.local/bin/shoclip
-```
-
-作っても `shoclip` が見つからなければ、`~/.local/bin` を `PATH` に足してください。ShoClip は起動しておきます。
-
-いちばん役に立つのは、テストの間だけ録画する使い方です。
+エージェントの「動きました」を、自分の目で確かめられます。`shoclip` コマンドは、テストなどのコマンドを実行している間だけ録画して MP4 に残し、そのコマンドの終了コードを返します。
 
 ```sh
 shoclip record --window "MyApp" -o after.mp4 -- pnpm test:e2e
 ```
 
-| コマンド | できること |
-| --- | --- |
-| `shoclip shot` | スクリーンショットを撮り、PNG の場所を出す |
-| `shoclip record -- <コマンド>` | コマンドを動かしている間、MP4 に録画する。終了コードは、そのコマンドのものになる |
-| `shoclip list` | 画面と、開いている窓を、ID と一緒に並べる |
-| `shoclip last` | 自分が最後に撮ったものの場所を出す。`--frames` を付けると、動画の画面が変わった瞬間の画像の場所を出す |
-| `shoclip folders` | 保存先を出す |
+Ubuntu では、`--window` の代わりに `--region 0,0,640,720` のように範囲を指定します。
 
-- `shot` と `record` は、`--window` も `--display` もなければ、メインディスプレイを撮ります。`--region x,y,幅,高さ` で、その一部だけにできます。
-- `--window` には、ID か、アプリ名や題名の一部を渡します。2つ以上の窓に当てはまるときは撮らずに、候補を出します。
-- 窓がまだ開いていなければ、`record` は先にコマンドを動かし、窓が出たら録画を始めます。
-- `-o` を付けると、好きなファイルに保存します。同じ名前のファイルは上書きします。付けなければ、エージェントが撮ったものと同じ場所に7日間だけ残ります。
-- `record` は10分で止まります。上限に届いたときや、停止ボタンで止めたときも、コマンドは動き続けます。
+### いくつも同時に撮れる
 
-エージェントに使わせるには、`AGENTS.md` や `CLAUDE.md` に次を足します。
+録画しながら、次の録画を始めたり、画像を撮ったりできます。停止ボタンは録画ごとに出て、撮ったものは横に並びます。録画中に、範囲を動かしたり、大きさを変えたりすることもできます。
 
-```md
-To check how the app looks, run `shoclip shot --window <app or title>` and read the PNG it prints.
-To record a test, run `shoclip record --window <app or title> -o after.mp4 -- <test command>`.
-```
+## エージェントをつなぐ
 
-Claude Code のサンドボックスを使っているなら、`settings.json` で ShoClip のソケットを許可します。
-
-```json
-{ "sandbox": { "network": { "allowUnixSockets": ["~/Library/Application Support/app.product.shoclip/agent.sock"] } } }
-```
-
-### 設定
-
-メニューバーのアイコンの「設定」で変えられます。
-
-| 項目 | 選べるもの |
-| --- | --- |
-| 画像の形式 | PNG、JPEG |
-| 動画の形式 | MP4（10分まで）、GIF（1分まで） |
-| 動画のフレームレート | MP4 は 15、30、60 fps。GIF は 10、20 fps |
-| 画像の保存先、動画の保存先 | デスクトップ、ムービー、ダウンロード、好きなフォルダ |
-| 画像、動画、「ゴミ箱に入れる」のショートカット | 2つ以上の修飾キーと、英字、数字、⌫、F1〜F12 |
-| 保存したら音を鳴らす（画像） | 初めはオン |
-| 開始と保存で音を鳴らす（動画） | 初めはオン |
-| デザイン | 自動（macOS に合わせる）、ライト、ダーク |
-| 表示言語 | 英語、フランス語、ポルトガル語、イタリア語、スペイン語、日本語、韓国語、中国語（簡体字、繁体字）。初めは macOS に合わせ、対応していない言語なら英語 |
-| ログイン時に開く | 初めはオン |
-| MCP とコマンドでの撮影を許可 | 初めはオン |
-| 新しいバージョンを自動で確認 | 初めはオン |
-
-画像を軽くしたいときは JPEG を選びます。小さな文字は PNG のほうがきれいです。
-
-ほかのアプリも同じショートカットを使っていると、両方が動きます。そのときは、どちらかを変えてください。
-
-⇧⌘4 を ShoClip で使うには、先に macOS 側をオフにします。**システム設定 → キーボード → キーボードショートカット… → スクリーンショット**で変えられます。
-
-音声、カメラ、編集、アップロードの機能はありません。ShoClip が、撮ったものを外へ送ることもありません。通信するのは更新のときだけです。GitHub に新しい版があるかを聞き、あっても、頼まれるまでは入れ替えません。
-
-## 動かす
-
-macOS 14 以降が必要です。配布はまだ始めていないので、手元でビルドします。[Rust](https://rustup.rs/)、Node.js 24、pnpm、Xcode のコマンドラインツールを入れてから、次を実行します。
+「設定」の「エージェント」で使うエージェントを選び、「ターミナルで実行」を押します。コマンドを自分で実行しても、同じように登録できます。
 
 ```sh
-pnpm install
-pnpm run app
+app=/Applications/ShoClip.app/Contents/MacOS/shoclip    # Ubuntu: /usr/bin/shoclip
+
+codex mcp add shoclip -- $app mcp                       # Codex
+claude mcp add --scope user shoclip -- $app mcp         # Claude Code
+agy mcp add shoclip -- $app mcp                         # Antigravity
+grok mcp add --scope user shoclip -- $app mcp           # Grok Build
+opencode mcp add --global shoclip -- $app mcp           # OpenCode
 ```
 
-`target/quick/bundle/macos/ShoClip.app` ができて、起動します。初めて録画するときに、macOS の「画面収録」の許可が要ります。
+ほかのエージェントには、上のパスを付けた `shoclip mcp` を、stdio のサーバーとして登録します。
 
-## Ubuntu で使う
+エージェントからの撮影は、初めはオンです。オンの間は、同じパソコンで動くほかのプログラムも、ShoClip を通して画面を撮れます。「設定」の「エージェント」でオフにできます。
 
-Ubuntu 26.04 以降の、標準のデスクトップで動きます。使い方は Mac と同じで、次のところが違います。
+## 入れ方
 
-- ショートカットは、画像が Ctrl+Shift+1、動画が Ctrl+Shift+2 です。変えるのは Ubuntu の設定で、ShoClip の設定にあるショートカットのボタンから開けます。
-- 初めて撮る前に、Ubuntu が画面の共有を確かめます。ディスプレイを選び、「この選択を記憶する」をオンのままにすると、ディスプレイを足すまで聞かれません。
-- 録画を Esc でやめるには、停止ボタンか赤い枠にマウスを載せ、一呼吸おいて押します。載せたままにしている間は、録っているアプリが選ばれていない見た目になり、動画にも映ります。
-- 撮ったものを Esc で閉じるには、マウスを載せて押します。ゴミ箱のショートカットは使えません。ボタンを使ってください。
-- 録画中に範囲を動かすには、時間の左の矢印をドラッグします。
-- 範囲の外に置く場所がないと、停止ボタンは隠れます。上のバーのカニから止めてください。
-- 動画は MP4 だけで、中身は VP9 です。ブラウザーで再生できますが、X のように H.264 を求めるサービスもあります。投稿する前に変換してください。
-- エージェントと `shoclip` コマンドが撮れるのは、画面とその一部です。窓は指定できません。
-- エージェントが撮ったものは `~/.cache/app.product.shoclip/frames/`、保存できなかったものは `~/.cache/app.product.shoclip/recordings/` に残ります。ソケットは `~/.config/app.product.shoclip/agent.sock` です。
+### macOS
 
-Ubuntu 版の配布も、まだ始めていません。[Rust](https://rustup.rs/)、Node.js 24、pnpm を入れてから、パッケージを作って入れます。
+Apple シリコンの Mac と、macOS 14 以降が必要です。[ShoClip.dmg](https://github.com/hukusuke1007/shoclip/releases/latest/download/ShoClip.dmg) をダウンロードして開き、ShoClip を「アプリケーション」に移します。初めて撮るときに、macOS が画面収録の許可を求めます。
+
+`shoclip` コマンドも使うなら、リンクを作ります。
 
 ```sh
-scripts/ci-linux.sh    # ビルドに要るライブラリを apt で入れる
-pnpm install
-pnpm --filter desktop tauri build --bundles deb
-sudo apt install ./target/release/bundle/deb/shoclip_*.deb
+mkdir -p ~/.local/bin && ln -s /Applications/ShoClip.app/Contents/MacOS/shoclip ~/.local/bin/shoclip
 ```
 
-アプリの一覧から ShoClip を開きます。`shoclip` コマンドも一緒に入ります。エージェントの設定ファイルに書く場所は `/usr/bin/shoclip` です。
+### Ubuntu
 
-## 困ったとき
+Ubuntu 26.04 以降の、標準のデスクトップが必要です。[x64](https://github.com/hukusuke1007/shoclip/releases/latest/download/ShoClip-linux-x64.deb) か [arm64](https://github.com/hukusuke1007/shoclip/releases/latest/download/ShoClip-linux-arm64.deb) のパッケージをダウンロードして、apt で入れます。`shoclip` コマンドも一緒に入ります。
 
-- **保存できませんでした、と出た。** 撮ったものは消えていません。知らせの「別の場所に保存…」か、メニューの「保存できなかったものを保存…」で保存できます。アプリを終了した後は、`~/Library/Caches/app.product.shoclip/recordings/` に7日間残っています。
-- **ビルドし直したら、許可を求められる。** Developer ID の証明書がない Mac では、作り直すたびに別のアプリとして扱われ、一覧でオンになっていても撮れません。システム設定の「画面収録とシステムオーディオ録音」で、ShoClip を一度消してから許可し直します。証明書があれば、`pnpm run app` がそれで署名するので、許可は続きます。
-- **メニューバーにアイコンが見えない。** アイコンが多いと、macOS が隠します。ショートカットは使えます。設定は、Finder で ShoClip をもう一度開くと出ます。
+```sh
+sudo apt install ./ShoClip-linux-*.deb
+```
 
-## 開発
+### コマンドで入れる
 
-[CONTRIBUTING.md](../../CONTRIBUTING.md) に、手順と検査をまとめています。決めたことは[要件](../REQUIREMENTS.md)と[設計](../DESIGN.md)、測った値は[進捗](../PROGRESS.md)にあります。
+```sh
+curl -fsSL https://raw.githubusercontent.com/hukusuke1007/shoclip/main/install.sh | sh
+```
+
+macOS でも Ubuntu でも、次の1行でアプリと `shoclip` コマンドが入ります。もう一度実行すると、新しい版になります。
+
+新しい版が出ると、ShoClip が自動で見つけます。更新は、ShoClip のメニューから行います。
+
+### 自分でビルドする
+
+[Rust](https://rustup.rs)、[Node.js](https://nodejs.org) 24、[pnpm](https://pnpm.io) が必要です。Mac では、Xcode のコマンドラインツールも使います。
+
+```sh
+git clone https://github.com/hukusuke1007/shoclip.git && cd shoclip
+
+# macOS
+pnpm install && pnpm run app
+
+# Ubuntu
+scripts/ci-linux.sh && pnpm install && pnpm --filter desktop tauri build --bundles deb
+```
+
+## ショートカット
+
+| | Mac | Ubuntu |
+| --- | --- | --- |
+| 画像を撮る | ⇧⌘1 | Ctrl+Shift+1 |
+| 動画を撮る | ⇧⌘2 | Ctrl+Shift+2 |
+| 範囲の選択を取り消す | Esc | Esc |
+| 撮ったものを閉じる | Esc | Esc |
+| 撮った動画を再生、一時停止する | Space | Space |
+| 撮ったものをゴミ箱に入れる | ⇧⌘⌫ | ボタンを使う |
+
+Ubuntu の Esc とスペースは、撮ったものにマウスを載せてから押します。ショートカットは設定で変えられます。詳しい使い方は[ガイド](../GUIDE.ja.md)にあります。
+
+## プライバシー
+
+撮ったものと設定は、お使いのパソコンに残ります。ShoClip が通信するのは、更新のためだけです。起動したときと1時間ごとに、新しい版があるかを GitHub に確かめ、頼まれたときに受け取ります。自動の確認は、設定でオフにできます。エージェントに渡したものは、そのエージェントが使う AI のサービスに送られます。詳しくは[プライバシーポリシー](https://shoclip.pages.dev/ja/privacy)をご覧ください。
+
+## できないこと
+
+- 音声とカメラの記録、編集はできません。
+- GIF は1分で止まります。設定で10分まで延ばせます。MP4 は、初めは制限がありません。
+- Ubuntu 版の動画は MP4（VP9）だけです。X のように H.264 を求めるサービスには、変換してから投稿してください。
+- Ubuntu 版では、エージェントと `shoclip` コマンドから撮れるのは画面とその一部だけで、窓は指定できません。
+- Ubuntu 版は、arm64 の仮想マシンで確かめました。x64 のパソコンでは、まだ確かめていません。
+
+## 開発に参加する
+
+準備、検査、設計の文書は、[CONTRIBUTING.md](../../CONTRIBUTING.md) にまとめています。
 
 ## ライセンス
 
-[MIT](../../LICENSE)
+[MIT](../../LICENSE) です。使っているライブラリのライセンスは、アプリの「設定」の「アプリについて」で見られます。
+
+ShoClip は非公式のプロジェクトで、Anthropic、OpenAI、Google、xAI、OpenCode とは関係がありません。製品名とロゴは、それぞれの権利者のものです。

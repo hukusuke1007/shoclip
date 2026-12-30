@@ -4,199 +4,177 @@
 
 <p align="center">The clip tool for AI agents</p>
 
+<p align="center"><a href="https://shoclip.pages.dev/"><b>shoclip.pages.dev</b></a></p>
+
 <p align="center">
   <a href="https://github.com/hukusuke1007/shoclip/releases/latest"><img src="https://img.shields.io/github/v/release/hukusuke1007/shoclip?label=release" alt="latest release"></a>
   <a href="https://github.com/hukusuke1007/shoclip/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/hukusuke1007/shoclip/ci.yml?branch=main&label=CI" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="license: MIT"></a>
-  <a href="#running-it"><img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS: 14 or later"></a>
-  <a href="#on-ubuntu"><img src="https://img.shields.io/badge/Ubuntu-26.04%2B-blue" alt="Ubuntu: 26.04 or later"></a>
+  <a href="#install"><img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS: 14 or later"></a>
+  <a href="#install"><img src="https://img.shields.io/badge/Ubuntu-26.04%2B-blue" alt="Ubuntu: 26.04 or later"></a>
 </p>
 
-<p align="center">English | <a href="docs/readme/README.ja.md">日本語</a></p>
+<p align="center">
+  <a href="#connect-your-agent"><img src="https://img.shields.io/badge/Codex-MCP-blueviolet" alt="Codex: MCP"></a>
+  <a href="#connect-your-agent"><img src="https://img.shields.io/badge/Claude_Code-MCP-blueviolet" alt="Claude Code: MCP"></a>
+  <a href="#connect-your-agent"><img src="https://img.shields.io/badge/Antigravity-MCP-blueviolet" alt="Antigravity: MCP"></a>
+  <a href="#connect-your-agent"><img src="https://img.shields.io/badge/Grok_Build-MCP-blueviolet" alt="Grok Build: MCP"></a>
+  <a href="#connect-your-agent"><img src="https://img.shields.io/badge/OpenCode-MCP-blueviolet" alt="OpenCode: MCP"></a>
+</p>
 
-Show an agent what’s on your screen instead of describing it. ShoClip lives in the macOS menu bar, or the top bar on [Ubuntu](#on-ubuntu), and turns any part of the screen into an image or a video with one drag, ready to paste or drop into Claude Code, Codex, T3 Code, or cmux.
+<p align="center">
+  English |
+  <a href="docs/readme/README.ja.md">日本語</a> |
+  <a href="docs/readme/README.zh-Hans.md">简体中文</a> |
+  <a href="docs/readme/README.zh-Hant.md">繁體中文</a> |
+  <a href="docs/readme/README.ko.md">한국어</a> |
+  <a href="docs/readme/README.es.md">Español</a> |
+  <a href="docs/readme/README.fr.md">Français</a> |
+  <a href="docs/readme/README.it.md">Italiano</a> |
+  <a href="docs/readme/README.pt.md">Português</a>
+</p>
 
-- **You show the agent.** Drag over a bug, press ⌘V. Drag the capture in, or let the agent fetch it over MCP. A video then comes as images of the moments that changed, so the agent can follow along even if it can’t watch videos.
-- **The agent looks for itself.** Over [MCP](#letting-agents-capture-by-themselves) or with [the `shoclip` command](#capturing-from-the-terminal), an agent can take screenshots and record windows to check its own work.
-- **It works for people too.** Paste the same clip into Slack, X, or a GitHub pull request.
+---
 
-## Usage
+## Show your agent what’s on your screen
 
-This section describes the Mac. For what’s different on Ubuntu, see [On Ubuntu](#on-ubuntu).
+Drag over any part of your screen to turn it into an image or a video, and hand it straight to your agent. Connect ShoClip over MCP, and the agent can capture the screen by itself.
 
-1. Press ⌘⇧2 and drag over the area. Recording starts when you let go.
-2. Click Stop next to the area, or the crab in the menu bar.
-3. Press ⌘V where you want the video. It’s also saved to your desktop.
+<p align="center"><img src="docs/images/story.en.webp" width="720" alt="A chart is captured as an image and a video, dragged to an agent, and the agent turns it blue and checks its own work"></p>
 
-For an image, press ⌘⇧1 and drag. It’s taken when you let go, and goes to the clipboard and the desktop in the same way.
+ShoClip is a free desktop app for macOS and Ubuntu that stays in the menu bar, plus a `shoclip` command. There’s no account, and ShoClip never sends your captures anywhere.
 
-You can take images and start more recordings while one is running. Each recording has its own Stop button. With two or more running, click the crab and choose Stop All Recordings to end them together. Captures line up side by side when they’re done.
+- **[Download for Mac](https://github.com/hukusuke1007/shoclip/releases/latest/download/ShoClip.dmg)** (Apple silicon, macOS 14 or later)
+- **[Download for Linux](https://github.com/hukusuke1007/shoclip/releases/latest/download/ShoClip-linux-x64.deb)** (Ubuntu 26.04 or later, x64)
 
-Press Esc to cancel while you’re selecting. To throw away a recording, move the pointer onto the Stop button or the red frame and press Esc: nothing is saved. The frame and the Stop button don’t appear in the video.
+For arm64 and other ways to install, see [Install](#install).
 
-To make the area larger while you’re recording, drag an edge or a corner of the red frame. The recording changes when you let go. The finished video is large enough for every size you used, with black around the smaller part.
+## What you can do
 
-To move the area, drag the arrows next to the time, or hold ⌘ and drag inside the frame. The recording follows it within the same display. If the Stop button or a message is in your way, drag it somewhere else.
+### Capture it, hand it over
 
-When it’s done, a crab holds out your capture next to the area. Drag the capture into another app to hand it over. Click a video to play or pause it right there, or press Space while the pointer is over it. To resize a video, drag an edge or a corner, pinch on the trackpad, or use the button at the right end of the playback bar.
+<img src="docs/images/paste.en.webp" width="552" alt="A captured image is pasted into an agent’s input with ⌘V">
 
-The check mark above the capture closes it and keeps the file. The trash button, or ⇧⌘⌫, moves the file to the Trash. If you do nothing, the crab leaves after 10 seconds and the file stays; once you’ve played a video, it waits until you close it. After the crab disappears, choose Show Last Video in Finder or Show Last Image in Finder from the menu to find it.
+- Press ⇧⌘1 and drag to take an image, or ⇧⌘2 and drag to record a video. Recording starts when you let go and ends when you press Stop.
+- Press ⌘V in your agent’s input, or drag the capture out of the crab’s claws. The file stays on your desktop, too, or in any folder you choose.
+- If your agent can’t watch videos, [connect it over MCP](#connect-your-agent) and ask it to “look at what I just captured.” It gets images of the moments that changed.
+- Paste the same capture into Slack or a GitHub pull request to show people.
 
-The crab in the menu bar moves its claws while ShoClip is processing a capture.
+### Your agent can capture, too
 
-### Handing captures to an agent
+<img src="docs/images/ask.en.webp" width="552" alt="An agent takes a screenshot, finds a button out of place, and fixes it">
 
-Paste an image with ⌘V right after you take it, or drag it out of the crab’s claws. If you change your mind, drop it back on the crab. Esc closes finished captures one at a time: the one under the pointer first, then the newest.
+[Connected over MCP](#connect-your-agent), the agent takes screenshots and records the screen to check that its work looks right. Ask for something like “take a screenshot of the Simulator and check the spacing.” While it records, you see a red frame and a Stop button, and you can stop it.
 
-Agents that can’t watch videos can still follow one: once they’re [connected through MCP](#letting-agents-capture-by-themselves), ask them to “look at what I just captured.” They get images that show, with timestamps, the moments when the screen changed.
+### Get proof on video
 
-T3 Code receives the files as attachments. Terminals such as cmux and Ghostty receive their paths, which Claude Code and Codex can read.
+<img src="docs/images/proof.en.webp" width="552" alt="A test runs in a terminal while ShoClip records the window, and after.mp4 is saved">
 
-### Letting agents capture by themselves
-
-ShoClip includes an MCP server. It’s on from the start, and agents can use it once you register it with them.
-
-In Settings > Agents, choose Claude Code, Codex, agy, OpenCode, or Grok, then click Run in Terminal. Terminal opens and runs the command shown above the button. You can also copy the command and run it yourself.
-
-Global registers ShoClip for all your projects. Project registers it for one: click Run in Folder… and pick the project’s folder. The agent’s configuration file in that folder will contain the path to ShoClip on your Mac, so think twice before committing it. Codex reads that file only in projects you’ve told it to trust.
-
-For other agents, register this as a stdio server:
-
-```json
-{ "mcpServers": { "shoclip": { "command": "/Applications/ShoClip.app/Contents/MacOS/shoclip", "args": ["mcp"] } } }
-```
-
-Change the path if ShoClip is somewhere else. Then ask for something like “take a screenshot of the Simulator and check the spacing” or “look at what I just captured.”
-
-| Tool | What it does |
-| --- | --- |
-| `list_targets` | Lists the displays and the open windows |
-| `take_screenshot` | Captures a window, a display, or a part of either. With neither named, it’s the main display. Windows are captured even when covered |
-| `start_recording` | Records a window’s area, a display, or a part of either. With neither named, it’s the main display. Other windows on top are recorded too. Stops by itself after 2 minutes unless told otherwise |
-| `stop_recording` | Returns images of the moments that changed, and the MP4 |
-| `get_last_capture` | Returns the last thing you captured |
-| `get_save_folders` | Returns the folders your own captures are saved in, and the one for agents’ captures |
-
-While this is on, any program running under your account can capture your screen through ShoClip without its own permission, by MCP or with the `shoclip` command. What an agent captures goes to that agent’s AI service. If you don’t need it, turn off Allow capturing via MCP and commands in Settings > Agents. The crab moves its claws when an agent takes a screenshot. When it records, you see the same red frame and Stop button as usual, and you can stop it.
-
-Agents’ captures don’t touch your clipboard or your folders. They’re kept in `~/Library/Caches/app.product.shoclip/frames/` for 7 days.
-
-### Capturing from the terminal
-
-The `shoclip` command does the same from a terminal, a script, or an agent that isn’t connected through MCP. It’s inside the app, so make a link to it. Change the path if ShoClip is somewhere else:
-
-```sh
-mkdir -p ~/.local/bin && ln -s /Applications/ShoClip.app/Contents/MacOS/shoclip ~/.local/bin/shoclip
-```
-
-If your shell can’t find `shoclip` after that, add `~/.local/bin` to your `PATH`. ShoClip has to be running.
-
-The most useful one records a test while it runs:
+When your agent says “it works,” see for yourself. The `shoclip` command records while a test or any other command runs, saves an MP4, and exits with that command’s exit code.
 
 ```sh
 shoclip record --window "MyApp" -o after.mp4 -- pnpm test:e2e
 ```
 
-| Command | What it does |
-| --- | --- |
-| `shoclip shot` | Takes a screenshot and prints the path of the PNG |
-| `shoclip record -- <command>` | Records an MP4 while the command runs, and exits with the command’s exit code |
-| `shoclip list` | Lists the displays and the open windows with their IDs |
-| `shoclip last` | Prints the path of the last thing you captured. With `--frames`, prints images of the moments that changed in a video |
-| `shoclip folders` | Prints the folders captures are saved in |
+On Ubuntu, use `--region 0,0,640,720` instead of `--window`.
 
-- `shot` and `record` capture the main display unless you pass `--window` or `--display`. `--region x,y,width,height` narrows it down.
-- `--window` takes an ID, or a part of the app’s name or the window’s title. If two or more windows match, nothing is captured and you get a list to choose from.
-- If the window isn’t open yet, `record` starts the command first and begins recording when the window appears.
-- `-o` saves to a file of your choice, replacing one with the same name. Without it, the capture is only kept for 7 days, in the same folder as agents’ captures.
-- `record` stops at 10 minutes. If you press Stop or it reaches the limit, the command keeps running.
+### Several at once
 
-To have an agent use it, add this to your `AGENTS.md` or `CLAUDE.md`:
+Start another recording or take an image while one is running. Each recording has its own Stop button, and finished captures line up side by side. You can also move or resize the area while you record.
 
-```md
-To check how the app looks, run `shoclip shot --window <app or title>` and read the PNG it prints.
-To record a test, run `shoclip record --window <app or title> -o after.mp4 -- <test command>`.
-```
+## Connect your agent
 
-If you use Claude Code’s sandbox, allow ShoClip’s socket in `settings.json`:
-
-```json
-{ "sandbox": { "network": { "allowUnixSockets": ["~/Library/Application Support/app.product.shoclip/agent.sock"] } } }
-```
-
-### Settings
-
-Choose Settings from the menu bar icon.
-
-| Setting | Options |
-| --- | --- |
-| Image format | PNG, JPEG |
-| Video format | MP4 (up to 10 minutes), GIF (up to 1 minute) |
-| Video frame rate | 15, 30, or 60 fps for MP4. 10 or 20 fps for GIF |
-| Image folder, video folder | Desktop, Movies, Downloads, or any folder |
-| Image shortcut, video shortcut, Move to Trash shortcut | Two or more modifier keys with a letter, a number, ⌫, or F1–F12 |
-| Play sound when saved (images) | On at first |
-| Play sound on start and save (videos) | On at first |
-| Appearance | Auto (follows macOS), Light, or Dark |
-| Language | English, French, Portuguese, Italian, Spanish, Japanese, Korean, and Chinese (Simplified and Traditional). Follows macOS at first, or English if your language isn’t supported |
-| Open at login | On at first |
-| Allow capturing via MCP and commands | On at first |
-| Check for new versions automatically | On at first |
-
-Choose JPEG for smaller files. PNG keeps small text sharper.
-
-If another app uses the same shortcut, both apps respond. Change one of them.
-
-To use ⇧⌘4 in ShoClip, first turn off the macOS shortcut: **System Settings → Keyboard → Keyboard Shortcuts… → Screenshots**.
-
-ShoClip has no audio, camera, editing, or upload features. ShoClip itself never sends your captures anywhere. The only thing it goes online for is updates: it asks GitHub whether there’s a new version, and installs one only when you tell it to.
-
-## Running it
-
-ShoClip needs macOS 14 or later. There are no downloads yet, so build it yourself. Install [Rust](https://rustup.rs/), Node.js 24, pnpm, and the Xcode command line tools, then run:
+In Settings > Agents, choose your agent and click Run in Terminal. Or run the command for it yourself:
 
 ```sh
-pnpm install
-pnpm run app
+app=/Applications/ShoClip.app/Contents/MacOS/shoclip    # Ubuntu: /usr/bin/shoclip
+
+codex mcp add shoclip -- $app mcp                       # Codex
+claude mcp add --scope user shoclip -- $app mcp         # Claude Code
+agy mcp add shoclip -- $app mcp                         # Antigravity
+grok mcp add --scope user shoclip -- $app mcp           # Grok Build
+opencode mcp add --global shoclip -- $app mcp           # OpenCode
 ```
 
-This builds `target/quick/bundle/macos/ShoClip.app` and opens it. macOS asks for permission to record the screen the first time.
+For any other agent, register `shoclip mcp`, with the full path above, as a stdio server.
 
-## On Ubuntu
+Capturing by agents is on from the start. While it’s on, other programs on your computer can capture through ShoClip, too. You can turn it off in Settings > Agents.
 
-ShoClip runs on Ubuntu 26.04 or later with the standard desktop. It works as described above, with these differences:
+## Install
 
-- The shortcuts are Ctrl+Shift+1 for an image and Ctrl+Shift+2 for a video. Change them in Ubuntu’s settings. The shortcut buttons in ShoClip’s settings take you there.
-- Before the first capture, Ubuntu asks you to share the screen. Choose your displays and keep “Remember this selection” on, and it won’t ask again until you add a display.
-- To throw away a recording, rest the pointer on the Stop button or the red frame for a moment, then press Esc. While it rests there, the app you’re recording loses focus, and the video can show that.
-- Esc closes a finished capture only while the pointer is over it. The Trash shortcut doesn’t work; use the button.
-- To move the area while you’re recording, drag the arrows next to the time.
-- The Stop button hides when there’s no room for it outside the area. Stop from the crab in the top bar.
-- Videos are MP4 only, encoded in VP9. Browsers play them, but some services ask for H.264. X is one of them, so convert the video before you post it there.
-- Agents and the `shoclip` command can capture a display or a part of one, but not a window.
-- Captures by agents are kept in `~/.cache/app.product.shoclip/frames/`, and ones that couldn’t be saved in `~/.cache/app.product.shoclip/recordings/`. The socket is `~/.config/app.product.shoclip/agent.sock`.
+### macOS
 
-There are no downloads for Ubuntu yet either. Install [Rust](https://rustup.rs/), Node.js 24, and pnpm, then build the package and install it:
+You need a Mac with Apple silicon and macOS 14 or later. Download [ShoClip.dmg](https://github.com/hukusuke1007/shoclip/releases/latest/download/ShoClip.dmg), open it, and drag ShoClip to Applications. macOS asks for permission to record the screen the first time.
+
+To use the `shoclip` command, make a link to it:
 
 ```sh
-scripts/ci-linux.sh    # installs the libraries needed to build, with apt
-pnpm install
-pnpm --filter desktop tauri build --bundles deb
-sudo apt install ./target/release/bundle/deb/shoclip_*.deb
+mkdir -p ~/.local/bin && ln -s /Applications/ShoClip.app/Contents/MacOS/shoclip ~/.local/bin/shoclip
 ```
 
-Open ShoClip from your apps. The package also installs the `shoclip` command. In an agent’s configuration, the command is `/usr/bin/shoclip`.
+### Ubuntu
 
-## Troubleshooting
+You need Ubuntu 26.04 or later with the standard desktop. Download the package for [x64](https://github.com/hukusuke1007/shoclip/releases/latest/download/ShoClip-linux-x64.deb) or [arm64](https://github.com/hukusuke1007/shoclip/releases/latest/download/ShoClip-linux-arm64.deb) and install it with apt. It includes the `shoclip` command.
 
-- **“Couldn’t save” appeared.** Your capture hasn’t been lost. Click Save Elsewhere…, or choose Save Unsaved Items… from the menu. After you quit, it stays in `~/Library/Caches/app.product.shoclip/recordings/` for 7 days.
-- **macOS asks for permission again after a rebuild.** Without a Developer ID certificate, macOS treats each local build as a different app, and capturing fails even if ShoClip looks turned on. In System Settings, remove ShoClip from Screen & System Audio Recording, then allow it again. If your Mac has a certificate, `pnpm run app` signs with it and the permission carries over.
-- **The menu bar icon is missing.** macOS hides icons when there are too many. The shortcuts still work. To see the settings, open ShoClip again from Finder.
+```sh
+sudo apt install ./ShoClip-linux-*.deb
+```
 
-## Development
+### Install with a command
 
-[CONTRIBUTING.md](CONTRIBUTING.md) covers the workflow and checks. Decisions are in the [requirements](docs/REQUIREMENTS.md) and the [design](docs/DESIGN.md), and measurements in [progress](docs/PROGRESS.md). These documents are in Japanese.
+```sh
+curl -fsSL https://raw.githubusercontent.com/hukusuke1007/shoclip/main/install.sh | sh
+```
+
+On either system, this installs the app and the `shoclip` command. Run it again to update.
+
+ShoClip checks for new versions by itself. When there’s one, you can update from its menu.
+
+### Build from source
+
+You need [Rust](https://rustup.rs), [Node.js](https://nodejs.org) 24, [pnpm](https://pnpm.io), and, on a Mac, the Xcode command line tools.
+
+```sh
+git clone https://github.com/hukusuke1007/shoclip.git && cd shoclip
+
+# macOS
+pnpm install && pnpm run app
+
+# Ubuntu
+scripts/ci-linux.sh && pnpm install && pnpm --filter desktop tauri build --bundles deb
+```
+
+## Shortcuts
+
+| | Mac | Ubuntu |
+| --- | --- | --- |
+| Take an image | ⇧⌘1 | Ctrl+Shift+1 |
+| Record a video | ⇧⌘2 | Ctrl+Shift+2 |
+| Cancel while selecting | Esc | Esc |
+| Close a finished capture | Esc | Esc |
+| Play or pause a finished video | Space | Space |
+| Move a finished capture to the Trash | ⇧⌘⌫ | Use the button |
+
+On Ubuntu, move the pointer over a finished capture before you press Esc or Space. You can change the shortcuts in Settings. Everything else is in the [guide](docs/GUIDE.md).
+
+## Privacy
+
+Your captures and settings stay on your computer. ShoClip goes online for only one thing: it asks GitHub for a new version when it starts and once an hour, and downloads it when you tell it to. You can turn the automatic check off in Settings. Whatever you hand to an agent goes to the AI service that agent uses. For details, see the [privacy policy](https://shoclip.pages.dev/privacy).
+
+## Known limits
+
+- There’s no sound, camera, or editing.
+- A GIF stops at 1 minute. You can raise that to 10 in Settings. An MP4 has no limit at first.
+- On Ubuntu, videos are MP4 (VP9) only. Some services, such as X, ask for H.264, so convert the video before you post it there.
+- On Ubuntu, agents and the `shoclip` command can capture a display or a part of one, but not a window.
+- The Ubuntu version has been tested in an arm64 virtual machine, but not yet on an x64 PC.
+
+## Contributing
+
+[CONTRIBUTING.md](CONTRIBUTING.md) covers the setup, the checks to run, and the design documents. These are in Japanese.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The licenses of the libraries it uses are listed in the app under Settings > About.
+
+ShoClip is an unofficial project and is not affiliated with or endorsed by Anthropic, OpenAI, Google, xAI, or OpenCode. Product names and logos belong to their owners.

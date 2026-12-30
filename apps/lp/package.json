@@ -9,6 +9,7 @@
     "preview": "npx -y wrangler@4 pages dev",
     "e2e": "playwright test",
     "og": "node scripts/og.ts",
+    "readme": "node scripts/readme.ts",
     "deploy": "scripts/deploy.sh",
     "downloads": "scripts/downloads.sh"
   },

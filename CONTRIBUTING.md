@@ -24,6 +24,7 @@ Linux 版は、Ubuntu 26.04 以降で作って動かします。Xcode の代わ�
 | `pnpm deny`、`pnpm audit` | 依存の脆弱性とライセンス |
 | `pnpm run app` | 手元で使う `.app` を作り、動いているものと入れ替える。Developer ID の証明書があれば署名し、画面収録の許可を保つ |
 | `pnpm --filter lp og` | 公式サイトを SNS に貼ったときの画像を作り直す。使い方の絵か見出しを変えたら動かす |
+| `pnpm --filter lp readme` | README に載せる動く絵（`docs/images`）を、公式サイトの絵から作り直す。`img2webp` が要る（`brew install webp`）。2分ほどかかる |
 | `pnpm --filter desktop icons` | SVG からアイコンを作り直す |
 | `scripts/test-install.sh` | `install.sh` を、偽の配布元と一時フォルダで試す。`pnpm check` にも入っている |
 | `pnpm dist`、`pnpm release` | 配るファイルを作る、版を付けて出す。[配布の手順](docs/RELEASE.md) |
@@ -39,6 +40,6 @@ E2E テストは、設定と許可の窓を、偽の OS をつないだ本物の
 
 - 判断は `shoclip-core` に書き、テストを付ける。macOS に触るコードは `shoclip-mac`、Linux に触るコードは `shoclip-linux` に閉じる。片方だけに機能を足したら、もう片方では「できない」と答える同じ名前のものを置く。
 - React の effect は `src/effects/` の中だけで使う。
-- 画面に出す文は `locales/` に置き、9つの言語をすべて揃える。Linux で言い方が変わる文は、`locales/linux/` にも置く。README を変えたら、日本語版（`docs/readme/README.ja.md`）も揃える。公式サイトの文は `apps/lp/src/copy/` にあり、機能を変えたら見直す。
+- 画面に出す文は `locales/` に置き、9つの言語をすべて揃える。Linux で言い方が変わる文は、`locales/linux/` にも置く。README を変えたら、ほかの8言語（`docs/readme/`）も揃える。細かい使い方は `docs/GUIDE.md` と `docs/GUIDE.ja.md` に書く。公式サイトの文は `apps/lp/src/copy/` にあり、機能を変えたら見直す。
 - コメントには、コードから読めない理由だけを書く。検査をコメントで止めない。
 - 録画の試し撮りには自分の画面が映る。リポジトリや Issue に入れない。

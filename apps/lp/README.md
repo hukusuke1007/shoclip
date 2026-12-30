@@ -33,6 +33,7 @@ pnpm --filter lp preview         # 書き出したものを、公開したとき
 - プライバシーポリシーを変えたら、`src/pages/Privacy.tsx` の日付も直します。
 - 登録のコマンド（`src/parts/agents.tsx`）は、アプリの設定に出るものと揃えます。
 - SNS 用の画像（`public/og`）は `src/pages/Share.tsx` から作ります。見出しか先頭の絵を変えたら、`pnpm --filter lp og` で作り直します。文字をアプリに合わせるため、macOS の Google Chrome を使います。
+- README の動く絵（`docs/images`）も、ここの絵から作ります（`src/pages/Frames.tsx`）。絵を変えたら、`pnpm --filter lp readme` で作り直します。
 - キーとコマンドは、見ている人の OS に合わせます（`src/os.ts`）。書き出した HTML には、macOS のものが入ります。
 
 エージェントのアイコンは、それぞれの提供元の商標です。Grok のものは [lobehub/icons](https://github.com/lobehub/lobe-icons)（MIT）から作りました。
