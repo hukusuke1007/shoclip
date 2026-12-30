@@ -100,13 +100,13 @@
   "attach": {
     "title": "自动附加",
     "allow": "截取后附加到输入框",
-    "terminal": "也会输入到 Shell 或 vim",
     "needs": "需要“辅助功能”权限"
   },
   "agents": {
     "title": "智能体",
     "allow": "允许通过 MCP 截取",
-    "command": "拷贝设置命令",
+    "command": "设置命令",
+    "copy": "拷贝",
     "copied": "已拷贝。请在终端中运行。"
   },
   "update": {

@@ -4,8 +4,11 @@
   --panel: #ffffff;
   --control: #ebebeb;
   --control-hover: #dfdfdf;
-  --chosen: #ffffff;
+  --side: #f3f3f4;
+  --off: #c9c9ce;
+  --line: #e4e4e7;
   --ink: #1d1d1f;
+  --sub: #5c5c63;
   --action: #0b62d6;
   --action-hover: #0a57be;
   --on-action: #ffffff;
@@ -30,8 +33,11 @@
     --panel: #1e1e1f;
     --control: #363637;
     --control-hover: #434345;
-    --chosen: #69696b;
+    --side: #28282a;
+    --off: #5a5a60;
+    --line: #38383b;
     --ink: #ececee;
+    --sub: #a9a9b1;
     --action: #1b69dc;
     --action-hover: #2570df;
     --warn: #ff9f78;
@@ -59,9 +65,7 @@ select {
   font-weight: 500;
 }
 button,
-select,
-.check,
-.check input {
+select {
   cursor: pointer;
 }
 button:hover,
@@ -84,70 +88,39 @@ button.main:hover {
   outline: 3px solid var(--wait);
 }
 
+/* 高さは、一番項目の多い「エージェント」に合わせ、どの分類でも変えない。 */
 .form {
   box-sizing: border-box;
-  width: 420px;
-  padding: 20px 24px 24px;
+  width: 580px;
+  height: 520px;
   display: grid;
-  /* 見出しが長い言語では、左の列を広げる。 */
-  grid-template-columns: minmax(136px, max-content) 1fr;
-  gap: 20px 8px;
+  grid-template-columns: 172px 1fr;
 }
-.form section {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: subgrid;
-  row-gap: 8px;
-  align-items: center;
-  justify-items: start;
-}
-.form h2 {
-  grid-column: 2;
-  font-size: 13px;
-  font-weight: 600;
-}
-.form label:not(.check),
-.form .name {
-  grid-column: 1;
-  justify-self: end;
-}
-.form .note,
-.form .hint,
-.form .check {
-  grid-column: 2;
-}
-.note {
-  white-space: pre-line;
-  color: var(--warn);
-}
-
-/* macOS の、並んだ選択肢の部品（NSSegmentedControl）と同じ見た目。 */
 .panes {
-  grid-column: 1 / -1;
-  justify-self: center;
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
   margin: 0;
-  padding: 2px;
+  /* 上は、窓を閉じるボタンの分 */
+  padding: 46px 8px 8px;
   border: 0;
-  border-radius: 8px;
-  background: var(--control);
+  background: var(--side);
 }
-.form .panes label {
+.panes label {
   position: relative;
-  grid-column: auto;
-  justify-self: stretch;
-  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 8px;
   border-radius: var(--radius);
-  font-weight: 500;
-  line-height: 22px;
   white-space: nowrap;
-  text-align: center;
   cursor: pointer;
 }
 .panes label:has(:checked) {
-  background: var(--chosen);
+  background: var(--control-hover);
+  font-weight: 600;
 }
 .panes label:has(:focus-visible) {
   outline: 3px solid var(--wait);
@@ -160,33 +133,109 @@ button.main:hover {
   outline: 0;
   cursor: pointer;
 }
-
-/* 選んだ値やキーを待つ文で、幅が変わらないようにする。 */
-.popup,
-.keys {
-  width: 196px;
-}
-.popup {
-  position: relative;
-}
-.popup select {
-  appearance: none;
-  width: 100%;
-  padding-right: 32px;
-  text-overflow: ellipsis;
-}
-.popup svg {
-  position: absolute;
-  right: 8px;
-  top: 5px;
-  width: 10px;
-  height: 14px;
+.panes svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.7;
+  stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
-  pointer-events: none;
+}
+
+.body {
+  min-width: 0;
+  padding: 16px 24px;
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  overflow-y: auto;
+}
+.body h2 {
+  font-size: 13px;
+  font-weight: 600;
+}
+.body h2 + .row {
+  margin-top: 4px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 40px;
+}
+.row > :first-child {
+  flex: none;
+  margin-right: auto;
+  white-space: nowrap;
+}
+section > :not(h2) + .row {
+  border-top: 1px solid var(--line);
+}
+.row output,
+.hint {
+  color: var(--sub);
+}
+.note {
+  white-space: pre-line;
+  color: var(--warn);
+}
+section > .note,
+section > .hint {
+  display: block;
+  margin-bottom: 12px;
+}
+label.row {
+  cursor: pointer;
+}
+.name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.name img,
+.name i {
+  width: 24px;
+  height: 24px;
+}
+
+/* 選んだ文を、ほかの行の右端と揃える。 */
+.popup {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 24px;
+}
+.popup > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.popup select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+}
+.popup:has(:focus-visible) {
+  border-radius: var(--radius);
+  outline: 3px solid var(--wait);
+}
+.popup svg {
+  flex: none;
+  width: 8px;
+  height: 14px;
+  fill: none;
+  stroke: var(--sub);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.popup:hover svg {
+  stroke: currentColor;
 }
 
 .keys.waits {
@@ -202,59 +251,52 @@ button.main:hover {
   box-shadow: none;
 }
 
-.check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 24px;
-  margin-top: 8px;
-}
-h2 + .check {
-  margin-top: 0;
-}
-.check input {
+.switch {
+  appearance: none;
+  position: relative;
   flex: none;
+  width: 32px;
+  height: 20px;
+  margin: 0;
+  border-radius: 10px;
+  background: var(--off);
+  cursor: pointer;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
   width: 16px;
   height: 16px;
-  margin: 0;
-  accent-color: var(--action);
+  border-radius: 50%;
+  background: #ffffff;
+  transition: left 0.12s;
 }
-
-.form .aside,
-.places {
-  grid-column: 2;
+.switch:checked {
+  background: var(--action);
 }
-.places {
-  display: grid;
-  grid-template-columns: repeat(2, max-content);
-  column-gap: 20px;
+.switch:checked::after {
+  left: 14px;
 }
-.form .places .check {
-  grid-column: auto;
-  margin-top: 0;
+@media (prefers-reduced-motion: reduce) {
+  .switch::after {
+    transition: none;
+  }
 }
 
 .links {
   display: flex;
   gap: 8px;
 }
-/* 2段に分けて並べる。見出しは1段目に揃える。 */
-.agents {
-  flex-wrap: wrap;
-  max-width: 212px;
-}
-.form .top {
-  align-self: start;
-  line-height: 24px;
-}
-.form .about {
-  grid-template-columns: 1fr;
+.about {
+  display: grid;
   justify-items: center;
-  row-gap: 4px;
+  gap: 4px;
+  padding-top: 16px;
   text-align: center;
 }
 .about h2 {
-  grid-column: 1;
   margin-top: 8px;
   font-size: 15px;
 }

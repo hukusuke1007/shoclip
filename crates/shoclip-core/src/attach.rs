@@ -37,7 +37,8 @@ impl Place {
         Self::ALL.into_iter().find(|place| place.bundle() == bundle)
     }
 
-    const fn bundle(self) -> &'static str {
+    #[must_use]
+    pub const fn bundle(self) -> &'static str {
         match self {
             Self::T3Code => "com.t3tools.t3code",
             Self::Cmux => "com.cmuxterm.app",

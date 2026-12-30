@@ -239,14 +239,45 @@ test("表示言語を変えると、その場で変わり、開き直しても�
   await expect(page.getByRole("heading")).toHaveText(["画像", "動画"]);
 });
 
-test("撮影と一般の設定は、キーでも切り替えられる", async ({ page }) => {
+test("左の一覧は、キーでも切り替えられる", async ({ page }) => {
   await page.getByRole("radio", { name: "撮影" }).focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(popup(page, "表示言語")).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await expect(part(page, "MCP")).toBeVisible();
   await expect(format(page)).toHaveCount(0);
-  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowUp");
 
   await expect(format(page)).toBeVisible();
+});
+
+test("どの言語でも、高さは変わらず、文がはみ出さない", async ({ page, app }) => {
+  await app.control({ canAttach: true });
+  await page.getByRole("radio").nth(1).check();
+  await page.getByRole("checkbox", { name: "撮ったら入力欄に添付" }).click();
+  await page.getByRole("checkbox", { name: "MCP での撮影を許可" }).click();
+  await page.getByRole("button", { name: "コピー" }).click();
+  await expect(page.getByRole("status")).toBeVisible();
+
+  for (const language of ["en", "fr", "pt", "it", "es", "ja", "ko", "zh-Hans", "zh-Hant"]) {
+    await page.getByRole("radio").nth(2).check();
+    await page.locator("#language").selectOption(language);
+    await expect(page.locator(`[lang=${language}]`)).toBeVisible();
+    for (const at of [0, 1, 2, 3]) {
+      await page.getByRole("radio").nth(at).check();
+      const sizes = await page.getByRole("main").evaluate((main) => {
+        const body = main.querySelector(".body");
+        const boxes = [...main.querySelectorAll(".panes label, .row, .popup > span")];
+        const lines = [...main.querySelectorAll(".row > *, .name")];
+        return {
+          height: main.getBoundingClientRect().height,
+          scrolls: body !== null && body.scrollHeight > body.clientHeight,
+          wide: boxes.filter((one) => one.scrollWidth > one.clientWidth).length,
+          tall: lines.filter((one) => one.getBoundingClientRect().height > 24).length,
+        };
+      });
+      const expected = { height: 520, scrolls: false, wide: 0, tall: 0 };
+      expect({ language, at, ...sizes }).toEqual({ language, at, ...expected });
+    }
+  }
 });
 
 test.describe("対応していない言語の Mac", () => {

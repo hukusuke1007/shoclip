@@ -100,13 +100,13 @@
   "attach": {
     "title": "自動で添付",
     "allow": "撮ったら入力欄に添付",
-    "terminal": "シェルや vim にも入ります",
     "needs": "「アクセシビリティ」の許可が必要"
   },
   "agents": {
     "title": "エージェント",
     "allow": "MCP での撮影を許可",
     "command": "登録用のコマンド",
+    "copy": "コピー",
     "copied": "コピー済み。ターミナルで実行"
   },
   "update": {

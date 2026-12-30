@@ -1,14 +1,17 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
 use serde_json::{Value, json};
+use shoclip_core::attach::Place;
 use shoclip_core::language::Language;
 use shoclip_core::session::Kind;
 use shoclip_core::settings::{Folder, Settings};
 use shoclip_core::shortcut::Shortcut;
 
 use crate::files::{Files, NotPlaced, Record, place};
-use crate::request::{Failure, FolderChoice, Refusal, Request};
+use crate::request::{Failure, Refusal, Request};
 use crate::system::System;
 use crate::texts::Texts;
 use crate::update::Updates;
@@ -177,14 +180,7 @@ impl Service {
                 settings.image_format = format;
                 Ok(())
             })?,
-            Request::SetFolder { kind, folder } => {
-                let folder = match folder {
-                    FolderChoice::Desktop => Folder::Desktop,
-                    FolderChoice::Movies => Folder::Movies,
-                    FolderChoice::Downloads => Folder::Downloads,
-                };
-                self.set_folder(kind, folder)?;
-            }
+            Request::SetFolder { kind, folder } => self.set_folder(kind, folder.into())?,
             Request::PickFolder { kind } => {
                 let now = self.place_of(self.settings().folder(kind));
                 if let Some(folder) = self.system.pick_folder(&now.unwrap_or_default()) {
@@ -234,6 +230,7 @@ impl Service {
                 settings.set_attach_to(place, attaches);
                 Ok(())
             })?,
+            Request::AppIcons => return Ok(self.app_icons()),
             Request::AllowAttach => {
                 self.system.open_attach();
                 return Ok(Value::Null);
@@ -282,6 +279,15 @@ impl Service {
     /// 入れ替えられなかったとき。今の版で動き続ける。
     pub fn install_update(&self) -> Result<(), Failure> {
         self.updates.install(&*self.system)
+    }
+
+    /// 添付できるアプリの絵。入っていないアプリは含めない。
+    fn app_icons(&self) -> Value {
+        let icon = |place| {
+            let png = STANDARD.encode(self.system.app_icon(place)?);
+            Some(json!({ "place": place, "url": format!("data:image/png;base64,{png}") }))
+        };
+        Place::ALL.into_iter().filter_map(icon).collect()
     }
 
     fn update(&self) -> Value {

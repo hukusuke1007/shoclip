@@ -14,9 +14,11 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{NSArray, NSLocale, NSString, NSURL};
 use objc2_service_management::{SMAppService, SMAppServiceStatus};
+use shoclip_core::attach::Place;
 use shoclip_core::language::Language;
 use shoclip_core::session::{Event, Kind};
 use shoclip_core::shortcut::Shortcut;
+use shoclip_mac::app_icon;
 use shoclip_mac::clipboard::{self, Picture};
 use shoclip_mac::field::{self, Target};
 use shoclip_service::{Failure, Offer, Service, System};
@@ -208,6 +210,10 @@ impl System for Desktop {
 
     fn open_attach(&self) {
         open(ACCESSIBILITY);
+    }
+
+    fn app_icon(&self, place: Place) -> Option<Vec<u8>> {
+        app_icon::png(place.bundle())
     }
 
     fn program(&self) -> Option<PathBuf> {

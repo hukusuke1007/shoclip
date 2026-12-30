@@ -6,6 +6,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
+use shoclip_core::attach::Place;
 use shoclip_core::language::Language;
 use shoclip_core::session::Kind;
 use shoclip_core::shortcut::Shortcut;
@@ -182,6 +183,11 @@ impl System for Fake {
     }
     fn open_attach(&self) {
         self.state().opened.push("アクセシビリティ");
+    }
+    fn app_icon(&self, place: Place) -> Option<Vec<u8>> {
+        // Slack だけ、入っていないことにする。
+        (place != Place::Slack)
+            .then(|| include_bytes!("../../../apps/desktop/src-tauri/icons/32x32.png").to_vec())
     }
     fn program(&self) -> Option<PathBuf> {
         Some("/Applications/ShoClip.app/Contents/MacOS/shoclip".into())

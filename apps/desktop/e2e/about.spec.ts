@@ -19,62 +19,6 @@ test.describe("一般", () => {
     ]);
   });
 
-  test("エージェントに許可すると、登録用のコマンドをコピーできる", async ({ page, app }) => {
-    const agents = page.getByRole("region", { name: "エージェント" });
-    const allow = agents.getByRole("checkbox", { name: "MCP での撮影を許可" });
-    await expect(allow).not.toBeChecked();
-    await expect(agents.getByRole("button")).toHaveCount(0);
-    await allow.click();
-    await expect.poll(async () => (await app.control()).servesAgents).toBe(true);
-
-    for (const [name, add] of [
-      ["Claude Code", "claude mcp add --scope user"],
-      ["Codex", "codex mcp add"],
-      ["agy", "agy mcp add"],
-      ["OpenCode", "opencode mcp add --global"],
-      ["Grok", "grok mcp add"],
-    ] as const) {
-      await agents.getByRole("button", { name }).click();
-      await expect(agents.getByRole("status")).toBeVisible();
-      await expect
-        .poll(async () => (await app.control()).copied)
-        .toBe(`${add} shoclip -- '/Applications/ShoClip.app/Contents/MacOS/shoclip' mcp`);
-    }
-
-    await page.reload();
-    await allow.click();
-    await expect(allow).not.toBeChecked();
-    expect((await app.control()).servesAgents).toBe(false);
-  });
-
-  test("入力欄への添付は、許可を頼み、アプリを選べる", async ({ page, app }) => {
-    const attach = page.getByRole("region", { name: "自動で添付" });
-    const allow = attach.getByRole("checkbox", { name: "撮ったら入力欄に添付" });
-    await expect(allow).not.toBeChecked();
-    await expect(attach.getByRole("checkbox")).toHaveCount(1);
-    await allow.click();
-    await expect(attach.getByRole("alert")).toBeVisible();
-    expect((await app.control()).askedAttach).toBe(1);
-    await attach.getByRole("button", { name: "システム設定を開く" }).click();
-    await expect.poll(async () => (await app.control()).opened).toEqual(["アクセシビリティ"]);
-
-    // 許可して戻ると、案内が消える。
-    await app.control({ canAttach: true });
-    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-    await expect(attach.getByRole("alert")).toHaveCount(0);
-
-    const slack = attach.getByRole("checkbox", { name: "Slack" });
-    await expect(slack).not.toBeChecked();
-    for (const name of ["T3 Code", "cmux", "Ghostty", "Grok Build", "VS Code"]) {
-      await expect(attach.getByRole("checkbox", { name })).toBeChecked();
-    }
-    await slack.click();
-    await attach.getByRole("checkbox", { name: "VS Code" }).click();
-    await page.reload();
-    await expect(slack).toBeChecked();
-    await expect(attach.getByRole("checkbox", { name: "VS Code" })).not.toBeChecked();
-  });
-
   test("新しい版を確認して、入れ替える", async ({ page, app }) => {
     const update = page.getByRole("region", { name: "アップデート" });
     await expect(update.getByText("バージョン 0.1.0")).toBeVisible();
@@ -111,6 +55,70 @@ test.describe("一般", () => {
     await expect(auto).not.toBeChecked();
     await page.reload();
     await expect(auto).not.toBeChecked();
+  });
+});
+
+test.describe("エージェント", () => {
+  test.use({ hash: "#agents" });
+
+  test("エージェントに許可すると、登録用のコマンドをコピーできる", async ({ page, app }) => {
+    const agents = page.getByRole("region", { name: "MCP" });
+    const allow = agents.getByRole("checkbox", { name: "MCP での撮影を許可" });
+    await expect(allow).not.toBeChecked();
+    await expect(agents.getByRole("button")).toHaveCount(0);
+    await allow.click();
+    await expect.poll(async () => (await app.control()).servesAgents).toBe(true);
+
+    for (const [name, add] of [
+      ["Claude Code", "claude mcp add --scope user"],
+      ["Codex", "codex mcp add"],
+      ["agy", "agy mcp add"],
+      ["OpenCode", "opencode mcp add --global"],
+      ["Grok", "grok mcp add"],
+    ] as const) {
+      await agents.getByRole("combobox", { name: "登録用のコマンド" }).selectOption(name);
+      await expect(agents.getByRole("status")).toHaveCount(0);
+      await agents.getByRole("button", { name: "コピー" }).click();
+      await expect(agents.getByRole("status")).toBeVisible();
+      await expect
+        .poll(async () => (await app.control()).copied)
+        .toBe(`${add} shoclip -- '/Applications/ShoClip.app/Contents/MacOS/shoclip' mcp`);
+    }
+
+    await page.reload();
+    await allow.click();
+    await expect(allow).not.toBeChecked();
+    expect((await app.control()).servesAgents).toBe(false);
+  });
+
+  test("入力欄への添付は、許可を頼み、アプリを選べる", async ({ page, app }) => {
+    const attach = page.getByRole("region", { name: "自動で添付" });
+    const allow = attach.getByRole("checkbox", { name: "撮ったら入力欄に添付" });
+    await expect(allow).not.toBeChecked();
+    await expect(attach.getByRole("checkbox")).toHaveCount(1);
+    await allow.click();
+    await expect(attach.getByRole("alert")).toBeVisible();
+    expect((await app.control()).askedAttach).toBe(1);
+    await attach.getByRole("button", { name: "システム設定を開く" }).click();
+    await expect.poll(async () => (await app.control()).opened).toEqual(["アクセシビリティ"]);
+
+    // 許可して戻ると、案内が消える。
+    await app.control({ canAttach: true });
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(attach.getByRole("alert")).toHaveCount(0);
+
+    const slack = attach.getByRole("checkbox", { name: "Slack" });
+    await expect(slack).not.toBeChecked();
+    for (const name of ["T3 Code", "cmux", "Ghostty", "Grok Build", "VS Code"]) {
+      await expect(attach.getByRole("checkbox", { name })).toBeChecked();
+    }
+    // 入っているアプリには、絵を付ける。
+    await expect(attach.locator("img")).toHaveCount(5);
+    await slack.click();
+    await attach.getByRole("checkbox", { name: "VS Code" }).click();
+    await page.reload();
+    await expect(slack).toBeChecked();
+    await expect(attach.getByRole("checkbox", { name: "VS Code" })).not.toBeChecked();
   });
 });
 

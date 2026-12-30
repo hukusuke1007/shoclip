@@ -10,12 +10,15 @@ import {
   type SettingsRequest,
   type Shortcut,
 } from "../api";
+import { useCarry } from "../effects/useCarry";
 import { LANGUAGES, type Language, useTexts } from "../texts";
 import { About } from "./About";
 import { Agents } from "./Agents";
 import { Attach } from "./Attach";
+import { type Pane, Panes } from "./Panes";
 import { type Choice, Popup } from "./Popup";
 import { ShortcutField } from "./ShortcutField";
+import { Switch } from "./Switch";
 import { type Keys, refusalText } from "./text";
 import { Updates } from "./Updates";
 
@@ -31,13 +34,6 @@ const IMAGE_FORMATS: Choice<Settings["imageFormat"]>[] = [
   { value: "jpeg", text: "JPEG" },
 ];
 
-const PANES = ["capture", "general", "about"] as const;
-export type Pane = (typeof PANES)[number];
-
-/** URL の `#` の後から決める。 */
-export const paneOf = (hash: string): Pane =>
-  PANES.find((pane) => hash === `#${pane}`) ?? "capture";
-
 interface Props {
   settings: Settings;
   pane: Pane;
@@ -46,6 +42,7 @@ interface Props {
 
 export function SettingsForm({ settings, pane, onPane }: Props) {
   const texts = useTexts();
+  useCarry();
   const client = useQueryClient();
   // 続けて変えると、`useMutation` は最後の頼みの結果しか持たない。先の頼みが断られたことも見せる。
   const [refused, setRefused] = useState<{ request: SettingsRequest; refusal: Refusal } | null>(
@@ -85,16 +82,16 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
       request?.type === "set-shortcut" && request.kind === kind ? refused?.refusal : undefined;
     return (
       <>
-        <span id={`${kind}-label`} className="name">
-          {texts.settings.shortcut}
-        </span>
-        <ShortcutField
-          id={kind}
-          shortcut={keys.shortcut}
-          refused={refusal?.tried}
-          onWait={(waits) => send({ type: "wait-for-keys", waits })}
-          onKeys={(pressed: Shortcut) => send({ type: "set-shortcut", kind, shortcut: pressed })}
-        />
+        <div className="row">
+          <span id={`${kind}-label`}>{texts.settings.shortcut}</span>
+          <ShortcutField
+            id={kind}
+            shortcut={keys.shortcut}
+            refused={refusal?.tried}
+            onWait={(waits) => send({ type: "wait-for-keys", waits })}
+            onKeys={(pressed: Shortcut) => send({ type: "set-shortcut", kind, shortcut: pressed })}
+          />
+        </div>
         {refusal ? (
           <p className="note" role="alert">
             {refusalText(refusal, keys, texts)}
@@ -117,22 +114,24 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
       (request?.type === "set-folder" || request?.type === "pick-folder") && request.kind === kind;
     return (
       <>
-        <label htmlFor={`${kind}-folder`}>{texts.settings.folder}</label>
-        <Popup
-          id={`${kind}-folder`}
-          value={now}
-          choices={[
-            { value: "desktop", text: texts.folders.desktop },
-            { value: "movies", text: texts.folders.movies },
-            { value: "downloads", text: texts.folders.downloads },
-            ...picked,
-            { value: "pick", text: texts.settings.other, isApart: true },
-          ]}
-          onChange={(chosen) => {
-            if (chosen === "pick") send({ type: "pick-folder", kind });
-            else if (chosen !== "other") send({ type: "set-folder", kind, folder: chosen });
-          }}
-        />
+        <div className="row">
+          <label htmlFor={`${kind}-folder`}>{texts.settings.folder}</label>
+          <Popup
+            id={`${kind}-folder`}
+            value={now}
+            choices={[
+              { value: "desktop", text: texts.folders.desktop },
+              { value: "movies", text: texts.folders.movies },
+              { value: "downloads", text: texts.folders.downloads },
+              ...picked,
+              { value: "pick", text: texts.settings.other, isApart: true },
+            ]}
+            onChange={(chosen) => {
+              if (chosen === "pick") send({ type: "pick-folder", kind });
+              else if (chosen !== "other") send({ type: "set-folder", kind, folder: chosen });
+            }}
+          />
+        </div>
         {isRefused && note("set-folder", "pick-folder")}
       </>
     );
@@ -146,97 +145,104 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
 
   return (
     <main className="form" ref={fitWindow}>
-      <fieldset className="panes">
-        {PANES.map((one) => (
-          <label key={one}>
-            <input type="radio" name="pane" checked={pane === one} onChange={() => onPane(one)} />
-            {texts.settings[one]}
-          </label>
-        ))}
-      </fieldset>
-      {pane === "capture" && (
-        <>
-          <section aria-labelledby="image-title">
-            <h2 id="image-title">{texts.settings.image}</h2>
-            {shortcut("image")}
-            <label htmlFor="image-format">{texts.settings.format}</label>
-            <Popup
-              id="image-format"
-              value={settings.imageFormat}
-              choices={IMAGE_FORMATS}
-              onChange={(format) => send({ type: "set-image-format", format })}
-            />
-            {note("set-image-format")}
-            {folder("image")}
-          </section>
+      <Panes pane={pane} onPane={onPane} />
+      <div className="body" data-carry>
+        {pane === "capture" && (
+          <>
+            <section aria-labelledby="image-title">
+              <h2 id="image-title">{texts.settings.image}</h2>
+              {shortcut("image")}
+              <div className="row">
+                <label htmlFor="image-format">{texts.settings.format}</label>
+                <Popup
+                  id="image-format"
+                  value={settings.imageFormat}
+                  choices={IMAGE_FORMATS}
+                  onChange={(format) => send({ type: "set-image-format", format })}
+                />
+              </div>
+              {note("set-image-format")}
+              {folder("image")}
+            </section>
 
-          <section aria-labelledby="video-title">
-            <h2 id="video-title">{texts.settings.video}</h2>
-            {shortcut("video")}
-            <label htmlFor="format">{texts.settings.format}</label>
-            <Popup
-              id="format"
-              value={settings.format}
-              choices={FORMATS}
-              onChange={(format) => send({ type: "set-format", format })}
+            <section aria-labelledby="video-title">
+              <h2 id="video-title">{texts.settings.video}</h2>
+              {shortcut("video")}
+              <div className="row">
+                <label htmlFor="format">{texts.settings.format}</label>
+                <Popup
+                  id="format"
+                  value={settings.format}
+                  choices={FORMATS}
+                  onChange={(format) => send({ type: "set-format", format })}
+                />
+              </div>
+              {note("set-format")}
+              <div className="row">
+                <label htmlFor="rate">{texts.settings.rate}</label>
+                <Popup
+                  id="rate"
+                  value={String(settings.rate)}
+                  choices={settings.rates.map((rate) => ({
+                    value: String(rate),
+                    text: `${rate} fps`,
+                  }))}
+                  onChange={(rate) => send({ type: "set-rate", rate: Number(rate) })}
+                />
+              </div>
+              {note("set-rate")}
+              {folder("video")}
+            </section>
+          </>
+        )}
+        {pane === "agents" && (
+          <>
+            <Attach
+              settings={settings}
+              onChange={(attaches) => send({ type: "set-attach", attaches })}
+              onPlace={(place, attaches) => send({ type: "set-attach-to", place, attaches })}
+              note={note("set-attach", "set-attach-to")}
             />
-            {note("set-format")}
-            <label htmlFor="rate">{texts.settings.rate}</label>
-            <Popup
-              id="rate"
-              value={String(settings.rate)}
-              choices={settings.rates.map((rate) => ({ value: String(rate), text: `${rate} fps` }))}
-              onChange={(rate) => send({ type: "set-rate", rate: Number(rate) })}
+            <Agents
+              allows={settings.allowsAgents}
+              onChange={(allows) => send({ type: "set-agents", allows })}
+              note={note("set-agents")}
             />
-            {note("set-rate")}
-            {folder("video")}
-          </section>
-        </>
-      )}
-      {pane === "general" && (
-        <>
-          <section>
-            <label htmlFor="language">{texts.settings.language}</label>
-            <Popup
-              id="language"
-              value={settings.language ?? "auto"}
-              choices={languages}
-              onChange={(chosen) =>
-                send({ type: "set-language", language: chosen === "auto" ? null : chosen })
-              }
+          </>
+        )}
+        {pane === "general" && (
+          <>
+            <section>
+              <div className="row">
+                <label htmlFor="language">{texts.settings.language}</label>
+                <Popup
+                  id="language"
+                  value={settings.language ?? "auto"}
+                  choices={languages}
+                  onChange={(chosen) =>
+                    send({ type: "set-language", language: chosen === "auto" ? null : chosen })
+                  }
+                />
+              </div>
+              {note("set-language")}
+              <Switch
+                isOn={login ? login.opens : settings.opensAtLogin}
+                onChange={(opens) => send({ type: "set-login", opens })}
+              >
+                {texts.settings.login}
+              </Switch>
+              {note("set-login")}
+            </section>
+            <Updates
+              version={settings.version}
+              checks={settings.checksUpdates}
+              onChange={(checks) => send({ type: "set-check-updates", checks })}
+              note={note("set-check-updates")}
             />
-            {note("set-language")}
-
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={login ? login.opens : settings.opensAtLogin}
-                onChange={(event) => send({ type: "set-login", opens: event.target.checked })}
-              />
-              {texts.settings.login}
-            </label>
-            {note("set-login")}
-          </section>
-          <Attach
-            settings={settings}
-            onChange={(attaches) => send({ type: "set-attach", attaches })}
-            onPlace={(place, attaches) => send({ type: "set-attach-to", place, attaches })}
-          />
-          {note("set-attach", "set-attach-to")}
-          <Agents
-            allows={settings.allowsAgents}
-            onChange={(allows) => send({ type: "set-agents", allows })}
-          />
-          {note("set-agents")}
-          <Updates
-            version={settings.version}
-            checks={settings.checksUpdates}
-            onChange={(checks) => send({ type: "set-check-updates", checks })}
-          />
-          {note("set-check-updates")}
-        </>
-      )}
-      {pane === "about" && <About version={settings.version} />}
+          </>
+        )}
+        {pane === "about" && <About version={settings.version} />}
+      </div>
     </main>
   );
 }

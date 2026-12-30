@@ -18,6 +18,8 @@ interface Props<T extends string> {
 export function Popup<T extends string>({ id, value, choices, onChange }: Props<T>) {
   return (
     <span className="popup">
+      {/* 選択肢の部品は、一番長い項目の幅になる。選んだ文だけを見せ、部品は透明にして重ねる。 */}
+      <span aria-hidden="true">{choices.find((one) => one.value === value)?.text}</span>
       <select
         id={id}
         value={value}
@@ -33,7 +35,7 @@ export function Popup<T extends string>({ id, value, choices, onChange }: Props<
           </Fragment>
         ))}
       </select>
-      <svg viewBox="0 0 10 14" aria-hidden="true">
+      <svg viewBox="1 0 8 14" aria-hidden="true">
         <path d="M2 5l3-3 3 3M2 9l3 3 3-3" />
       </svg>
     </span>

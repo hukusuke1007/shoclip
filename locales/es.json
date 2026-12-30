@@ -100,13 +100,13 @@
   "attach": {
     "title": "Adjuntar automáticamente",
     "allow": "Adjuntar al campo activo",
-    "terminal": "También pega en shell o vim",
     "needs": "Requiere acceso de Accesibilidad"
   },
   "agents": {
     "title": "Agentes",
     "allow": "Permitir capturas con MCP",
-    "command": "Copiar el comando",
+    "command": "Comando de configuración",
+    "copy": "Copiar",
     "copied": "Ejecútalo en un terminal."
   },
   "update": {

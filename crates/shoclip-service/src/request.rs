@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use shoclip_core::attach::Place;
 use shoclip_core::language::Language;
 use shoclip_core::session::Kind;
-use shoclip_core::settings::{Format, ImageFormat};
+use shoclip_core::settings::{Folder, Format, ImageFormat};
 use shoclip_core::shortcut::{Shortcut, Unusable};
 
 /// 窓からの頼みごと。画面から渡せるものは、ここにあるものだけにする。
@@ -69,6 +69,8 @@ pub enum Request {
         place: Place,
         attaches: bool,
     },
+    /// 添付できるアプリの絵
+    AppIcons,
     /// 添付に要る許可の設定を開く
     AllowAttach,
     /// MCP の登録用のコマンドを、クリップボードに入れる
@@ -90,6 +92,16 @@ pub enum FolderChoice {
     Desktop,
     Movies,
     Downloads,
+}
+
+impl From<FolderChoice> for Folder {
+    fn from(choice: FolderChoice) -> Self {
+        match choice {
+            FolderChoice::Desktop => Self::Desktop,
+            FolderChoice::Movies => Self::Movies,
+            FolderChoice::Downloads => Self::Downloads,
+        }
+    }
 }
 
 /// 登録用のコマンドがあるエージェント。

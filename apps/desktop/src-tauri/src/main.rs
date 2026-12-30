@@ -75,7 +75,7 @@ fn main() {
             }
         })
         .on_menu_event(|app, event| tray::pressed(app, event.id().as_ref()))
-        .invoke_handler(tauri::generate_handler![call, windows::fit])
+        .invoke_handler(tauri::generate_handler![call, windows::fit, windows::carry])
         .setup(setup)
         .build(tauri::generate_context!())
         .expect("ShoClip を起動できませんでした")

@@ -100,13 +100,13 @@
   "attach": {
     "title": "Auto-attach",
     "allow": "Attach to the focused input",
-    "terminal": "Also pastes into a shell or vim",
     "needs": "Needs Accessibility access"
   },
   "agents": {
     "title": "Agents",
     "allow": "Allow capturing via MCP",
-    "command": "Copy setup command",
+    "command": "Setup command",
+    "copy": "Copy",
     "copied": "Copied. Run it in a terminal."
   },
   "update": {

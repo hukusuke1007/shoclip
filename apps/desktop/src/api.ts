@@ -113,9 +113,16 @@ export const openLink = (link: Link) =>
 export const copyCommand = (agent: Agent) =>
   invoke<null>("call", { request: { type: "copy-command", agent } });
 
+/** 添付できるアプリの絵。この Mac に入っているものだけ。 */
+export const askAppIcons = () =>
+  invoke<{ place: AttachPlace; url: string }[]>("call", { request: { type: "app-icons" } });
+
 /** システム設定の「アクセシビリティ」を開く。 */
 export const openAttachPermission = () =>
   invoke<null>("call", { request: { type: "allow-attach" } });
+
+/** 押したまま動かす間、窓を動かす。 */
+export const carryWindow = () => invoke<null>("carry");
 
 /** 窓の高さを、中身に合わせる。`ref` に渡す。 */
 export function fitWindow(element: HTMLElement | null) {

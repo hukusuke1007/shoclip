@@ -3,7 +3,8 @@ import { useState } from "react";
 import { askSettings } from "./api";
 import { useEventListener } from "./effects/useEventListener";
 import { Permission } from "./permission/Permission";
-import { type Pane, paneOf, SettingsForm } from "./settings/SettingsForm";
+import { type Pane, paneOf } from "./settings/Panes";
+import { SettingsForm } from "./settings/SettingsForm";
 import { TextsProvider, textsOf } from "./texts";
 
 /** 窓と、設定のどこを出すかは、URL の `#` の後で決まる。アプリのメニューからも変わる。 */

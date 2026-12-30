@@ -38,7 +38,7 @@ T3 Code receives the files as attachments. Terminals such as cmux and Ghostty re
 
 #### Attaching without pasting
 
-ShoClip can press ⌘V for you. In Settings > General, turn on Attach to the focused input, and allow ShoClip under Accessibility when macOS asks. From then on, a capture goes into the input you were typing in. It’s never submitted for you.
+ShoClip can press ⌘V for you. In Settings > Agents, turn on Attach to the focused input, and allow ShoClip under Accessibility when macOS asks. From then on, a capture goes into the input you were typing in. It’s never submitted for you.
 
 It works in T3 Code, cmux, Ghostty, Grok Build, and VS Code, and you can turn each one off. Slack is off at first because it uploads a file as soon as it’s pasted, before you post the message. Videos are attached together with the images for agents.
 
@@ -50,8 +50,8 @@ It works in T3 Code, cmux, Ghostty, Grok Build, and VS Code, and you can turn ea
 
 ShoClip includes an MCP server. It’s off until you turn it on.
 
-1. In Settings > General, turn on Allow capturing via MCP.
-2. Click Claude Code, Codex, agy, OpenCode, or Grok to copy its setup command, and run it in a terminal.
+1. In Settings > Agents, turn on Allow capturing via MCP.
+2. Next to Setup command, choose Claude Code, Codex, agy, OpenCode, or Grok. Click Copy, and run the command in a terminal.
 
 For other agents, register this as a stdio server:
 

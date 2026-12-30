@@ -1,6 +1,8 @@
-import { useMutation } from "@tanstack/react-query";
-import { type AttachPlace, openAttachPermission, type Settings } from "../api";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { type AttachPlace, askAppIcons, openAttachPermission, type Settings } from "../api";
 import { useTexts } from "../texts";
+import { Switch } from "./Switch";
 
 const PLACES: { place: AttachPlace; name: string }[] = [
   { place: "t3-code", name: "T3 Code" },
@@ -15,52 +17,50 @@ interface Props {
   settings: Pick<Settings, "attaches" | "attachTo" | "canAttach">;
   onChange: (attaches: boolean) => void;
   onPlace: (place: AttachPlace, attaches: boolean) => void;
+  note: ReactNode;
 }
 
 /** 撮ったものを、使っているアプリの入力欄に添付するための設定。 */
-export function Attach({ settings, onChange, onPlace }: Props) {
+export function Attach({ settings, onChange, onPlace, note }: Props) {
   const { attach, permission } = useTexts();
   const { mutate } = useMutation({ mutationFn: openAttachPermission });
   const { attaches, attachTo, canAttach } = settings;
-  const hasTerminal = attachTo.includes("cmux") || attachTo.includes("ghostty");
+  const { data: icons } = useQuery({
+    queryKey: ["app-icons"],
+    queryFn: askAppIcons,
+    enabled: attaches,
+  });
   return (
     <section aria-labelledby="attach-title">
       <h2 id="attach-title">{attach.title}</h2>
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={attaches}
-          onChange={(event) => onChange(event.target.checked)}
-        />
+      <Switch isOn={attaches} onChange={onChange}>
         {attach.allow}
-      </label>
+      </Switch>
       {attaches && !canAttach && (
-        <>
+        <div className="row">
           <p className="note" role="alert">
             {attach.needs}
           </p>
-          <button type="button" className="aside" onClick={() => mutate()}>
+          <button type="button" onClick={() => mutate()}>
             {permission.open}
           </button>
-        </>
+        </div>
       )}
-      {attaches && (
-        <>
-          <div className="places">
-            {PLACES.map(({ place, name }) => (
-              <label key={place} className="check">
-                <input
-                  type="checkbox"
-                  checked={attachTo.includes(place)}
-                  onChange={(event) => onPlace(place, event.target.checked)}
-                />
-                {name}
-              </label>
-            ))}
-          </div>
-          {hasTerminal && <p className="hint">{attach.terminal}</p>}
-        </>
-      )}
+      {attaches &&
+        PLACES.map(({ place, name }) => {
+          const icon = icons?.find((one) => one.place === place);
+          return (
+            <Switch
+              key={place}
+              isOn={attachTo.includes(place)}
+              onChange={(isOn) => onPlace(place, isOn)}
+            >
+              {icon ? <img src={icon.url} alt="" /> : <i />}
+              {name}
+            </Switch>
+          );
+        })}
+      {note}
     </section>
   );
 }

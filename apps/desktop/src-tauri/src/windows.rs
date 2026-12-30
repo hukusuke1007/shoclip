@@ -7,8 +7,8 @@ use objc2_app_kit::{NSApplication, NSWindow};
 use shoclip_mac::permission;
 use shoclip_service::Service;
 use tauri::{
-    ActivationPolicy, AppHandle, LogicalSize, Manager, WebviewUrl, WebviewWindow,
-    WebviewWindowBuilder,
+    ActivationPolicy, AppHandle, LogicalPosition, LogicalSize, Manager, TitleBarStyle, WebviewUrl,
+    WebviewWindow, WebviewWindowBuilder,
 };
 
 use crate::{system, tray};
@@ -17,8 +17,7 @@ const SETTINGS: &str = "settings";
 const PERMISSION: &str = "permission";
 
 pub fn show_settings(app: &AppHandle) {
-    let title = &app.state::<Arc<Service>>().texts().settings.title;
-    show(app, SETTINGS, SETTINGS, title, 420.0);
+    show(app, SETTINGS, SETTINGS);
 }
 
 pub fn show_general(app: &AppHandle) {
@@ -29,18 +28,17 @@ pub fn show_about(app: &AppHandle) {
     show_pane(app, "about");
 }
 
-fn show_pane(app: &AppHandle, pane: &str) {
-    let title = &app.state::<Arc<Service>>().texts().settings.title;
+pub fn show_pane(app: &AppHandle, pane: &str) {
     if let Some(window) = app.get_webview_window(SETTINGS)
         && let Err(error) = window.eval(format!("location.hash = '{pane}'"))
     {
         eprintln!("設定の表示を切り替えられませんでした: {error}");
     }
-    show(app, SETTINGS, pane, title, 420.0);
+    show(app, SETTINGS, pane);
 }
 
 pub fn show_permission(app: &AppHandle) {
-    show(app, PERMISSION, permission_page(), "ShoClip", 400.0);
+    show(app, PERMISSION, permission_page());
 }
 
 fn permission_page() -> &'static str {
@@ -107,7 +105,7 @@ pub fn closed(app: &AppHandle, label: &str) {
     }
 }
 
-fn show(app: &AppHandle, label: &str, page: &str, title: &str, width: f64) {
+fn show(app: &AppHandle, label: &str, page: &str) {
     // 「ShoClip を非表示」の後は、戻さないと窓が見えず、前にも出せない。
     if let Some(mtm) = MainThreadMarker::new() {
         NSApplication::sharedApplication(mtm).unhideWithoutActivation();
@@ -121,9 +119,19 @@ fn show(app: &AppHandle, label: &str, page: &str, title: &str, width: f64) {
     show_app_menu(app, true);
     let url = WebviewUrl::App(format!("index.html#{page}").into());
     // 高さは、中身が描けてから `fit` で合わせ、それまでは出さない。
-    let made = WebviewWindowBuilder::new(app, label, url)
-        .title(title)
-        .inner_size(width, 100.0)
+    let window = WebviewWindowBuilder::new(app, label, url);
+    let window = if label == SETTINGS {
+        // 左の一覧を窓の上端まで伸ばす。タイトルは、画面の左上のメニューや Mission Control に出る。
+        window
+            .title(&app.state::<Arc<Service>>().texts().settings.title)
+            .title_bar_style(TitleBarStyle::Overlay)
+            .hidden_title(true)
+            .traffic_light_position(LogicalPosition::new(16.0, 28.0))
+            .inner_size(580.0, 100.0)
+    } else {
+        window.title("ShoClip").inner_size(400.0, 100.0)
+    };
+    let made = window
         .resizable(false)
         .maximizable(false)
         .minimizable(false)
@@ -144,7 +152,12 @@ pub fn fit(window: WebviewWindow, height: f64) -> tauri::Result<()> {
         .inner_size()?
         .to_logical::<f64>(window.scale_factor()?)
         .width;
-    let height = height.clamp(80.0, 700.0) + title_height(&window)?;
+    let hidden = if window.label() == SETTINGS {
+        0.0
+    } else {
+        title_height(&window)?
+    };
+    let height = height.clamp(80.0, 700.0) + hidden;
     window.set_size(LogicalSize::new(width, height))?;
     if !window.is_visible()? {
         window.center()?;
@@ -154,6 +167,12 @@ pub fn fit(window: WebviewWindow, height: f64) -> tauri::Result<()> {
         }
     }
     Ok(())
+}
+
+/// 設定の窓を動かす。タイトルバーがないので、画面の空いている所をつかんだら頼む。
+#[tauri::command]
+pub fn carry(window: WebviewWindow) -> tauri::Result<()> {
+    window.start_dragging()
 }
 
 /// Tauri の窓は、中身がタイトルバーの下まで広がる。隠れる分だけ高くする。

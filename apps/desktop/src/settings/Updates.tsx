@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { askUpdate, type Update, type UpdateRequest } from "../api";
 import { type Texts, useTexts } from "../texts";
+import { Switch } from "./Switch";
 
 const UPDATE = ["update"];
 /** 自動で見つけたことと、頼んだことの終わりを、見に行く間隔 */
@@ -24,9 +26,10 @@ interface Props {
   /** 自動で確認するか */
   checks: boolean;
   onChange: (checks: boolean) => void;
+  note: ReactNode;
 }
 
-export function Updates({ version, checks, onChange }: Props) {
+export function Updates({ version, checks, onChange, note }: Props) {
   const texts = useTexts();
   const client = useQueryClient();
   const { data: update } = useQuery({
@@ -58,9 +61,10 @@ export function Updates({ version, checks, onChange }: Props) {
   return (
     <section aria-labelledby="update-title">
       <h2 id="update-title">{texts.update.title}</h2>
-      <span className="name">{texts.update.version.replace("{version}", version)}</span>
-      {update.isSupported && (
-        <>
+      <div className="row">
+        <span>{texts.update.version.replace("{version}", version)}</span>
+        {!working && !failure && found && <output>{found}</output>}
+        {update.isSupported && (
           <button
             type="button"
             disabled={working !== null}
@@ -68,22 +72,19 @@ export function Updates({ version, checks, onChange }: Props) {
           >
             {working ?? (offer ? texts.update.install : texts.update.check)}
           </button>
-          {!working && failure && (
-            <p className="note" role="alert">
-              {failureText(failure, texts)}
-            </p>
-          )}
-          {!working && !failure && found && <output className="hint">{found}</output>}
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={checks}
-              onChange={(event) => onChange(event.target.checked)}
-            />
-            {texts.update.auto}
-          </label>
-        </>
+        )}
+      </div>
+      {!working && failure && (
+        <p className="note" role="alert">
+          {failureText(failure, texts)}
+        </p>
       )}
+      {update.isSupported && (
+        <Switch isOn={checks} onChange={onChange}>
+          {texts.update.auto}
+        </Switch>
+      )}
+      {note}
     </section>
   );
 }

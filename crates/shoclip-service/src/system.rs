@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use shoclip_core::attach::Place;
 use shoclip_core::language::Language;
 use shoclip_core::session::Kind;
 use shoclip_core::shortcut::Shortcut;
@@ -64,6 +65,8 @@ pub trait System: Send + Sync {
     fn ask_attach(&self);
     /// システム設定の「アクセシビリティ」を開く。
     fn open_attach(&self);
+    /// アプリの絵（PNG）。入っていなければ `None`。
+    fn app_icon(&self, place: Place) -> Option<Vec<u8>>;
     /// 動いているプログラムの場所。
     fn program(&self) -> Option<PathBuf>;
     /// クリップボードに文字を入れる。

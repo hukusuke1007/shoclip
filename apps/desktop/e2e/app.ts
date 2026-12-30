@@ -88,8 +88,8 @@ export const test = base.extend<Fixtures>({
   page: async ({ page, app, hash }, use) => {
     await page.addInitScript((token) => {
       const invoke = async (command: string, args: { request: object }) => {
-        // 窓の大きさは、本物のアプリだけで変わる。
-        if (command === "fit") return null;
+        // 窓の大きさと場所は、本物のアプリだけで変わる。
+        if (command !== "call") return null;
         const reply = await fetch("/call", {
           method: "POST",
           headers: { "x-token": token },
