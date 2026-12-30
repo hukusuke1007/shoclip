@@ -30,7 +30,7 @@ const IMAGE_FORMATS: Choice<Settings["imageFormat"]>[] = [
   { value: "jpeg", text: "JPEG" },
 ];
 
-const PANES = ["capture", "general"] as const;
+const PANES = ["capture", "general", "about"] as const;
 export type Pane = (typeof PANES)[number];
 
 /** URL の `#` の後から決める。 */
@@ -227,9 +227,9 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
             onChange={(checks) => send({ type: "set-check-updates", checks })}
           />
           {note("set-check-updates")}
-          <About />
         </>
       )}
+      {pane === "about" && <About version={settings.version} />}
     </main>
   );
 }

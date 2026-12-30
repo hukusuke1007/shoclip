@@ -84,22 +84,18 @@ test.describe("一般", () => {
 });
 
 test.describe("アプリについて", () => {
-  test.use({ hash: "#general" });
+  test.use({ hash: "#about" });
 
-  test("リンクを開く", async ({ page, app }) => {
-    const about = page.getByRole("region", { name: "アプリについて" });
-    for (const name of [
-      "開発者の X @hobbydevelop",
-      "GitHub hukusuke1007/shoclip",
-      "ライセンス MIT",
-    ]) {
-      await about.getByRole("button", { name }).click();
+  test("版とリンクを出す", async ({ page, app }) => {
+    await expect(page.getByText("バージョン 0.1.0")).toBeVisible();
+    for (const name of ["GitHub", "開発者の X @hobbydevelop", "ライセンス MIT"]) {
+      await page.getByRole("button", { name }).click();
     }
     await expect
       .poll(async () => (await app.control()).opened)
       .toEqual([
-        "https://x.com/hobbydevelop",
         "https://github.com/hukusuke1007/shoclip",
+        "https://x.com/hobbydevelop",
         "https://github.com/hukusuke1007/shoclip/blob/main/LICENSE",
       ]);
   });
@@ -110,9 +106,9 @@ test.describe("アプリについて", () => {
     await list.getByText(/^react \d/).click();
     await expect(list.getByText("Permission is hereby granted")).toBeVisible();
   });
-});
 
-test("アプリのメニューから、一般に移れる", async ({ page }) => {
-  await page.evaluate(() => (location.hash = "general"));
-  await expect(page.getByRole("radio", { name: "一般" })).toBeChecked();
+  test("アプリのメニューから、ほかの設定に移れる", async ({ page }) => {
+    await page.evaluate(() => (location.hash = "general"));
+    await expect(page.getByRole("radio", { name: "一般" })).toBeChecked();
+  });
 });

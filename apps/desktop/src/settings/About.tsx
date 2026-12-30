@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { type SyntheticEvent, useState } from "react";
+import icon from "../../app-icon.svg?no-inline";
 import { type Link, openLink } from "../api";
 import { useTexts } from "../texts";
 
 const ACCOUNT = "@hobbydevelop";
-const REPOSITORY = "hukusuke1007/shoclip";
 
 interface Library {
   name: string;
@@ -28,23 +28,24 @@ const read = async (): Promise<Licenses> => {
 
 const open = (link: Link) => () => void openLink(link);
 
-export function About() {
-  const { about, settings } = useTexts();
+export function About({ version }: { version: string }) {
+  const { about, update } = useTexts();
   return (
-    <section className="about" aria-labelledby="about-title">
-      <h2 id="about-title">{settings.about}</h2>
-      <span className="name">{about.x}</span>
-      <button type="button" aria-label={`${about.x} ${ACCOUNT}`} onClick={open("x")}>
-        {ACCOUNT}
-      </button>
-      <span className="name">GitHub</span>
-      <button type="button" aria-label={`GitHub ${REPOSITORY}`} onClick={open("github")}>
-        {REPOSITORY}
-      </button>
-      <span className="name">{about.license}</span>
-      <button type="button" aria-label={`${about.license} MIT`} onClick={open("license")}>
-        MIT License
-      </button>
+    <section className="about">
+      <img className="app-icon" src={`${icon}#svgView(viewBox(100,100,824,824))`} alt="" />
+      <h2>ShoClip</h2>
+      <p>{update.version.replace("{version}", version)}</p>
+      <div className="links">
+        <button type="button" onClick={open("github")}>
+          GitHub
+        </button>
+        <button type="button" aria-label={`${about.x} ${ACCOUNT}`} onClick={open("x")}>
+          {ACCOUNT}
+        </button>
+        <button type="button" aria-label={`${about.license} MIT`} onClick={open("license")}>
+          MIT License
+        </button>
+      </div>
       <Libraries />
     </section>
   );

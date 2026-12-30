@@ -78,6 +78,7 @@ pub fn start() -> bool {
                 "copy" => Signal::CopyLast,
                 "settings" => Signal::Show(windows::show_settings),
                 "general" => Signal::Show(windows::show_general),
+                "about" => Signal::Show(windows::show_about),
                 "permission" => Signal::Show(windows::show_permission),
                 "agents-on" => Signal::Show(|app| allow_agents(app, true)),
                 "agents-off" => Signal::Show(|app| allow_agents(app, false)),

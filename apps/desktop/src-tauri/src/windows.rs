@@ -21,15 +21,22 @@ pub fn show_settings(app: &AppHandle) {
     show(app, SETTINGS, SETTINGS, title, 420.0);
 }
 
-/// 設定の「一般」。アップデートとアプリについても、ここにある。
 pub fn show_general(app: &AppHandle) {
+    show_pane(app, "general");
+}
+
+pub fn show_about(app: &AppHandle) {
+    show_pane(app, "about");
+}
+
+fn show_pane(app: &AppHandle, pane: &str) {
     let title = &app.state::<Arc<Service>>().texts().settings.title;
     if let Some(window) = app.get_webview_window(SETTINGS)
-        && let Err(error) = window.eval("location.hash = 'general'")
+        && let Err(error) = window.eval(format!("location.hash = '{pane}'"))
     {
         eprintln!("設定の表示を切り替えられませんでした: {error}");
     }
-    show(app, SETTINGS, "general", title, 420.0);
+    show(app, SETTINGS, pane, title, 420.0);
 }
 
 pub fn show_permission(app: &AppHandle) {

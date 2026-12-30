@@ -208,7 +208,7 @@ pub fn pressed(app: &AppHandle, id: &str) {
         "agent" => post(Signal::CopyLastForAgent),
         "reveal" => post(Signal::RevealLast),
         "settings" => windows::show_settings(app),
-        "about" => windows::show_general(app),
+        "about" => windows::show_about(app),
         "check" => {
             windows::show_general(app);
             let service = app.state::<Arc<Service>>().inner().clone();
