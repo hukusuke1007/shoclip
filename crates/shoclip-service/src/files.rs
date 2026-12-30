@@ -52,13 +52,20 @@ impl Files {
         })
     }
 
-    /// 読めなければ、初めの設定にする。
+    /// 読めなければ、初めの設定にする。ファイルがあるのに読めないときは、切っていたかもしれないので、
+    /// エージェントの撮影は許さない。
     pub(crate) fn load(&self) -> Record {
-        let read = fs::read(&self.config).ok();
-        let mut record: Record = read
-            .and_then(|text| serde_json::from_slice(&text).ok())
-            .unwrap_or_default();
+        let read = fs::read(&self.config);
+        let is_first = matches!(&read, Err(error) if error.kind() == io::ErrorKind::NotFound);
+        let known = read
+            .ok()
+            .and_then(|text| serde_json::from_slice::<Record>(&text).ok());
+        let is_lost = known.is_none() && !is_first;
+        let mut record = known.unwrap_or_default();
         record.settings = record.settings.repaired();
+        if is_lost {
+            record.settings.allows_agents = false;
+        }
         record
     }
 
@@ -309,13 +316,18 @@ mod tests {
         assert!(new.exists());
     }
 
+    /// エージェントの撮影だけは、切っていたかもしれないので許さない。
     #[test]
-    fn a_broken_file_becomes_the_first_settings() {
+    fn a_broken_file_becomes_the_first_settings_without_agents() {
         let root = tempfile::tempdir().unwrap();
         let files = files(root.path());
-        for text in ["", "{", "[]", r#"{"settings":{"mp4Rate":0}}"#] {
+        assert_eq!(files.load().settings, Settings::default());
+
+        let mut closed = Settings::default();
+        closed.allows_agents = false;
+        for text in ["", "{", r#"{"settings":{"mp4Rate":0,"allowsAgents":"?"}}"#] {
             fs::write(root.path().join("config/settings.json"), text).unwrap();
-            assert_eq!(files.load().settings, Settings::default(), "{text}");
+            assert_eq!(files.load().settings, closed, "{text}");
         }
     }
 

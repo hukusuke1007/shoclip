@@ -77,7 +77,7 @@ Choose Settings from the menu bar icon.
 | Image shortcut, video shortcut | Two or more modifier keys with a letter, a number, or F1–F12 |
 | Language | English, French, Portuguese, Italian, Spanish, Japanese, Korean, and Chinese (Simplified and Traditional). Follows macOS at first, or English if your language isn’t supported |
 | Open at login | On at first |
-| Allow capturing via MCP | Off at first |
+| Allow capturing via MCP | On at first |
 | Check for new versions automatically | On at first |
 
 Choose JPEG for smaller files. PNG keeps small text sharper.
