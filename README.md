@@ -66,8 +66,8 @@ Change the path if ShoClip is somewhere else. Then ask for something like “tak
 | Tool | What it does |
 | --- | --- |
 | `list_targets` | Lists the displays and the open windows |
-| `take_screenshot` | Captures a window, a display, or a part of either. Windows are captured even when covered |
-| `start_recording` | Records a window’s area, a display, or a part of either. Stops by itself after 2 minutes unless told otherwise |
+| `take_screenshot` | Captures a window, a display, or a part of either. With neither named, it’s the main display. Windows are captured even when covered |
+| `start_recording` | Records a window’s area, a display, or a part of either. With neither named, it’s the main display. Other windows on top are recorded too. Stops by itself after 2 minutes unless told otherwise |
 | `stop_recording` | Returns images of the moments that changed, and the MP4 |
 | `get_last_capture` | Returns the last thing you captured |
 

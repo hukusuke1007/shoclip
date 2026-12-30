@@ -16,8 +16,10 @@ use crate::wire::{Answer, Ask, Region, Target, ask};
 
 const INSTRUCTIONS: &str = "ShoClip captures this Mac’s screen. Use take_screenshot to check how \
 something looks, and start_recording / stop_recording to check how it moves. When the user \
-mentions something they just captured, use get_last_capture. Prefer a window over a whole \
-display: it stays private to that window and works even when other windows cover it.";
+mentions something they just captured, use get_last_capture. For a screenshot, prefer a window \
+over a whole display: only that window is captured, even when other windows cover it. A recording \
+of a window is different. It records that area of the screen, so other windows on top of it are \
+recorded too.";
 
 const UNREACHABLE: &str = "ShoClip isn’t reachable. Ask the user to open ShoClip and turn on \
 “Allow capturing via MCP” (in Japanese, 「MCP での撮影を許可」) in Settings > Agents.";
@@ -26,7 +28,9 @@ struct Server {
     socket: PathBuf,
 }
 
+/// 知らない名前の指定は断る。無視すると、窓のつもりでメインディスプレイの全体を撮る。
 #[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 struct Recording {
     /// Window ID from list_targets
     window: Option<u32>,
@@ -49,9 +53,10 @@ impl Server {
     }
 
     #[tool(
-        description = "Take a screenshot of a window, a display, or a part of either. Returns the image, \
-            shrunk to at most 1568 px on the long side, and the path of the full-size PNG. If small text \
-            is hard to read, pass a region. A window is captured even if other windows cover it.",
+        description = "Take a screenshot of a window, a display, or a part of either. With neither window \
+            nor display, it captures the main display: all of it, unless you pass a region. Returns the \
+            image, shrunk to at most 1568 px on the long side, and the path of the full-size PNG. If small \
+            text is hard to read, pass a region. A window is captured even if other windows cover it.",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn take_screenshot(&self, Parameters(target): Parameters<Target>) -> CallToolResult {
@@ -59,9 +64,11 @@ impl Server {
     }
 
     #[tool(
-        description = "Start recording the screen, and return once it’s recording. A red frame shows the \
-            user what is being recorded, and they can stop it at any time. For a window, it records \
-            whatever is visible at the window’s current position. Call stop_recording to get the result.",
+        description = "Start recording a window’s area, a display, or a part of either, and return once \
+            it’s recording. With neither window nor display, it records the main display: all of it, \
+            unless you pass a region. For a window, it records whatever is visible at the window’s \
+            current position, including other windows on top of it. A red frame shows the user what is \
+            being recorded, and they can stop it at any time. Call stop_recording to get the result.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -214,37 +221,47 @@ mod tests {
                         images: vec![image.clone()],
                         is_error: false,
                     },
+                    Ask::Start { target, .. } => Answer {
+                        text: format!("{target:?}"),
+                        ..Answer::default()
+                    },
                     _ => Answer::refusal("no"),
                 });
             }
         });
     }
 
-    const SHOOT: &str = "take_screenshot";
+    fn call(id: u32, name: &str, arguments: Value) -> Value {
+        json!({"jsonrpc": "2.0", "id": id, "method": "tools/call",
+               "params": {"name": name, "arguments": arguments}})
+    }
 
-    /// 接続の手順がある、2025-11-25 までの版。
-    #[test]
-    fn agents_with_a_handshake_can_take_a_screenshot() {
+    /// 偽の ShoClip につなぎ、道具の一覧を聞いてから `calls` を送る。
+    fn greet(calls: &[Value]) -> Vec<Value> {
         let root = tempfile::tempdir().unwrap();
         let (socket, image) = (root.path().join("a.sock"), root.path().join("a.png"));
         std::fs::write(&image, "PNG").unwrap();
         fake(&socket, &image);
-        let call = |id: u32, name: &str, arguments: Value| {
-            json!({"jsonrpc": "2.0", "id": id, "method": "tools/call",
-                   "params": {"name": name, "arguments": arguments}})
-        };
-        let answers = talk(
-            socket,
-            &[
-                json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
-                    "protocolVersion": "2025-11-25", "capabilities": {},
-                    "clientInfo": {"name": "test", "version": "1"}}}),
-                json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
-                json!({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}),
-                call(3, SHOOT, json!({"window": 7})),
-                call(4, "stop_recording", json!({})),
-            ],
-        );
+        let hello = [
+            json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+                "protocolVersion": "2025-11-25", "capabilities": {},
+                "clientInfo": {"name": "test", "version": "1"}}}),
+            json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+            json!({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}),
+        ];
+        talk(socket, &[&hello, calls].concat())
+    }
+
+    const SHOOT: &str = "take_screenshot";
+    const RECORD: &str = "start_recording";
+
+    /// 接続の手順がある、2025-11-25 までの版。
+    #[test]
+    fn agents_with_a_handshake_can_take_a_screenshot() {
+        let answers = greet(&[
+            call(3, SHOOT, json!({"window": 7})),
+            call(4, "stop_recording", json!({})),
+        ]);
 
         assert_eq!(answers[0]["result"]["protocolVersion"], "2025-11-25");
         assert_eq!(answers[0]["result"]["serverInfo"]["name"], "shoclip");
@@ -256,7 +273,7 @@ mod tests {
             [
                 "get_last_capture",
                 "list_targets",
-                "start_recording",
+                RECORD,
                 "stop_recording",
                 SHOOT
             ]
@@ -266,6 +283,27 @@ mod tests {
         assert_eq!(content[1]["mimeType"], "image/png");
         assert_eq!(content[1]["data"], STANDARD.encode("PNG"));
         assert_eq!(answers[3]["result"]["isError"], true);
+    }
+
+    /// 名前を間違えた指定を無視すると、窓のつもりで画面全体を撮る。
+    #[test]
+    fn a_misspelled_target_is_refused_instead_of_capturing_the_whole_display() {
+        let answers = greet(&[
+            call(3, SHOOT, json!({"windowId": 7})),
+            call(4, RECORD, json!({"windowId": 7})),
+            call(5, RECORD, json!({"window": 7, "seconds": 3})),
+        ]);
+
+        for one in answers[1]["result"]["tools"].as_array().unwrap() {
+            if [SHOOT, RECORD].contains(&one["name"].as_str().unwrap()) {
+                assert_eq!(one["inputSchema"]["additionalProperties"], false, "{one}");
+            }
+        }
+        for refused in &answers[2..4] {
+            assert!(refused.to_string().contains("windowId"), "{refused}");
+        }
+        let started = &answers[4]["result"]["content"][0]["text"];
+        assert!(started.as_str().unwrap().contains("Some(7)"), "{started}");
     }
 
     /// 接続の手順がない、2026-07-28 の版。ShoClip が動いていなければ、直し方を伝える。
