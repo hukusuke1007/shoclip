@@ -34,6 +34,10 @@ pub struct State {
     /// 入れ替えられない理由
     pub refuses_update: Option<Failure>,
     pub is_busy: bool,
+    /// エージェントからの頼みごとを受け付けているか
+    pub serves_agents: bool,
+    /// クリップボードの文字
+    pub copied: String,
     pub installed: Vec<String>,
     /// 開いたページ
     pub opened: Vec<&'static str>,
@@ -161,6 +165,16 @@ impl System for Fake {
         }
         let found = state.offer.clone().zip(self.me.upgrade());
         Ok(found.map(|(version, fake)| Arc::new(FakeOffer { version, fake }) as Arc<dyn Offer>))
+    }
+    fn serve_agents(&self, allows: bool) -> Result<(), String> {
+        self.state().serves_agents = allows;
+        Ok(())
+    }
+    fn program(&self) -> Option<PathBuf> {
+        Some("/Applications/ShoClip.app/Contents/MacOS/shoclip".into())
+    }
+    fn copy_text(&self, text: &str) {
+        self.state().copied = text.into();
     }
     fn open_page(&self, url: &'static str) {
         self.state().opened.push(url);

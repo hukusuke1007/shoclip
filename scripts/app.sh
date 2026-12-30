@@ -12,7 +12,9 @@ if [ -n "$certificate" ]; then
 else
   echo "Developer ID の証明書がないので、画面収録の許可をやり直す必要があります。"
 fi
-if pkill -x shoclip; then
-  while pgrep -x shoclip >/dev/null; do sleep 0.1; done
+# エージェントが起動した窓口（`shoclip mcp`）は、入れ替えた後もそのまま使えるので終わらせない。
+running='/ShoClip\.app/Contents/MacOS/shoclip$'
+if pkill -f "$running"; then
+  while pgrep -f "$running" >/dev/null; do sleep 0.1; done
 fi
 open "$app"

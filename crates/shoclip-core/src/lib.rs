@@ -6,6 +6,7 @@ pub mod limits;
 pub mod moments;
 pub mod motion;
 pub mod name;
+pub mod places;
 pub mod session;
 pub mod settings;
 pub mod sheet;

@@ -175,7 +175,7 @@ impl Text {
     }
 }
 
-fn reason<'a>(trouble: &'a Trouble, texts: &'a Texts) -> &'a str {
+pub fn reason<'a>(trouble: &'a Trouble, texts: &'a Texts) -> &'a str {
     let why = &texts.trouble;
     match trouble {
         Trouble::NoScreen => &why.no_screen,

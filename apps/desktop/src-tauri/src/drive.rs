@@ -5,6 +5,7 @@
 
 use std::io::{BufRead, stdin};
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::Instant;
 
 use dispatch2::DispatchQueue;
@@ -16,7 +17,8 @@ use shoclip_core::geometry::{Point, Rect};
 use shoclip_core::session::{Event, Kind};
 use shoclip_mac::overlay::{Choice, Press, Screen, stay_behind};
 
-use tauri::Manager;
+use shoclip_service::{Request, Service};
+use tauri::{AppHandle, Manager};
 
 use crate::control::{Signal, post};
 use crate::windows;
@@ -27,6 +29,13 @@ pub fn root() -> Option<PathBuf> {
 
 pub fn pasteboard() -> Retained<NSPasteboard> {
     NSPasteboard::pasteboardWithName(&NSString::from_str("app.product.shoclip.drive"))
+}
+
+fn allow_agents(app: &AppHandle, allows: bool) {
+    let service = app.state::<Arc<Service>>();
+    if service.handle(Request::SetAgents { allows }).is_err() {
+        println!("変えられない");
+    }
 }
 
 /// 通しの確認なら `true` を返す。
@@ -68,8 +77,10 @@ pub fn start() -> bool {
                 "agent" => Signal::Press(Press::CopyForAgent),
                 "copy" => Signal::CopyLast,
                 "settings" => Signal::Show(windows::show_settings),
-                "about" => Signal::Show(windows::show_about),
+                "general" => Signal::Show(windows::show_general),
                 "permission" => Signal::Show(windows::show_permission),
+                "agents-on" => Signal::Show(|app| allow_agents(app, true)),
+                "agents-off" => Signal::Show(|app| allow_agents(app, false)),
                 "hide" => Signal::Show(|app| {
                     let _ = app.hide();
                 }),

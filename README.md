@@ -2,11 +2,15 @@
 
 <h1 align="center">ShoClip</h1>
 
-<p align="center">A macOS menu bar app that records or captures any part of your screen with one drag</p>
+<p align="center">The clip tool for AI agents</p>
 
 <p align="center">English | <a href="docs/readme/README.ja.md">日本語</a></p>
 
-Turn part of your screen into a video as quickly as you take a screenshot with ⌘⇧4. Recording starts when you finish dragging. When you stop, the video is ready to paste into Slack, X, or a GitHub pull request.
+Show an agent what’s on your screen instead of describing it. ShoClip lives in the macOS menu bar and turns any part of the screen into an image or a video with one drag, ready to paste or drop into Claude Code, Codex, T3 Code, or cmux.
+
+- **You show the agent.** Drag over a bug, press ⌘V. For a video, the agent also gets images of the moments that changed, so it can follow along even if it can’t watch videos.
+- **The agent looks for itself.** Over [MCP](#letting-agents-capture-by-themselves), an agent can take screenshots and record windows to check its own work.
+- **It works for people too.** Paste the same clip into Slack, X, or a GitHub pull request.
 
 ## Usage
 
@@ -32,6 +36,33 @@ For a video, click Copy for Agent after you stop. The clipboard then holds the v
 
 T3 Code receives the files as attachments. Terminals such as cmux and Ghostty receive their paths, which Claude Code and Codex can read.
 
+### Letting agents capture by themselves
+
+ShoClip includes an MCP server. It’s off until you turn it on.
+
+1. In Settings > General, turn on Allow capturing via MCP.
+2. Click Claude Code or Codex to copy the setup command, and run it in a terminal.
+
+For other agents, register this as a stdio server:
+
+```json
+{ "mcpServers": { "shoclip": { "command": "/Applications/ShoClip.app/Contents/MacOS/shoclip", "args": ["mcp"] } } }
+```
+
+Change the path if ShoClip is somewhere else. Then ask for something like “take a screenshot of the Simulator and check the spacing” or “look at what I just captured.”
+
+| Tool | What it does |
+| --- | --- |
+| `list_targets` | Lists the displays and the open windows |
+| `take_screenshot` | Captures a window, a display, or a part of either. Windows are captured even when covered |
+| `start_recording` | Records a window’s area, a display, or a part of either. Stops by itself after 2 minutes unless told otherwise |
+| `stop_recording` | Returns images of the moments that changed, and the MP4 |
+| `get_last_capture` | Returns the last thing you captured |
+
+While this is on, any program running under your account can capture your screen through ShoClip without its own permission, and what an agent captures goes to that agent’s AI service. Turn it off when you don’t need it. The crab moves its claws when an agent takes a screenshot. When it records, you see the same red frame and Stop button as usual, and you can stop it.
+
+Agents’ captures don’t touch your clipboard or your folders. They’re kept in `~/Library/Caches/app.product.shoclip/frames/` for 7 days.
+
 ### Settings
 
 Choose Settings from the menu bar icon.
@@ -45,13 +76,14 @@ Choose Settings from the menu bar icon.
 | Image shortcut, video shortcut | Two or more modifier keys with a letter, a number, or F1–F12 |
 | Language | English, French, Portuguese, Italian, Spanish, Japanese, Korean, and Chinese (Simplified and Traditional). Follows macOS at first, or English if your language isn’t supported |
 | Open at login | Off at first |
+| Allow capturing via MCP | Off at first |
 | Check for new versions automatically | On at first |
 
 Choose JPEG for smaller files. PNG keeps small text sharper.
 
 If another app uses the same shortcut, both apps respond. Change one of them.
 
-ShoClip has no audio, camera, editing, or upload features. It never sends your captures anywhere. The only thing it goes online for is updates: it asks GitHub whether there’s a new version, and installs one only when you tell it to.
+ShoClip has no audio, camera, editing, or upload features. ShoClip itself never sends your captures anywhere. The only thing it goes online for is updates: it asks GitHub whether there’s a new version, and installs one only when you tell it to.
 
 ## Running it
 

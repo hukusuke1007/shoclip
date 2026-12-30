@@ -228,6 +228,12 @@ impl Service {
                 settings.check_updates = checks;
                 Ok(())
             })?,
+            Request::SetAgents { allows } => self.set_agents(allows)?,
+            Request::CopyCommand { agent } => {
+                let program = self.system.program().ok_or(Failure::NotAllowed)?;
+                self.system.copy_text(&agent.command(&program));
+                return Ok(Value::Null);
+            }
             Request::OpenLink { link } => {
                 self.system.open_page(link.url());
                 return Ok(Value::Null);
@@ -297,6 +303,7 @@ impl Service {
             "language": settings.language,
             "shownLanguage": shown,
             "checksUpdates": settings.check_updates,
+            "allowsAgents": settings.allows_agents,
             "version": self.system.version(),
         })
     }
@@ -312,6 +319,19 @@ impl Service {
         self.files.save(&next).map_err(|_| Failure::NotSaved)?;
         state.record = next;
         Ok(())
+    }
+
+    fn set_agents(&self, allows: bool) -> Result<(), Failure> {
+        let serve = |allows| self.system.serve_agents(allows);
+        serve(allows).map_err(|_| Failure::NotSaved)?;
+        let changed = self.change(|settings| {
+            settings.allows_agents = allows;
+            Ok(())
+        });
+        if changed.is_err() {
+            let _ = serve(!allows);
+        }
+        changed
     }
 
     fn set_folder(&self, kind: Kind, folder: Folder) -> Result<(), Failure> {

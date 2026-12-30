@@ -85,6 +85,14 @@ impl Files {
         existing(&self.frames)
     }
 
+    /// エージェントのために撮ったものを置く、まだない名前。
+    #[must_use]
+    pub fn fresh_frame(&self, stem: &str, extension: &str) -> PathBuf {
+        let names = (1..=MOST_NAMES).map(|number| name::numbered(stem, number, extension));
+        let mut files = names.map(|name| self.frames().join(name));
+        files.find(|file| !file.exists()).unwrap_or_default()
+    }
+
     /// 途中で終わった録画、保存できなかった録画、コマの画像のうち、古いものを消す。
     pub fn sweep(&self) {
         let entries = [&self.recordings, &self.frames]

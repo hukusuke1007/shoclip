@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use serde::{Deserialize, Serialize};
 use shoclip_core::language::Language;
 use shoclip_core::session::Kind;
@@ -53,6 +55,14 @@ pub enum Request {
     SetCheckUpdates {
         checks: bool,
     },
+    /// エージェントが MCP で撮ることを許すか
+    SetAgents {
+        allows: bool,
+    },
+    /// MCP の登録用のコマンドを、クリップボードに入れる
+    CopyCommand {
+        agent: Agent,
+    },
     OpenLink {
         link: Link,
     },
@@ -68,6 +78,27 @@ pub enum FolderChoice {
     Desktop,
     Movies,
     Downloads,
+}
+
+/// 登録用のコマンドがあるエージェント。
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Agent {
+    Claude,
+    Codex,
+}
+
+impl Agent {
+    /// シェルに貼り付ける、1行のコマンド。
+    pub(crate) fn command(self, program: &Path) -> String {
+        let add = match self {
+            Self::Claude => "claude mcp add --scope user",
+            Self::Codex => "codex mcp add",
+        };
+        // シェルが読み替える文字が、場所に入っていてもよいようにする。
+        let program = program.display().to_string().replace('\'', r"'\''");
+        format!("{add} shoclip -- '{program}' mcp")
+    }
 }
 
 /// 開けるページ。画面から URL は受け取らない。

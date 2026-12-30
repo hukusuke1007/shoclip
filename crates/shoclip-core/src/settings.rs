@@ -106,6 +106,9 @@ pub struct Settings {
     /// 新しい版を自動で調べるか
     #[serde(deserialize_with = "or_empty")]
     pub check_updates: bool,
+    /// エージェントが MCP で撮ることを許すか
+    #[serde(deserialize_with = "or_empty")]
+    pub allows_agents: bool,
 }
 
 fn or_empty<'de, D, T>(from: D) -> Result<T, D::Error>
@@ -129,6 +132,7 @@ impl Default for Settings {
             image_shortcut: Shortcut::image(),
             language: None,
             check_updates: true,
+            allows_agents: false,
         }
     }
 }

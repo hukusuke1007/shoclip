@@ -48,6 +48,8 @@ pub enum Event {
     Cancel,
     /// ドラッグを離した
     Selected,
+    /// エージェントが、範囲を決めて録画を頼んだ
+    Asked,
     /// 停止ボタン、メニューバーのクリック、長さの上限
     Stop,
     /// 最初の1枚が撮れた
@@ -116,7 +118,7 @@ impl Session {
                 self.last += 1;
                 (Storing { id: self.last }, Action::Shoot(self.last))
             }
-            (Selecting { kind: Kind::Video }, Event::Selected) => {
+            (Selecting { kind: Kind::Video }, Event::Selected) | (Idle, Event::Asked) => {
                 self.last += 1;
                 (
                     Starting {
@@ -189,6 +191,22 @@ mod tests {
                 Action::Store(1),
             ]
         );
+    }
+
+    /// 利用者が選んでいる途中や撮っている途中に、割り込ませない。
+    #[test]
+    fn an_agent_can_only_start_when_nothing_is_going_on() {
+        let (state, actions) = run(&[Event::Asked, Started(1), VIDEO]);
+        assert_eq!(state, State::Stopping { id: 1 });
+        assert_eq!(
+            actions,
+            [Action::Start(1), Action::ShowTime(1), Action::Stop(1)]
+        );
+        for before in [&[VIDEO][..], &[VIDEO, Selected], &[IMAGE, Selected]] {
+            let (expected, _) = run(before);
+            let (state, _) = run(&[before, &[Event::Asked]].concat());
+            assert_eq!(state, expected);
+        }
     }
 
     #[test]

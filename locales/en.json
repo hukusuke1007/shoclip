@@ -104,6 +104,12 @@
     "open": "Open System Settings",
     "reopenButton": "Reopen"
   },
+  "agents": {
+    "title": "Agents",
+    "allow": "Allow capturing via MCP",
+    "command": "Copy setup command",
+    "copied": "Copied. Run it in a terminal."
+  },
   "update": {
     "title": "Updates",
     "version": "Version {version}",
@@ -113,7 +119,7 @@
     "checking": "Checking…",
     "install": "Update and restart",
     "installing": "Updating…",
-    "auto": "Check for new versions automatically",
+    "auto": "Check automatically",
     "checkFailed": "Couldn’t check for a new version",
     "failed": "Couldn’t update",
     "misplaced": "Move the app to the Applications folder and try again",

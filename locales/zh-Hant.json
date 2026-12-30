@@ -104,6 +104,12 @@
     "open": "打開系統設定",
     "reopenButton": "重新打開"
   },
+  "agents": {
+    "title": "AI 代理",
+    "allow": "允許透過 MCP 擷取",
+    "command": "拷貝設定指令",
+    "copied": "已拷貝。請在終端機中執行。"
+  },
   "update": {
     "title": "更新",
     "version": "版本 {version}",

@@ -27,6 +27,8 @@ export interface Settings {
   shownLanguage: Language;
   /** 新しい版を自動で確認するか */
   checksUpdates: boolean;
+  /** エージェントが MCP で撮ることを許しているか */
+  allowsAgents: boolean;
   version: string;
 }
 
@@ -43,6 +45,8 @@ export interface Update {
 }
 
 export type UpdateRequest = { type: "update" | "check-update" | "install-update" };
+
+export type Agent = "claude" | "codex";
 
 export type Link = "github" | "x" | "license";
 
@@ -69,7 +73,8 @@ export type SettingsRequest =
   | { type: "wait-for-keys"; waits: boolean }
   | { type: "set-login"; opens: boolean }
   | { type: "set-language"; language: Language | null }
-  | { type: "set-check-updates"; checks: boolean };
+  | { type: "set-check-updates"; checks: boolean }
+  | { type: "set-agents"; allows: boolean };
 
 type PermissionRequest = { type: "ask-permission" | "reopen" | "later" };
 
@@ -93,6 +98,10 @@ export const askPermission = (request: PermissionRequest) => invoke<null>("call"
 export const askUpdate = (request: UpdateRequest) => invoke<Update>("call", { request });
 export const openLink = (link: Link) =>
   invoke<null>("call", { request: { type: "open-link", link } });
+
+/** MCP の登録用のコマンドを、クリップボードに入れる。 */
+export const copyCommand = (agent: Agent) =>
+  invoke<null>("call", { request: { type: "copy-command", agent } });
 
 /** 窓の高さを、中身に合わせる。`ref` に渡す。 */
 export function fitWindow(element: HTMLElement | null) {

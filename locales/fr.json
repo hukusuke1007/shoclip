@@ -104,6 +104,12 @@
     "open": "Ouvrir Réglages Système",
     "reopenButton": "Rouvrir"
   },
+  "agents": {
+    "title": "Agents",
+    "allow": "Autoriser la capture via MCP",
+    "command": "Copier la commande",
+    "copied": "À exécuter dans un terminal."
+  },
   "update": {
     "title": "Mises à jour",
     "version": "Version {version}",
@@ -113,7 +119,7 @@
     "checking": "Vérification…",
     "install": "Mettre à jour et redémarrer",
     "installing": "Mise à jour…",
-    "auto": "Rechercher automatiquement les nouvelles versions",
+    "auto": "Rechercher automatiquement",
     "checkFailed": "Impossible de rechercher une nouvelle version",
     "failed": "Mise à jour impossible",
     "misplaced": "Déplacez l’app dans le dossier Applications, puis réessayez",

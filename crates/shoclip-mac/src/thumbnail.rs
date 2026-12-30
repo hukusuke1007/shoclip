@@ -17,8 +17,11 @@ use objc2_image_io::{
     kCGImageSourceThumbnailMaxPixelSize,
 };
 
+use shoclip_core::limits::PREVIEW_SIDE;
+
 use crate::canvas::{empty, paint};
 use crate::clipboard::url;
+use crate::still::save;
 
 /// `seconds` に出ている1枚。`side` は、長いほうの辺のピクセル数の上限。
 #[must_use]
@@ -45,8 +48,9 @@ pub fn frame_at(video: &Path, seconds: f64, side: Option<f64>) -> Option<Retaine
 /// 縮小画像の長いほうの辺。2倍の画面で、知らせの幅に足りる。
 const SIDE: f64 = 224.0;
 
-fn small(file: &Path) -> Option<CFRetained<CGImage>> {
-    let side = CFNumber::new_f64(SIDE);
+/// 長いほうの辺を `side` までに縮めて読む。元が小さければ、そのまま。
+fn small(file: &Path, side: f64) -> Option<CFRetained<CGImage>> {
+    let side = CFNumber::new_f64(side);
     // SAFETY: キーは ImageIO が持つ定数で、値はその求める型に合わせてある。
     unsafe {
         let source = CGImageSource::with_url((*url(file)?).as_ref(), None)?;
@@ -59,6 +63,12 @@ fn small(file: &Path) -> Option<CFRetained<CGImage>> {
         );
         source.thumbnail_at_index(0, Some(options.as_opaque()))
     }
+}
+
+/// エージェントに見せる大きさに縮めて、`to` に PNG で書く。書けたら `true` を返す。
+#[must_use]
+pub fn preview(file: &Path, to: &Path) -> bool {
+    small(file, PREVIEW_SIDE).is_some_and(|image| save(&image, 1.0, to))
 }
 
 /// 知らせに出す、小さな1枚目。
@@ -76,7 +86,7 @@ impl Thumbnail {
         if is_video {
             frame_at(file, 0.0, Some(SIDE)).map(Self)
         } else {
-            small(file).map(|image| Self(image.into()))
+            small(file, SIDE).map(|image| Self(image.into()))
         }
     }
 

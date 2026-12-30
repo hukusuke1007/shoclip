@@ -21,22 +21,15 @@ pub fn show_settings(app: &AppHandle) {
     show(app, SETTINGS, SETTINGS, title, 420.0);
 }
 
+/// 設定の「一般」。アップデートとアプリについても、ここにある。
 pub fn show_general(app: &AppHandle) {
-    show_pane(app, "general");
-}
-
-pub fn show_about(app: &AppHandle) {
-    show_pane(app, "about");
-}
-
-fn show_pane(app: &AppHandle, pane: &str) {
     let title = &app.state::<Arc<Service>>().texts().settings.title;
     if let Some(window) = app.get_webview_window(SETTINGS)
-        && let Err(error) = window.eval(format!("location.hash = '{pane}'"))
+        && let Err(error) = window.eval("location.hash = 'general'")
     {
         eprintln!("設定の表示を切り替えられませんでした: {error}");
     }
-    show(app, SETTINGS, pane, title, 420.0);
+    show(app, SETTINGS, "general", title, 420.0);
 }
 
 pub fn show_permission(app: &AppHandle) {
@@ -144,7 +137,7 @@ pub fn fit(window: WebviewWindow, height: f64) -> tauri::Result<()> {
         .inner_size()?
         .to_logical::<f64>(window.scale_factor()?)
         .width;
-    let height = height.clamp(80.0, 600.0) + title_height(&window)?;
+    let height = height.clamp(80.0, 700.0) + title_height(&window)?;
     window.set_size(LogicalSize::new(width, height))?;
     if !window.is_visible()? {
         window.center()?;

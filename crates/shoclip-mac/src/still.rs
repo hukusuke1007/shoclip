@@ -5,6 +5,7 @@ use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
 
 use block2::RcBlock;
+use objc2::AnyThread;
 use objc2::rc::Retained;
 use objc2_core_foundation::{CFDictionary, CFNumber, CFString, CGPoint, CGRect, CGSize};
 use objc2_core_graphics::{CGImage, kCGColorSpaceSRGB};
@@ -16,7 +17,7 @@ use objc2_image_io::{
 use objc2_screen_capture_kit::{
     SCContentFilter, SCScreenshotManager, SCShareableContent, SCStreamConfiguration,
 };
-use shoclip_core::geometry::Frame;
+use shoclip_core::geometry::{Frame, Rect, still};
 use shoclip_core::settings::ImageFormat;
 use shoclip_core::trouble::Trouble;
 
@@ -37,14 +38,56 @@ const QUALITY: f64 = 0.9;
 pub fn take(display: u32, frame: Frame, file: &Path) -> Result<Option<Thumbnail>, Trouble> {
     let screens = screens()?;
     let filter = everything_but_us(&screens, display)?;
-    let image = shoot(&filter, &configuration(frame))?;
+    shoot(&filter, frame, file)
+}
+
+/// 画面の、1ポイントのピクセル数。
+///
+/// # Errors
+/// `display` がないとき。
+pub fn scale(display: u32) -> Result<f64, Trouble> {
+    let screens = screens()?;
+    let filter = everything_but_us(&screens, display)?;
+    // SAFETY: 値を聞くだけ。
+    Ok(f64::from(unsafe { filter.pointPixelScale() }))
+}
+
+/// 窓を1つ撮って、`file` に書く。ほかの窓の下にあっても、その窓だけが写る。`region` は、窓の左上からの位置。
+///
+/// # Errors
+/// 窓がないか、撮れないか、書けないとき。
+pub fn take_window(window: u32, region: Option<Rect>, file: &Path) -> Result<(), Trouble> {
+    let screens = screens()?;
+    // SAFETY: どれも、今の画面の一覧から取った有効なオブジェクトを渡す。
+    let (filter, scale) = unsafe {
+        let windows = screens.windows();
+        let window = windows.iter().find(|one| one.windowID() == window);
+        let filter = SCContentFilter::initWithDesktopIndependentWindow(
+            SCContentFilter::alloc(),
+            &*window.ok_or(Trouble::NoScreen)?,
+        );
+        let scale = f64::from(filter.pointPixelScale());
+        (filter, scale)
+    };
+    // SAFETY: 値を聞くだけ。
+    let size = unsafe { filter.contentRect() }.size;
+    let whole = Rect::new(0.0, 0.0, size.width, size.height);
+    shoot(&filter, still(region.unwrap_or(whole), scale), file).map(|_| ())
+}
+
+fn shoot(
+    filter: &SCContentFilter,
+    frame: Frame,
+    file: &Path,
+) -> Result<Option<Thumbnail>, Trouble> {
+    let image = picture(filter, &configuration(frame))?;
     if !write(&image, frame, file) {
         return Err(Trouble::NotWritten);
     }
     Ok(Thumbnail::shrink(&image))
 }
 
-fn screens() -> Result<Retained<SCShareableContent>, Trouble> {
+pub(crate) fn screens() -> Result<Retained<SCShareableContent>, Trouble> {
     let (reply, answer) = channel();
     let found = RcBlock::new(
         move |content: *mut SCShareableContent, error: *mut NSError| {
@@ -62,7 +105,7 @@ fn screens() -> Result<Retained<SCShareableContent>, Trouble> {
     wait(&answer)
 }
 
-fn shoot(
+fn picture(
     filter: &SCContentFilter,
     configuration: &SCStreamConfiguration,
 ) -> Result<Retained<CGImage>, Trouble> {
@@ -107,6 +150,8 @@ fn configuration(frame: Frame) -> Retained<SCStreamConfiguration> {
         configuration.setColorSpaceName(kCGColorSpaceSRGB);
         // macOS のスクリーンショットと同じく、カーソルは写さない。
         configuration.setShowsCursor(false);
+        // 窓だけを撮るとき、影の分だけずれないようにする。
+        configuration.setIgnoreShadowsSingleWindow(true);
         configuration
     }
 }
@@ -115,10 +160,14 @@ fn configuration(frame: Frame) -> Retained<SCStreamConfiguration> {
 ///
 /// データを作ってから書くと、作る場所を macOS が抱え込み、撮るたびにメモリが増えていく。
 fn write(image: &CGImage, frame: Frame, file: &Path) -> bool {
+    save(image, f64::from(frame.width) / frame.source.width, file)
+}
+
+/// `scale` は、1ポイントのピクセル数。
+pub(crate) fn save(image: &CGImage, scale: f64, file: &Path) -> bool {
     let (Some(url), Some(format)) = (url(file), ImageFormat::of(file)) else {
         return false;
     };
-    let scale = f64::from(frame.width) / frame.source.width;
     // 2倍の画面で撮ったものが、貼った先で2倍の大きさに見えないようにする。
     let density = CFNumber::new_f64(72.0 * scale);
     let quality = CFNumber::new_f64(QUALITY);
@@ -144,7 +193,6 @@ fn write(image: &CGImage, frame: Frame, file: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use shoclip_core::geometry::Rect;
 
     #[test]
     fn an_image_is_written_in_the_format_of_its_name() {

@@ -186,6 +186,8 @@ impl App {
             "closed": state.closed,
             "installed": state.installed,
             "opened": state.opened,
+            "servesAgents": state.serves_agents,
+            "copied": state.copied,
         })
     }
 

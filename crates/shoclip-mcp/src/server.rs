@@ -1,0 +1,294 @@
+//! MCP の道具。説明は、エージェントが使い方を決めるために読む。
+
+use std::io;
+use std::path::{Path, PathBuf};
+
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
+use rmcp::handler::server::wrapper::Parameters;
+use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
+use rmcp::schemars::{self, JsonSchema};
+use rmcp::transport::stdio;
+use rmcp::{ServerHandler, ServiceExt, tool, tool_handler, tool_router};
+use serde::Deserialize;
+
+use crate::wire::{Answer, Ask, Region, Target, ask};
+
+const INSTRUCTIONS: &str = "ShoClip captures this Mac’s screen. Use take_screenshot to check how \
+something looks, and start_recording / stop_recording to check how it moves. When the user \
+mentions something they just captured, use get_last_capture. Prefer a window over a whole \
+display: it stays private to that window and works even when other windows cover it.";
+
+const UNREACHABLE: &str = "ShoClip isn’t reachable. Ask the user to open ShoClip and turn on \
+“Allow capturing via MCP” (in Japanese, 「MCP での撮影を許可」) in Settings > General.";
+
+struct Server {
+    socket: PathBuf,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+struct Recording {
+    /// Window ID from list_targets
+    window: Option<u32>,
+    /// Display ID from list_targets
+    display: Option<u32>,
+    /// Record only this part of the window or display
+    region: Option<Region>,
+    /// Stop by itself after this many seconds. 120 if omitted, 600 at most
+    seconds: Option<u32>,
+}
+
+#[tool_router]
+impl Server {
+    #[tool(
+        description = "List the displays and the windows that are open, with the IDs the other tools take.",
+        annotations(read_only_hint = true, open_world_hint = false)
+    )]
+    async fn list_targets(&self) -> CallToolResult {
+        self.ask(Ask::List).await
+    }
+
+    #[tool(
+        description = "Take a screenshot of a window, a display, or a part of either. Returns the image, \
+            shrunk to at most 1568 px on the long side, and the path of the full-size PNG. If small text \
+            is hard to read, pass a region. A window is captured even if other windows cover it.",
+        annotations(read_only_hint = true, open_world_hint = false)
+    )]
+    async fn take_screenshot(&self, Parameters(target): Parameters<Target>) -> CallToolResult {
+        self.ask(Ask::Shoot { target }).await
+    }
+
+    #[tool(
+        description = "Start recording the screen, and return once it’s recording. A red frame shows the \
+            user what is being recorded, and they can stop it at any time. For a window, it records \
+            whatever is visible at the window’s current position. Call stop_recording to get the result.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn start_recording(&self, Parameters(one): Parameters<Recording>) -> CallToolResult {
+        let target = Target {
+            window: one.window,
+            display: one.display,
+            region: one.region,
+        };
+        let seconds = one.seconds;
+        self.ask(Ask::Start { target, seconds }).await
+    }
+
+    #[tool(
+        description = "Stop the recording that start_recording began. Returns images that show, with \
+            timestamps, the moments when the screen changed, and the path of the MP4. Also returns the \
+            result if the recording has already stopped by itself.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn stop_recording(&self) -> CallToolResult {
+        self.ask(Ask::Stop).await
+    }
+
+    #[tool(
+        description = "Get the last image or video the user captured with ShoClip themselves. A video comes \
+            as images that show, with timestamps, the moments when the screen changed.",
+        annotations(read_only_hint = true, open_world_hint = false)
+    )]
+    async fn get_last_capture(&self) -> CallToolResult {
+        self.ask(Ask::Last).await
+    }
+}
+
+impl Server {
+    async fn ask(&self, wanted: Ask) -> CallToolResult {
+        let socket = self.socket.clone();
+        let work = tokio::task::spawn_blocking(move || tell(&socket, &wanted));
+        work.await
+            .unwrap_or_else(|error| refusal(format!("ShoClip’s MCP server failed: {error}")))
+    }
+}
+
+#[tool_handler]
+impl ServerHandler for Server {
+    fn get_info(&self) -> ServerConfig {
+        let own = Implementation::new("shoclip", env!("CARGO_PKG_VERSION"));
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_server_info(own)
+            .with_instructions(INSTRUCTIONS)
+    }
+}
+
+fn tell(socket: &Path, wanted: &Ask) -> CallToolResult {
+    let answer = ask(socket, wanted).unwrap_or_else(|error| match error.kind() {
+        io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused => Answer::refusal(UNREACHABLE),
+        // 答える前に切れた。
+        _ => Answer::refusal(format!("ShoClip closed before it could answer: {error}")),
+    });
+    if answer.is_error {
+        return refusal(answer.text);
+    }
+    let mut content = vec![ContentBlock::text(answer.text)];
+    for file in &answer.images {
+        content.push(match std::fs::read(file) {
+            Ok(image) => ContentBlock::image(STANDARD.encode(image), "image/png"),
+            Err(error) => ContentBlock::text(format!("Couldn’t read {}: {error}", file.display())),
+        });
+    }
+    CallToolResult::success(content)
+}
+
+fn refusal(text: String) -> CallToolResult {
+    CallToolResult::error(vec![ContentBlock::text(text)])
+}
+
+/// 標準入出力で、相手が閉じるまで答える。
+///
+/// # Errors
+/// 始められないとき。
+pub fn serve(socket: PathBuf) -> io::Result<()> {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    let served = runtime.block_on(async {
+        let running = Server { socket }.serve(stdio()).await;
+        running
+            .map_err(io::Error::other)?
+            .waiting()
+            .await
+            .map_err(io::Error::other)
+    });
+    // 標準入力を読んでいるスレッドは止められない。待たずに終わる。
+    runtime.shutdown_background();
+    served.map(|_| ())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::os::unix::net::UnixListener;
+
+    use serde_json::{Value, json};
+    use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, duplex};
+
+    use super::*;
+    use crate::wire::answer;
+
+    /// 窓口に `sent` を順に送り、それぞれの答えを受け取る。`id` のないものは、答えを待たない。
+    fn talk(socket: PathBuf, sent: &[Value]) -> Vec<Value> {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let (near, far) = duplex(1 << 20);
+            tokio::spawn(async move {
+                let running = Server { socket }.serve(far).await;
+                running.unwrap().waiting().await.unwrap();
+            });
+            let (from, mut to) = tokio::io::split(near);
+            let mut lines = BufReader::new(from).lines();
+            let mut answers = Vec::new();
+            for one in sent {
+                to.write_all(format!("{one}\n").as_bytes()).await.unwrap();
+                if one["id"].is_number() {
+                    let line = lines.next_line().await.unwrap().unwrap();
+                    answers.push(serde_json::from_str(&line).unwrap());
+                }
+            }
+            answers
+        })
+    }
+
+    /// 決まった答えを返す、偽の ShoClip。
+    fn fake(socket: &Path, image: &Path) {
+        let listener = UnixListener::bind(socket).unwrap();
+        let image = image.to_owned();
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let _ = answer(&stream, |ask| match ask {
+                    Ask::Shoot { target } => Answer {
+                        text: format!("{target:?}"),
+                        images: vec![image.clone()],
+                        is_error: false,
+                    },
+                    _ => Answer::refusal("no"),
+                });
+            }
+        });
+    }
+
+    const SHOOT: &str = "take_screenshot";
+
+    /// 接続の手順がある、2025-11-25 までの版。
+    #[test]
+    fn agents_with_a_handshake_can_take_a_screenshot() {
+        let root = tempfile::tempdir().unwrap();
+        let (socket, image) = (root.path().join("a.sock"), root.path().join("a.png"));
+        std::fs::write(&image, "PNG").unwrap();
+        fake(&socket, &image);
+        let call = |id: u32, name: &str, arguments: Value| {
+            json!({"jsonrpc": "2.0", "id": id, "method": "tools/call",
+                   "params": {"name": name, "arguments": arguments}})
+        };
+        let answers = talk(
+            socket,
+            &[
+                json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+                    "protocolVersion": "2025-11-25", "capabilities": {},
+                    "clientInfo": {"name": "test", "version": "1"}}}),
+                json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+                json!({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}),
+                call(3, SHOOT, json!({"window": 7})),
+                call(4, "stop_recording", json!({})),
+            ],
+        );
+
+        assert_eq!(answers[0]["result"]["protocolVersion"], "2025-11-25");
+        assert_eq!(answers[0]["result"]["serverInfo"]["name"], "shoclip");
+        let tools = answers[1]["result"]["tools"].as_array().unwrap();
+        let mut names: Vec<_> = tools.iter().map(|one| one["name"].as_str()).collect();
+        names.sort_unstable();
+        assert_eq!(
+            names.into_iter().flatten().collect::<Vec<_>>(),
+            [
+                "get_last_capture",
+                "list_targets",
+                "start_recording",
+                "stop_recording",
+                SHOOT
+            ]
+        );
+        let content = &answers[2]["result"]["content"];
+        assert!(content[0]["text"].as_str().unwrap().contains("Some(7)"));
+        assert_eq!(content[1]["mimeType"], "image/png");
+        assert_eq!(content[1]["data"], STANDARD.encode("PNG"));
+        assert_eq!(answers[3]["result"]["isError"], true);
+    }
+
+    /// 接続の手順がない、2026-07-28 の版。ShoClip が動いていなければ、直し方を伝える。
+    #[test]
+    fn agents_without_a_handshake_learn_that_shoclip_is_away() {
+        let root = tempfile::tempdir().unwrap();
+        let meta = json!({"io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                          "io.modelcontextprotocol/clientCapabilities": {}});
+        let answers = talk(
+            root.path().join("a.sock"),
+            &[
+                json!({"jsonrpc": "2.0", "id": 1, "method": "server/discover",
+                       "params": {"_meta": meta}}),
+                json!({"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                       "params": {"_meta": meta, "name": SHOOT, "arguments": {}}}),
+            ],
+        );
+
+        let versions = answers[0]["result"]["supportedVersions"]
+            .as_array()
+            .unwrap();
+        assert!(versions.contains(&json!("2026-07-28")), "{versions:?}");
+        assert_eq!(answers[1]["result"]["isError"], true);
+        let text = answers[1]["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(text.contains("Settings > General"), "{text}");
+    }
+}

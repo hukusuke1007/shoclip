@@ -104,6 +104,12 @@
     "open": "Abrir Ajustes del Sistema",
     "reopenButton": "Volver a abrir"
   },
+  "agents": {
+    "title": "Agentes",
+    "allow": "Permitir capturas con MCP",
+    "command": "Copiar el comando",
+    "copied": "Ejecútalo en un terminal."
+  },
   "update": {
     "title": "Actualizaciones",
     "version": "Versión {version}",
@@ -113,7 +119,7 @@
     "checking": "Comprobando…",
     "install": "Actualizar y reiniciar",
     "installing": "Actualizando…",
-    "auto": "Comprobar automáticamente si hay versiones nuevas",
+    "auto": "Comprobar automáticamente",
     "checkFailed": "No se pudo comprobar si hay una versión nueva",
     "failed": "No se pudo actualizar",
     "misplaced": "Mueve la app a la carpeta Aplicaciones y vuelve a intentarlo",

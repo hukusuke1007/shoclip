@@ -54,13 +54,17 @@ Cancel ==
   /\ state' = "idle"
   /\ UNCHANGED <<id, asked, engine, notices, stored>>
 
-Release ==
-  /\ state = "selecting"
+Begin ==
   /\ state' = "starting"
   /\ id' = id + 1
   /\ asked' = FALSE
   /\ engine' = [engine EXCEPT ![id + 1] = "starting"]
   /\ UNCHANGED <<notices, stored>>
+
+Release == state = "selecting" /\ Begin
+
+\* エージェントが、範囲を決めて録画を頼む。利用者が選んでいる途中や撮っている途中なら断る。
+AskedByAgent == state = "idle" /\ id < Takes /\ Begin
 
 \* スクリーンショット。録画を挟まず、保存に進む。撮れなくても、同じ知らせが届く。
 ReleaseImage ==
@@ -135,7 +139,7 @@ Stored(notice) ==
 Deliver == \E notice \in notices : Started(notice) \/ Ended(notice) \/ Stored(notice)
 
 Next ==
-  \/ Select \/ Cancel \/ Release \/ ReleaseImage \/ Stop
+  \/ Select \/ Cancel \/ Release \/ AskedByAgent \/ ReleaseImage \/ Stop
   \/ \E i \in Ids : FirstFrame(i) \/ End(i)
   \/ Deliver
 

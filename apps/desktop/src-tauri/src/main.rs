@@ -1,5 +1,6 @@
 //! メニューバーに常駐するアプリ。
 
+mod agent;
 mod control;
 #[cfg(feature = "drive")]
 mod drive;
@@ -45,6 +46,14 @@ async fn call(
 }
 
 fn main() {
+    // エージェントが起動する。画面を持たず、起動中の ShoClip に取り次ぐだけ。
+    if std::env::args().nth(1).as_deref() == Some("mcp") {
+        if let Err(error) = shoclip_mcp::serve(agent::socket()) {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
+        return;
+    }
     let builder = if system::is_driven() {
         // 使っているアプリを二重起動とみなし、その設定の窓を前に出してしまう。
         tauri::Builder::default()
@@ -94,6 +103,12 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn Error>> {
     control::start(handle, service.clone());
     if let Some(mtm) = MainThreadMarker::new() {
         leave::listen(mtm);
+    }
+
+    if service.settings().allows_agents
+        && let Err(error) = agent::open(service.clone())
+    {
+        eprintln!("エージェントからの受付を始められませんでした: {error}");
     }
 
     #[cfg(feature = "drive")]

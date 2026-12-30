@@ -13,6 +13,7 @@ license = "MIT"
 
 [workspace.dependencies]
 shoclip-core = { path = "crates/shoclip-core" }
+shoclip-mcp = { path = "crates/shoclip-mcp" }
 shoclip-mac = { path = "crates/shoclip-mac" }
 shoclip-service = { path = "crates/shoclip-service" }
 color_quant = "1"

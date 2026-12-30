@@ -40,7 +40,7 @@ export function Updates({ version, checks, onChange }: Props) {
     onMutate: () => client.cancelQueries({ queryKey: UPDATE }),
     onSuccess: (next) => client.setQueryData(UPDATE, next),
   });
-  if (!update?.isSupported) return null;
+  if (!update) return null;
 
   const asked = isPending ? variables.type : null;
   const isInstalling = update.phase === "installing" || asked === "install-update";
@@ -59,27 +59,31 @@ export function Updates({ version, checks, onChange }: Props) {
     <section aria-labelledby="update-title">
       <h2 id="update-title">{texts.update.title}</h2>
       <span className="name">{texts.update.version.replace("{version}", version)}</span>
-      <button
-        type="button"
-        disabled={working !== null}
-        onClick={() => mutate({ type: offer ? "install-update" : "check-update" })}
-      >
-        {working ?? (offer ? texts.update.install : texts.update.check)}
-      </button>
-      {!working && failure && (
-        <p className="note" role="alert">
-          {failureText(failure, texts)}
-        </p>
+      {update.isSupported && (
+        <>
+          <button
+            type="button"
+            disabled={working !== null}
+            onClick={() => mutate({ type: offer ? "install-update" : "check-update" })}
+          >
+            {working ?? (offer ? texts.update.install : texts.update.check)}
+          </button>
+          {!working && failure && (
+            <p className="note" role="alert">
+              {failureText(failure, texts)}
+            </p>
+          )}
+          {!working && !failure && found && <output className="hint">{found}</output>}
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={checks}
+              onChange={(event) => onChange(event.target.checked)}
+            />
+            {texts.update.auto}
+          </label>
+        </>
       )}
-      {!working && !failure && found && <output className="hint">{found}</output>}
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={checks}
-          onChange={(event) => onChange(event.target.checked)}
-        />
-        {texts.update.auto}
-      </label>
     </section>
   );
 }

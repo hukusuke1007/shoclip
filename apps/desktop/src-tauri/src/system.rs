@@ -25,7 +25,7 @@ use tauri_plugin_global_shortcut::{
 };
 
 use crate::control::{Signal, has_unsaved, post};
-use crate::{leave, tray, update, windows};
+use crate::{agent, leave, tray, update, windows};
 
 const PRIVACY: &str =
     "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture";
@@ -184,6 +184,24 @@ impl System for Desktop {
         update::find(&self.app)
     }
 
+    fn serve_agents(&self, allows: bool) -> Result<(), String> {
+        if allows {
+            let service = self.app.state::<Arc<Service>>().inner().clone();
+            agent::open(service).map_err(|error| error.to_string())
+        } else {
+            agent::close();
+            Ok(())
+        }
+    }
+
+    fn program(&self) -> Option<PathBuf> {
+        std::env::current_exe().ok()
+    }
+
+    fn copy_text(&self, text: &str) {
+        let _ = clipboard::copy_text(text, &pasteboard());
+    }
+
     fn open_page(&self, url: &'static str) {
         open(url);
     }
@@ -230,7 +248,7 @@ pub fn is_driven() -> bool {
 }
 
 /// 通しの確認で、設定や動画を置く場所。ふだんは `None`。
-fn root() -> Option<PathBuf> {
+pub fn root() -> Option<PathBuf> {
     #[cfg(feature = "drive")]
     return crate::drive::root();
     #[cfg(not(feature = "drive"))]

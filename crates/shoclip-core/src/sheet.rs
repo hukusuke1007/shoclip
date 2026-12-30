@@ -1,10 +1,10 @@
 //! 代表のコマを1枚の画像に並べるときの、数と大きさ。
 
+use crate::limits::PREVIEW_SIDE;
+
 /// 1枚に並べる数と、枚数の上限。
 pub const PER_SHEET: usize = 6;
 pub const MOST_SHEETS: usize = 2;
-/// 画像の長いほうの辺の目安（ピクセル）。多くの AI が、これより大きい画像を縮めてから見る。
-const SIDE: f64 = 1568.0;
 pub const GAP: f64 = 8.0;
 /// 見出しと、コマごとの時刻の行の高さ
 pub const LINE: f64 = 24.0;
@@ -34,7 +34,7 @@ pub fn layout(count: usize, width: f64, height: f64) -> Layout {
         (long, short)
     };
     #[allow(clippy::cast_precision_loss)]
-    let room = |count: usize, extra: f64| (SIDE - extra) / count as f64 - GAP;
+    let room = |count: usize, extra: f64| (PREVIEW_SIDE - extra) / count as f64 - GAP;
     let ratio = (room(columns, GAP) / width)
         .min((room(rows, GAP + LINE) - LINE) / height)
         .min(1.0);
@@ -85,7 +85,10 @@ mod tests {
                 let (whole, tall) = layout.size();
                 let (x, y) = layout.place(count - 1);
 
-                assert!(whole <= SIDE + 2.0 && tall <= SIDE + 2.0, "{layout:?}");
+                assert!(
+                    whole <= PREVIEW_SIDE + 2.0 && tall <= PREVIEW_SIDE + 2.0,
+                    "{layout:?}"
+                );
                 assert!(
                     x + layout.width <= whole && y + LINE + layout.height <= tall,
                     "{layout:?}"

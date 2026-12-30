@@ -1,0 +1,21 @@
+[package]
+name = "shoclip-mcp"
+description = "エージェントから ShoClip を操作する、MCP の窓口"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+base64 = "0.22"
+rmcp = { version = "3", default-features = false, features = ["base64", "macros", "server", "transport-io"] }
+serde.workspace = true
+serde_json.workspace = true
+tokio = { version = "1", features = ["io-util", "rt"] }
+
+[dev-dependencies]
+tempfile.workspace = true

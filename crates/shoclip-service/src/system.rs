@@ -53,6 +53,16 @@ pub trait System: Send + Sync {
     /// 配布元につながらないとき。
     fn find_update(&self) -> Result<Option<Arc<dyn Offer>>, Failure>;
 
+    /// エージェントからの頼みごとを受け付ける、またはやめる。
+    ///
+    /// # Errors
+    /// 受付を作れないとき。
+    fn serve_agents(&self, allows: bool) -> Result<(), String>;
+    /// 動いているプログラムの場所。
+    fn program(&self) -> Option<PathBuf>;
+    /// クリップボードに文字を入れる。
+    fn copy_text(&self, text: &str);
+
     /// 既定のブラウザーで開く。
     fn open_page(&self, url: &'static str);
 }

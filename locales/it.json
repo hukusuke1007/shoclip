@@ -104,6 +104,12 @@
     "open": "Apri Impostazioni di Sistema",
     "reopenButton": "Riapri"
   },
+  "agents": {
+    "title": "Agenti",
+    "allow": "Consenti acquisizione via MCP",
+    "command": "Copia il comando",
+    "copied": "Eseguilo in un terminale."
+  },
   "update": {
     "title": "Aggiornamenti",
     "version": "Versione {version}",
@@ -113,7 +119,7 @@
     "checking": "Controllo in corso…",
     "install": "Aggiorna e riavvia",
     "installing": "Aggiornamento in corso…",
-    "auto": "Cerca automaticamente le nuove versioni",
+    "auto": "Controlla automaticamente",
     "checkFailed": "Impossibile cercare una nuova versione",
     "failed": "Impossibile aggiornare",
     "misplaced": "Sposta l’app nella cartella Applicazioni e riprova",

@@ -12,6 +12,7 @@ import {
 } from "../api";
 import { LANGUAGES, type Language, useTexts } from "../texts";
 import { About } from "./About";
+import { Agents } from "./Agents";
 import { type Choice, Popup } from "./Popup";
 import { ShortcutField } from "./ShortcutField";
 import { type Keys, refusalText } from "./text";
@@ -29,7 +30,7 @@ const IMAGE_FORMATS: Choice<Settings["imageFormat"]>[] = [
   { value: "jpeg", text: "JPEG" },
 ];
 
-const PANES = ["capture", "general", "about"] as const;
+const PANES = ["capture", "general"] as const;
 export type Pane = (typeof PANES)[number];
 
 /** URL の `#` の後から決める。 */
@@ -215,15 +216,20 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
             </label>
             {note("set-login")}
           </section>
+          <Agents
+            allows={settings.allowsAgents}
+            onChange={(allows) => send({ type: "set-agents", allows })}
+          />
+          {note("set-agents")}
           <Updates
             version={settings.version}
             checks={settings.checksUpdates}
             onChange={(checks) => send({ type: "set-check-updates", checks })}
           />
           {note("set-check-updates")}
+          <About />
         </>
       )}
-      {pane === "about" && <About version={settings.version} />}
     </main>
   );
 }

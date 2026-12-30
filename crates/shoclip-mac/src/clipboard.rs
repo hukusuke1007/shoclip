@@ -7,7 +7,10 @@ use std::path::Path;
 
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
-use objc2_app_kit::{NSPasteboard, NSPasteboardItem, NSPasteboardTypeFileURL, NSPasteboardWriting};
+use objc2_app_kit::{
+    NSPasteboard, NSPasteboardItem, NSPasteboardTypeFileURL, NSPasteboardTypeString,
+    NSPasteboardWriting,
+};
 use objc2_foundation::{NSArray, NSData, NSDataReadingOptions, NSString, NSURL};
 use shoclip_core::settings::ImageFormat;
 
@@ -56,6 +59,15 @@ pub fn copy_image(file: &Path, picture: &Picture, pasteboard: &NSPasteboard) -> 
         && write(&[ProtocolObject::from_ref(&*item)], pasteboard)
 }
 
+/// 文字を入れる。入れられたら `true` を返す。
+#[must_use]
+pub fn copy_text(text: &str, pasteboard: &NSPasteboard) -> bool {
+    pasteboard.clearContents();
+    // SAFETY: AppKit が持つ定数。
+    let kind = unsafe { NSPasteboardTypeString };
+    pasteboard.setString_forType(&NSString::from_str(text), kind)
+}
+
 /// 入れられたら `true` を返す。
 #[must_use]
 pub fn copy(files: &[&Path], pasteboard: &NSPasteboard) -> bool {
@@ -80,7 +92,14 @@ pub(crate) fn url(file: &Path) -> Option<Retained<NSURL>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use objc2_app_kit::NSPasteboardTypeString;
+
+    /// 使っている人のものではない、テスト用のクリップボード。
+    ///
+    /// `pasteboardWithUniqueName` は、同時に呼ぶと同じものを返すことがある。
+    fn own_pasteboard(name: &str) -> Retained<NSPasteboard> {
+        let name = format!("app.product.shoclip.test.{}.{name}", std::process::id());
+        NSPasteboard::pasteboardWithName(&NSString::from_str(&name))
+    }
 
     #[test]
     fn files_are_copied_without_text() {
@@ -89,8 +108,7 @@ mod tests {
         for file in &files {
             std::fs::write(file, "").unwrap();
         }
-        // 使っている人のクリップボードには触らない。
-        let pasteboard = NSPasteboard::pasteboardWithUniqueName();
+        let pasteboard = own_pasteboard("files");
         assert!(copy(&[&files[0], &files[1]], &pasteboard));
 
         let items = pasteboard.pasteboardItems().unwrap();
@@ -113,7 +131,7 @@ mod tests {
         for (name, kind) in [("画像 1.png", "public.png"), ("画像 2.jpg", "public.jpeg")] {
             let file = root.path().join(name);
             std::fs::write(&file, name).unwrap();
-            let pasteboard = NSPasteboard::pasteboardWithUniqueName();
+            let pasteboard = own_pasteboard(name);
             assert!(copy_image(&file, &read(&file).unwrap(), &pasteboard));
 
             let items = pasteboard.pasteboardItems().unwrap();

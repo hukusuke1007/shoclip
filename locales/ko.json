@@ -104,6 +104,12 @@
     "open": "시스템 설정 열기",
     "reopenButton": "다시 열기"
   },
+  "agents": {
+    "title": "에이전트",
+    "allow": "MCP를 통한 캡처 허용",
+    "command": "등록 명령 복사",
+    "copied": "터미널에서 실행하세요."
+  },
   "update": {
     "title": "업데이트",
     "version": "버전 {version}",

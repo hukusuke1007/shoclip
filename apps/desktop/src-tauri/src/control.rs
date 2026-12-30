@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::Sender;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -18,6 +19,7 @@ use shoclip_core::limits::{SPARE_BYTES, longest};
 use shoclip_core::motion::Motion;
 use shoclip_core::name;
 use shoclip_core::session::{Action, Event, Id, Kind, Session, State};
+use shoclip_core::settings::Format;
 use shoclip_core::trouble::Trouble;
 use shoclip_mac::capture::{self, Recording, Shot};
 use shoclip_mac::overlay::{Choice, Content, Frame, Hud, Press, Screen, Selection, Spot};
@@ -26,6 +28,7 @@ use shoclip_mac::{disk, permission};
 use shoclip_service::{Service, System};
 use tauri::AppHandle;
 
+use crate::agent::{self, Take, Taken, Wish};
 use crate::leave;
 use crate::notice::{Cut, Note, Notice};
 use crate::store::{self, Clip, Job, Moved, Stored, Unsaved};
@@ -67,6 +70,12 @@ pub enum Signal {
     Show(fn(&AppHandle)),
     /// 撮っているものがなくなったら、開き直す
     Restart,
+    /// エージェントが画像を撮り始めた、または撮り終えた
+    AgentShoots(bool),
+    AgentRecords(Wish, Sender<Result<(), String>>),
+    AgentStops(Sender<Taken>),
+    /// エージェントが頼んだ録画を、置き終えた
+    AgentStored(Id, Taken),
     Quit,
     /// 終了を頼まれてから、待つ限りの時間がたった
     GiveUp,
@@ -117,6 +126,7 @@ pub fn start(app: &AppHandle, service: Arc<Service>) {
         has_last: false,
         quits: None,
         restarts: false,
+        take: None,
     };
     CONTROL.set(Some(control));
     post(Signal::Pointed);
@@ -184,6 +194,8 @@ struct Control {
     quits: Option<Instant>,
     /// 撮っているものがなくなったら、開き直す
     restarts: bool,
+    /// エージェントが頼んだ録画
+    take: Option<Take>,
 }
 
 impl Control {
@@ -232,6 +244,11 @@ impl Control {
             Signal::Refresh => self.refresh(),
             Signal::Show(show) => show(&self.app),
             Signal::Restart => self.restarts = true,
+            Signal::AgentShoots(true) => self.framing += 1,
+            Signal::AgentShoots(false) => self.framing -= 1,
+            Signal::AgentRecords(wish, begun) => self.agent_records(&wish, begun, mtm),
+            Signal::AgentStops(done) => self.agent_stops(done, mtm),
+            Signal::AgentStored(id, taken) => self.agent_stored(id, taken, mtm),
             Signal::Quit => self.quit(mtm),
             Signal::GiveUp => self.give_up(mtm),
         }
@@ -304,6 +321,9 @@ impl Control {
             Some(Action::Shoot(id)) => self.shoot(id),
             Some(Action::ShowTime(id)) => {
                 self.began = Some(Instant::now());
+                if let Some(take) = &mut self.take {
+                    take.begin();
+                }
                 self.tick(id, mtm);
             }
             Some(Action::Stop(_)) => {
@@ -322,21 +342,33 @@ impl Control {
             return;
         };
         let settings = self.service.settings();
+        let is_agent = self.is_for_agent();
+        let format = if is_agent {
+            Format::Mp4
+        } else {
+            settings.format
+        };
         let shot = Shot {
             display: screen.display,
             frame: frame(region, screen.scale),
-            rate: settings.rate(),
+            rate: if is_agent {
+                settings.mp4_rate
+            } else {
+                settings.rate()
+            },
             file: self.service.files().recording(id, "mp4"),
         };
         let stem = name::stem(jiff::ZonedDateTime::now().datetime());
         self.job = Some(Job {
             shot: shot.clone(),
-            format: settings.format,
+            format,
             stem,
         });
         self.cut = None;
         self.began = None;
-        self.copying += 1;
+        if !is_agent {
+            self.copying += 1;
+        }
         if is_full(&shot) {
             return self.failed(id, &Trouble::Full, mtm);
         }
@@ -392,8 +424,10 @@ impl Control {
             hud.set_time(&time);
         }
         tray::show_recording(&self.app, &time);
+        let going = self.take.as_ref().filter(|take| take.is_going());
+        let limit = going.map_or(Duration::MAX, |take| take.limit);
         self.cut = self.job.as_ref().and_then(|job| {
-            let longest = longest(job.format);
+            let longest = longest(job.format).min(limit);
             if elapsed >= longest {
                 let minutes = longest.as_secs() / 60;
                 Some(Cut::Longest { minutes })
@@ -445,7 +479,15 @@ impl Control {
         let Some(job) = self.job.take() else {
             return self.step(Event::Stored(id), mtm);
         };
-        if job.format == shoclip_core::settings::Format::Gif {
+        if self.is_for_agent() {
+            let service = self.service.clone();
+            thread::spawn(move || {
+                let taken = store::keep(&service, &job).map_err(|error| agent::why(&error));
+                post(Signal::AgentStored(id, taken));
+            });
+            return;
+        }
+        if job.format == Format::Gif {
             let thumbnail = Thumbnail::of(&job.shot.file);
             self.say(&Notice::Converting, thumbnail.as_ref(), mtm);
         }
@@ -499,13 +541,72 @@ impl Control {
         self.job = None;
         self.session.on(Event::Ended(id));
         self.session.on(Event::Stored(id));
+        let is_agent = self.is_for_agent();
+        if let Some(take) = self.take.as_mut().filter(|_| is_agent) {
+            take.end(Err(agent::why(trouble)));
+        }
         if self.quits.is_some() {
             self.leave_if_asked(mtm);
+        } else if is_agent {
+            // 頼んだエージェントに伝えた。
         } else if permission::is_allowed() {
             self.say(&Notice::NotRecorded { trouble }, None, mtm);
         } else {
             windows::show_permission(&self.app);
         }
+    }
+
+    /// 今の録画を、エージェントが頼んだか。
+    fn is_for_agent(&self) -> bool {
+        self.take.as_ref().is_some_and(Take::is_going)
+    }
+
+    fn agent_records(
+        &mut self,
+        wish: &Wish,
+        begun: Sender<Result<(), String>>,
+        mtm: MainThreadMarker,
+    ) {
+        let screens = Screen::all(mtm);
+        let screen = screens.iter().find(|one| one.display == wish.display);
+        let refusal = if self.session.state() != State::Idle || self.quits.is_some() {
+            "ShoClip is busy with another capture. Try again when it’s finished."
+        } else if let Some(screen) = screen {
+            self.close_notice();
+            self.place = Some((*screen, wish.region));
+            self.spot = None;
+            self.take = Some(Take::new(wish.limit, begun));
+            return self.step(Event::Asked, mtm);
+        } else {
+            "The display is no longer connected. Call list_targets again."
+        };
+        let _ = begun.send(Err(refusal.into()));
+    }
+
+    fn agent_stops(&mut self, done: Sender<Taken>, mtm: MainThreadMarker) {
+        let Some(take) = &mut self.take else {
+            let _ = done.send(Err(
+                "Nothing to stop. Call start_recording first. If the user is recording, only they can \
+                 stop it."
+                    .into(),
+            ));
+            return;
+        };
+        let is_going = take.is_going();
+        take.wait(done);
+        if is_going {
+            self.step(Event::Stop, mtm);
+        } else {
+            self.take = None;
+        }
+    }
+
+    fn agent_stored(&mut self, id: Id, taken: Taken, mtm: MainThreadMarker) {
+        self.step(Event::Stored(id), mtm);
+        if let Some(take) = &mut self.take {
+            take.end(taken);
+        }
+        self.leave_if_asked(mtm);
     }
 
     fn press(&mut self, press: Press, mtm: MainThreadMarker) {

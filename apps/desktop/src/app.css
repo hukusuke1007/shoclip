@@ -209,6 +209,9 @@ button.main:hover {
   min-height: 24px;
   margin-top: 8px;
 }
+h2 + .check {
+  margin-top: 0;
+}
 .check input {
   flex: none;
   width: 16px;
@@ -217,25 +220,14 @@ button.main:hover {
   accent-color: var(--action);
 }
 
-.form .about {
-  grid-template-columns: 1fr;
-  justify-items: center;
-  row-gap: 4px;
-  text-align: center;
-}
-.about h2 {
-  grid-column: 1;
-  margin-top: 8px;
-  font-size: 15px;
-}
 .links {
   display: flex;
   gap: 8px;
-  margin: 12px 0 16px;
 }
 .about > details {
+  grid-column: 1 / -1;
   width: 100%;
-  text-align: left;
+  margin-top: 8px;
 }
 summary {
   padding: 2px 0;
@@ -245,7 +237,7 @@ summary span {
   float: right;
 }
 .about ul {
-  height: 240px;
+  height: 160px;
   margin: 8px 0 0;
   padding: 8px 12px;
   overflow-y: auto;

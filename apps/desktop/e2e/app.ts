@@ -17,6 +17,10 @@ interface Happened {
   installed: string[];
   /** 開いたページ */
   opened: string[];
+  /** エージェントからの頼みごとを受け付けているか */
+  servesAgents: boolean;
+  /** クリップボードの文字 */
+  copied: string;
 }
 
 /** これから起きること */

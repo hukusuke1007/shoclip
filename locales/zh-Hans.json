@@ -104,6 +104,12 @@
     "open": "打开系统设置",
     "reopenButton": "重新打开"
   },
+  "agents": {
+    "title": "智能体",
+    "allow": "允许通过 MCP 截取",
+    "command": "拷贝设置命令",
+    "copied": "已拷贝。请在终端中运行。"
+  },
   "update": {
     "title": "更新",
     "version": "版本 {version}",

@@ -10,6 +10,7 @@ pub mod overlay;
 pub mod permission;
 pub mod sheet;
 pub mod still;
+pub mod targets;
 pub mod thumbnail;
 
 mod canvas;

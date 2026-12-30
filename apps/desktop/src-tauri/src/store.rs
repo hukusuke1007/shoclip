@@ -104,6 +104,14 @@ pub fn store(service: &Service, job: Job, id: u64, progress: impl Fn(f64)) -> St
     place(service, unsaved, fell_back)
 }
 
+/// エージェントが頼んだ動画を、専用のフォルダに置く。
+pub fn keep(service: &Service, job: &Job) -> Result<PathBuf, Trouble> {
+    service.files().sweep();
+    let to = service.files().fresh_frame(&job.stem, "mp4");
+    fs::rename(&job.shot.file, &to).map_err(|_| Trouble::NotWritten)?;
+    Ok(to)
+}
+
 /// 設定の保存先に移す。
 fn place(service: &Service, unsaved: Unsaved, fell_back: bool) -> Stored {
     // 起動したままでも、古いものを残し続けない。
