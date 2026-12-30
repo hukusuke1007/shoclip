@@ -58,9 +58,6 @@
     "unsupported": "無法將此區域錄製為 MP4",
     "full": "磁碟空間不足"
   },
-  "frames": {
-    "title": "共 {seconds} 秒。從左上開始按時間順序"
-  },
   "settings": {
     "title": "ShoClip 設定",
     "capture": "擷取",

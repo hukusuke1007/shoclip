@@ -20,8 +20,6 @@ pub struct Texts {
     pub notice: Notice,
     /// 撮れなかった理由
     pub trouble: Trouble,
-    /// エージェントに渡す画像
-    pub frames: Frames,
     pub settings: Settings,
 }
 
@@ -97,12 +95,6 @@ pub struct Trouble {
     pub not_written: String,
     pub unsupported: String,
     pub full: String,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Frames {
-    pub title: String,
 }
 
 #[derive(Debug, Deserialize)]

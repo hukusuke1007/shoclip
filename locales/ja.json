@@ -58,9 +58,6 @@
     "unsupported": "この範囲は MP4 で録画できません",
     "full": "ディスクの空きが足りません"
   },
-  "frames": {
-    "title": "全体 {seconds} 秒。左上から時刻の順"
-  },
   "settings": {
     "title": "ShoClip の設定",
     "capture": "撮影",

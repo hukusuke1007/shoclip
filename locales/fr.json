@@ -58,9 +58,6 @@
     "unsupported": "Zone impossible à enregistrer en MP4",
     "full": "Espace disque insuffisant"
   },
-  "frames": {
-    "title": "{seconds} s au total. De gauche à droite, de haut en bas"
-  },
   "settings": {
     "title": "Réglages de ShoClip",
     "capture": "Capture",

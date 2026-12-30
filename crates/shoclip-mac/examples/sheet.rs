@@ -11,9 +11,7 @@ fn main() {
         .expect("動画を渡す")
         .to_string_lossy();
     let began = std::time::Instant::now();
-    let sheets = shoclip_mac::sheet::draw(&arguments[0], &arguments[1], &name, |seconds| {
-        format!("{name}  {seconds:.1} s")
-    });
+    let sheets = shoclip_mac::sheet::draw(&arguments[0], &arguments[1], &name);
     println!("{sheets:?} {:?}", began.elapsed());
 }
 

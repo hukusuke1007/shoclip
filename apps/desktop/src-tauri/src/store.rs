@@ -12,7 +12,6 @@ use shoclip_mac::clipboard::{self, Picture};
 use shoclip_mac::thumbnail::Thumbnail;
 use shoclip_mac::{gif, join, sheet, still};
 use shoclip_service::Service;
-use shoclip_service::texts::fill;
 
 use crate::system;
 
@@ -246,11 +245,7 @@ pub fn move_all(service: &Service, unsaved: &[Unsaved], folder: &Path) -> Moved 
 /// エージェントに渡すコマの画像を作る。
 pub fn frames(service: &Service, clip: &Path) -> Vec<PathBuf> {
     let name = clip.file_stem().unwrap_or_default().to_string_lossy();
-    let title = |seconds: f64| {
-        let seconds = format!("{seconds:.1}");
-        fill(&service.texts().frames.title, &[("seconds", &seconds)])
-    };
-    sheet::draw(clip, service.files().frames(), &name, title).unwrap_or_else(|error| {
+    sheet::draw(clip, service.files().frames(), &name).unwrap_or_else(|error| {
         eprintln!("コマの画像を作れませんでした: {error}");
         Vec::new()
     })

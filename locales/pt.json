@@ -58,9 +58,6 @@
     "unsupported": "Esta área não pode ser gravada em MP4",
     "full": "Espaço em disco insuficiente"
   },
-  "frames": {
-    "title": "{seconds} s no total. Da esquerda para a direita, de cima para baixo"
-  },
   "settings": {
     "title": "Ajustes do ShoClip",
     "capture": "Captura",
