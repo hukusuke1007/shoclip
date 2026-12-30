@@ -3,6 +3,7 @@
 //! Wayland では、アプリが自由にキーを受け取れない。範囲の画像と録画のショートカットだけを、デスクトップに頼む。
 //! どのキーにするかは、利用者がデスクトップの設定で変える。
 
+use std::cell::RefCell;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -11,7 +12,9 @@ use std::{fs, thread};
 use shoclip_core::session::{Event, Kind};
 use shoclip_core::shortcut::{Purpose, Shortcut};
 use shoclip_linux::desktop::open_shortcuts;
+use shoclip_linux::overlay::{Keys, key};
 use shoclip_linux::shortcuts::{self, Wanted};
+use shoclip_linux::{MainThreadMarker, typing};
 use shoclip_service::Service;
 use tauri::{AppHandle, Manager};
 
@@ -128,9 +131,38 @@ pub fn open_settings(app: &AppHandle) {
     }
 }
 
-pub const fn catch(_: &AppHandle, _: &str, _: fn(bool) -> Option<Signal>) {}
+/// マウスが載っている間だけ受け取るもの。ほかは、使っているアプリから入力を奪い続けることになるので、受け取らない。
+const SPACE: &str = "Space";
 
-pub const fn release(_: &AppHandle, _: &str) {}
+thread_local! {
+    static KEYS: RefCell<Option<Keys>> = const { RefCell::new(None) };
+}
+
+/// スペースを受け取る。ほかのキーが押されたら、使っているアプリに入力を返す。
+pub fn catch(_: &AppHandle, name: &str, signal: fn(bool) -> Option<Signal>) {
+    let Some(mtm) = MainThreadMarker::new().filter(|_| name == SPACE) else {
+        return;
+    };
+    let on = move |pressed, is_down| {
+        if pressed == key::space {
+            if let Some(signal) = signal(is_down) {
+                post(signal);
+            }
+        } else if is_down {
+            typing::typed();
+            post(Signal::Watch);
+        }
+    };
+    KEYS.with_borrow_mut(|keys| {
+        keys.get_or_insert_with(|| Keys::catch(on, mtm));
+    });
+}
+
+pub fn release(_: &AppHandle, name: &str) {
+    if name == SPACE {
+        KEYS.take();
+    }
+}
 
 #[cfg(test)]
 mod tests {

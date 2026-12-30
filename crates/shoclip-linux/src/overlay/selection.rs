@@ -3,18 +3,15 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use gtk::gdk::WindowTypeHint;
-use gtk::gdk::keys::constants::Escape;
 use gtk::glib::Propagation;
 use gtk::prelude::*;
-use gtk::{Window, WindowType};
 use shoclip_core::geometry::{Point, Rect, Size, near_pointer};
 
+use super::keys::{Keys, key};
 use super::pane::Pane;
 use super::pen::{Color, Kind, Pen, Words, grown};
 use super::screen::Screen;
 use crate::MainThreadMarker;
-use crate::desktop::raise;
 
 /// 範囲の外側に引く線の太さ。
 const LINE: f64 = 1.5;
@@ -31,7 +28,7 @@ type Choose = Rc<dyn Fn(Choice)>;
 /// 片付けると消える。
 pub struct Selection {
     areas: Vec<Rc<Area>>,
-    keys: Window,
+    _keys: Keys,
 }
 
 impl Selection {
@@ -47,10 +44,14 @@ impl Selection {
         let areas = Screen::all(mtm)
             .into_iter()
             .map(|screen| Area::show(screen, hint, &choose));
-        Self {
-            areas: areas.collect(),
-            keys: keys(choose),
-        }
+        let areas = areas.collect();
+        let cancel = move |pressed, is_down| {
+            if is_down && pressed == key::Escape {
+                choose(Choice::Cancel);
+            }
+        };
+        let keys = Keys::catch(cancel, mtm);
+        Self { areas, _keys: keys }
     }
 
     /// 録画している範囲は暗くしない。撮るときに除けないので、暗い幕まで動画に残る。
@@ -60,37 +61,6 @@ impl Selection {
             area.spared.borrow_mut().push(region);
         }
     }
-}
-
-impl Drop for Selection {
-    fn drop(&mut self) {
-        // SAFETY: この後、窓には触れない。
-        unsafe { self.keys.destroy() };
-    }
-}
-
-/// Esc を受け取る、見えない窓。画面を覆う窓は、キーを受け取れない。片付けると、元のアプリに入力が戻る。
-fn keys(choose: Choose) -> Window {
-    let window = Window::new(WindowType::Toplevel);
-    window.set_title("ShoClip");
-    window.set_decorated(false);
-    window.set_skip_taskbar_hint(true);
-    window.set_skip_pager_hint(true);
-    window.set_type_hint(WindowTypeHint::Utility);
-    window.set_app_paintable(true);
-    if let Some(screen) = GtkWindowExt::screen(&window) {
-        window.set_visual(screen.rgba_visual().as_ref());
-    }
-    window.set_default_size(1, 1);
-    window.connect_draw(|_, _| Propagation::Stop);
-    window.connect_key_press_event(move |_, event| {
-        if event.keyval() == Escape {
-            choose(Choice::Cancel);
-        }
-        Propagation::Stop
-    });
-    raise(&window);
-    window
 }
 
 /// カーソルのそばに出す札。

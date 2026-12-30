@@ -25,7 +25,9 @@ use crate::pixels::Image;
 const MOST: f64 = 0.8;
 /// 停止ボタンを、撮影範囲から離す幅。赤い枠の、つかめる所を空ける。
 const CLEAR: f64 = 11.0;
-/// 押したまま、これより動かしたらドラッグとみなす。
+/// これより長く止まっていたマウスが動いたら、動かし始めたとみなす。
+const REST: Duration = Duration::from_millis(150);
+/// これより動かしたら、使うつもりで動かしたとみなす。押したままなら、ドラッグにする。
 const SLIP: f64 = 3.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -205,7 +207,11 @@ pub(super) struct State {
     held: Cell<Option<Held>>,
     /// 利用者が動かしたか
     has_moved: Cell<bool>,
-    /// マウスが載っていれば、最後に動いた時刻
+    /// マウスが載っている
+    has_mouse: Cell<bool>,
+    /// 続けて動いているマウスの、動き始めの位置と、最後に知らされた時刻
+    stroke: Cell<Option<(Point, Instant)>>,
+    /// 載せたマウスを、利用者が最後に動かした時刻
     pointed: Cell<Option<Instant>>,
     /// 撮影範囲に重なるので、出さない
     is_covered: Cell<bool>,
@@ -259,6 +265,8 @@ impl Hud {
             hover: Cell::new(None),
             held: Cell::new(None),
             has_moved: Cell::new(false),
+            has_mouse: Cell::new(false),
+            stroke: Cell::new(None),
             pointed: Cell::new(None),
             is_covered: Cell::new(false),
             is_aside: Cell::new(false),
@@ -473,7 +481,7 @@ impl Hud {
     /// マウスが載っているか。
     #[must_use]
     pub fn has_mouse(&self) -> bool {
-        self.0.pointed.get().is_some()
+        self.0.has_mouse.get()
     }
 }
 
@@ -491,6 +499,7 @@ impl State {
 
     fn show_or_hide(&self) {
         if self.is_covered.get() || self.is_aside.get() {
+            self.has_mouse.set(false);
             self.pointed.set(None);
             self.pane.0.hide();
         } else {
@@ -571,7 +580,7 @@ impl State {
 
     /// カーソル、載せたときの色、案内を、`at` に合わせる。
     fn point(&self, at: Point) {
-        if self.pointed.replace(Some(Instant::now())).is_none() {
+        if !self.has_mouse.replace(true) {
             (self.tell)(Press::Over);
         }
         let part = self.part(at);
@@ -594,6 +603,7 @@ impl State {
         if self.held.get().is_some() {
             return;
         }
+        self.has_mouse.set(false);
         self.pointed.set(None);
         if self.hover.take().is_some() {
             self.pane.0.queue_draw();
@@ -638,6 +648,19 @@ impl State {
         }
     }
 
+    /// 動かしたことを覚える。止まっているマウスの下に窓が出ただけでも、動いたと知らされるので、離れた長さで見分ける。
+    fn stroked(&self, now: Point) {
+        let going = self.stroke.get().filter(|(_, last)| last.elapsed() < REST);
+        let from = going.map_or(now, |(from, _)| from);
+        self.stroke.set(Some((from, Instant::now())));
+        if (now.x - from.x).hypot(now.y - from.y) > SLIP {
+            let last = self.pointed.replace(Some(Instant::now()));
+            if last.is_none_or(|at| at.elapsed() > REST) {
+                (self.tell)(Press::Over);
+            }
+        }
+    }
+
     /// 窓が動いても狂わないように、画面でのマウスの位置から測る。
     fn moved(&self, event: &EventMotion) {
         let (at, now) = (place_of(event.position()), place_of(event.root()));
@@ -645,7 +668,7 @@ impl State {
             x: now.x - from.x,
             y: now.y - from.y,
         };
-        self.pointed.set(Some(Instant::now()));
+        self.stroked(now);
         match self.held.get() {
             None => self.point(at),
             Some(Held::Press(_)) => {}

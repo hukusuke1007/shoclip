@@ -1,9 +1,19 @@
-//! 文字を打っているか。Wayland では、ほかのアプリでの入力は分からない。
+//! 文字を打っているか。Wayland では、ほかのアプリでの入力は分からない。`Keys` に届いたものだけを数える。
 
-use std::time::Duration;
+use std::cell::Cell;
+use std::time::{Duration, Instant};
 
-/// 最後にキーが押されてからの長さ。いつも打っている途中とみなし、ほかのアプリのキーを奪わない。
+thread_local! {
+    static LAST: Cell<Option<Instant>> = const { Cell::new(None) };
+}
+
+/// 頼んでいないキーが押された。
+pub fn typed() {
+    LAST.set(Some(Instant::now()));
+}
+
+/// 頼んでいないキーが、最後に押されてからの長さ。
 #[must_use]
-pub const fn since_key() -> Duration {
-    Duration::ZERO
+pub fn since_key() -> Duration {
+    LAST.get().map_or(Duration::MAX, |at| at.elapsed())
 }

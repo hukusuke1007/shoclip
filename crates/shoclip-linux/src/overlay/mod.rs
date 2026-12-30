@@ -11,6 +11,7 @@ mod crab;
 mod drag;
 mod frame;
 mod hud;
+mod keys;
 mod pane;
 mod pen;
 mod player;
@@ -19,5 +20,6 @@ mod selection;
 
 pub use frame::Frame;
 pub use hud::{Content, Film, Hud, Message, Mood, Press, Spot};
+pub use keys::{Keys, key};
 pub use screen::Screen;
 pub use selection::{Choice, Selection};
