@@ -29,4 +29,5 @@ objc2-quartz-core.workspace = true
 objc2-screen-capture-kit.workspace = true
 
 [dev-dependencies]
+shoclip-service.workspace = true
 tempfile.workspace = true

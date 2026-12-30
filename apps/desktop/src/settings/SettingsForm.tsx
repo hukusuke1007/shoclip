@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
   askSettings,
@@ -9,6 +9,7 @@ import {
   type SettingsRequest,
   type Shortcut,
 } from "../api";
+import { LANGUAGES, type Language, useTexts } from "../texts";
 import { type Choice, Popup } from "./Popup";
 import { ShortcutField } from "./ShortcutField";
 import { type Keys, refusalText } from "./text";
@@ -20,19 +21,14 @@ const FORMATS: Choice<Settings["format"]>[] = [
   { value: "mp4", text: "MP4" },
   { value: "gif", text: "GIF" },
 ];
-const FOLDERS: Choice<FolderChoice>[] = [
-  { value: "desktop", text: "デスクトップ" },
-  { value: "movies", text: "ムービー" },
-  { value: "downloads", text: "ダウンロード" },
+const IMAGE_FORMATS: Choice<Settings["imageFormat"]>[] = [
+  { value: "png", text: "PNG" },
+  { value: "jpeg", text: "JPEG" },
 ];
-const PICK: Choice<FolderChoice> = { value: "pick", text: "その他…", isApart: true };
 
-export function SettingsForm() {
+export function SettingsForm({ settings }: { settings: Settings }) {
+  const texts = useTexts();
   const client = useQueryClient();
-  const { data: settings } = useQuery({
-    queryKey: ["settings"],
-    queryFn: () => askSettings({ type: "settings" }),
-  });
   // 続けて変えると、`useMutation` は最後の頼みの結果しか持たない。先の頼みが断られたことも見せる。
   const [refused, setRefused] = useState<{ request: SettingsRequest; refusal: Refusal } | null>(
     null,
@@ -49,7 +45,6 @@ export function SettingsForm() {
   });
   // 選び終わるのを待つ間も、ほかの設定を変えられるようにする。
   const pick = useMutation<Settings, Refusal, SettingsRequest>(handlers);
-  if (!settings) return null;
 
   const send = (request: SettingsRequest) => {
     setRefused(null);
@@ -62,10 +57,10 @@ export function SettingsForm() {
   const note = (...types: Type[]) =>
     refused && types.includes(refused.request.type) ? (
       <p className="note" role="alert">
-        {refusalText(refused.refusal, keysOf("video"))}
+        {refusalText(refused.refusal, keysOf("video"), texts)}
       </p>
     ) : null;
-  const shortcut = (kind: Kind, name: string) => {
+  const shortcut = (kind: Kind) => {
     const keys = keysOf(kind);
     const request = refused?.request;
     const refusal =
@@ -73,7 +68,7 @@ export function SettingsForm() {
     return (
       <>
         <span id={`${kind}-label`} className="name">
-          {name}
+          {texts.settings.shortcut}
         </span>
         <ShortcutField
           id={kind}
@@ -84,10 +79,10 @@ export function SettingsForm() {
         />
         {refusal ? (
           <p className="note" role="alert">
-            {refusalText(refusal, keys)}
+            {refusalText(refusal, keys, texts)}
           </p>
         ) : (
-          !keys.works && !change.isPending && <p className="note">macOS に登録できていません</p>
+          !keys.works && !change.isPending && <p className="note">{texts.settings.notRegistered}</p>
         )}
       </>
     );
@@ -98,50 +93,84 @@ export function SettingsForm() {
     if (folder === "pick") send({ type: "pick-folder" });
     else if (folder !== "other") send({ type: "set-folder", folder });
   };
+  const { folders } = texts;
   const picked: Choice<FolderChoice>[] =
     settings.folder === "other" ? [{ value: "other", text: settings.folderName }] : [];
+  const folderChoices: Choice<FolderChoice>[] = [
+    { value: "desktop", text: folders.desktop },
+    { value: "movies", text: folders.movies },
+    { value: "downloads", text: folders.downloads },
+    ...picked,
+    { value: "pick", text: texts.settings.other, isApart: true },
+  ];
+  const [first, ...others] = LANGUAGES;
+  const languages: Choice<Language | "auto">[] = [
+    { value: "auto", text: texts.settings.automatic },
+    { ...first, isApart: true },
+    ...others,
+  ];
 
   return (
     <main className="form" ref={fitWindow}>
-      <label htmlFor="format">動画の形式</label>
-      <Popup
-        id="format"
-        value={settings.format}
-        choices={FORMATS}
-        onChange={(format) => send({ type: "set-format", format })}
-      />
-      {note("set-format")}
-
-      <label htmlFor="rate">フレームレート</label>
-      <Popup
-        id="rate"
-        value={String(settings.rate)}
-        choices={settings.rates.map((rate) => ({ value: String(rate), text: `${rate} fps` }))}
-        onChange={(rate) => send({ type: "set-rate", rate: Number(rate) })}
-      />
-      {note("set-rate")}
-
-      <label htmlFor="folder">保存先</label>
-      <Popup
-        id="folder"
-        value={settings.folder}
-        choices={[...FOLDERS, ...picked, PICK]}
-        onChange={setFolder}
-      />
-      {note("set-folder", "pick-folder")}
-
-      {shortcut("video", "録画のショートカット")}
-      {shortcut("image", "画像のショートカット")}
-
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={login ? login.opens : settings.opensAtLogin}
-          onChange={(event) => send({ type: "set-login", opens: event.target.checked })}
+      <section aria-labelledby="image-title">
+        <h2 id="image-title">{texts.settings.image}</h2>
+        {shortcut("image")}
+        <label htmlFor="image-format">{texts.settings.format}</label>
+        <Popup
+          id="image-format"
+          value={settings.imageFormat}
+          choices={IMAGE_FORMATS}
+          onChange={(format) => send({ type: "set-image-format", format })}
         />
-        ログイン時に開く
-      </label>
-      {note("set-login")}
+        {note("set-image-format")}
+      </section>
+
+      <section aria-labelledby="video-title">
+        <h2 id="video-title">{texts.settings.video}</h2>
+        {shortcut("video")}
+        <label htmlFor="format">{texts.settings.format}</label>
+        <Popup
+          id="format"
+          value={settings.format}
+          choices={FORMATS}
+          onChange={(format) => send({ type: "set-format", format })}
+        />
+        {note("set-format")}
+        <label htmlFor="rate">{texts.settings.rate}</label>
+        <Popup
+          id="rate"
+          value={String(settings.rate)}
+          choices={settings.rates.map((rate) => ({ value: String(rate), text: `${rate} fps` }))}
+          onChange={(rate) => send({ type: "set-rate", rate: Number(rate) })}
+        />
+        {note("set-rate")}
+      </section>
+
+      <section>
+        <label htmlFor="folder">{texts.settings.folder}</label>
+        <Popup id="folder" value={settings.folder} choices={folderChoices} onChange={setFolder} />
+        {note("set-folder", "pick-folder")}
+        <label htmlFor="language">{texts.settings.language}</label>
+        <Popup
+          id="language"
+          value={settings.language ?? "auto"}
+          choices={languages}
+          onChange={(chosen) =>
+            send({ type: "set-language", language: chosen === "auto" ? null : chosen })
+          }
+        />
+        {note("set-language")}
+
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={login ? login.opens : settings.opensAtLogin}
+            onChange={(event) => send({ type: "set-login", opens: event.target.checked })}
+          />
+          {texts.settings.login}
+        </label>
+        {note("set-login")}
+      </section>
     </main>
   );
 }

@@ -18,7 +18,21 @@
     "active": true,
     "targets": ["app", "dmg"],
     "category": "Productivity",
-    "macOS": { "signingIdentity": "-", "minimumSystemVersion": "14.0" },
+    "macOS": {
+      "signingIdentity": "-",
+      "minimumSystemVersion": "14.0",
+      "files": {
+        "Resources/en.lproj": "lproj/en.lproj",
+        "Resources/fr.lproj": "lproj/fr.lproj",
+        "Resources/pt.lproj": "lproj/pt.lproj",
+        "Resources/it.lproj": "lproj/it.lproj",
+        "Resources/es.lproj": "lproj/es.lproj",
+        "Resources/ja.lproj": "lproj/ja.lproj",
+        "Resources/ko.lproj": "lproj/ko.lproj",
+        "Resources/zh-Hans.lproj": "lproj/zh-Hans.lproj",
+        "Resources/zh-Hant.lproj": "lproj/zh-Hant.lproj"
+      }
+    },
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns"]
   }
 }

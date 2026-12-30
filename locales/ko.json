@@ -1,0 +1,97 @@
+{
+  "folders": {
+    "desktop": "데스크탑",
+    "movies": "동영상",
+    "downloads": "다운로드"
+  },
+  "menu": {
+    "shoot": "영역 캡처",
+    "record": "영역 녹화",
+    "saveUnsaved": "저장하지 못한 항목 저장…",
+    "copyImage": "마지막 이미지 복사",
+    "copyVideo": "마지막 비디오 복사",
+    "copyForAgent": "에이전트용으로 마지막 비디오 복사",
+    "showImage": "Finder에서 마지막 이미지 보기",
+    "showVideo": "Finder에서 마지막 비디오 보기",
+    "nothing": "아직 캡처한 항목 없음",
+    "settings": "설정…",
+    "quit": "ShoClip 종료",
+    "close": "닫기"
+  },
+  "screen": {
+    "shoot": "드래그했다가 놓으면 캡처합니다",
+    "record": "드래그했다가 놓으면 녹화를 시작합니다",
+    "cancel": "취소하려면 Esc",
+    "stop": "중단",
+    "drag": "다른 앱으로 드래그할 수 있습니다",
+    "saveHere": "여기에 저장"
+  },
+  "notice": {
+    "copied": "클립보드에 복사됨",
+    "saved": "‘{folder}’에 저장됨",
+    "stopped": "{minutes}분에 중단하고 ‘{folder}’에 저장함",
+    "stoppedFull": "디스크 공간이 부족해 중단하고 저장함",
+    "fellBack": "GIF로 만들 수 없어 MP4로 저장함",
+    "converting": "GIF로 변환 중",
+    "convertingText": "완료되면 클립보드에 복사됩니다",
+    "show": "Finder에서 보기",
+    "copyForAgent": "에이전트용으로 복사",
+    "notSaved": "저장할 수 없음",
+    "notSavedText": "‘{folder}’에 쓸 수 없습니다",
+    "kept": "캡처한 내용은 남아 있습니다",
+    "saveElsewhere": "다른 곳에 저장…",
+    "notTaken": "캡처할 수 없음",
+    "lost": "찾을 수 없음",
+    "lostText": "캡처한 내용이 더 이상 없습니다",
+    "makingFrames": "에이전트용으로 복사 중",
+    "makingFramesText": "비디오에서 주요 프레임을 고르는 중",
+    "onlyVideo": "프레임 이미지를 만들 수 없어 비디오만 복사됨",
+    "forAgent": "에이전트에 붙여넣을 수 있습니다",
+    "forAgentText": "비디오와 프레임 이미지 {count}장"
+  },
+  "trouble": {
+    "noScreen": "디스플레이를 찾을 수 없습니다",
+    "noPicture": "macOS에서 이미지를 받지 못했습니다",
+    "notWritten": "파일을 쓸 수 없습니다",
+    "unsupported": "이 영역은 MP4로 녹화할 수 없습니다",
+    "full": "디스크 공간이 부족합니다"
+  },
+  "frames": {
+    "title": "전체 {seconds}초. 왼쪽 위부터 시간순"
+  },
+  "settings": {
+    "title": "ShoClip 설정",
+    "image": "이미지",
+    "video": "비디오",
+    "shortcut": "단축키",
+    "format": "포맷",
+    "rate": "프레임 속도",
+    "folder": "저장 위치",
+    "other": "기타…",
+    "language": "언어",
+    "automatic": "자동(시스템)",
+    "login": "로그인 시 열기",
+    "pressKeys": "키를 누르세요…",
+    "notRegistered": "macOS에 등록되지 않음"
+  },
+  "refusal": {
+    "tooSimple": "⇧⌘나 ⌥⌘처럼 보조 키를 두 개 이상 사용하세요.",
+    "usedBySystem": "macOS가 스크린샷에 사용하는 키입니다.",
+    "unknownKey": "영문자, 숫자 또는 F1–F12를 사용하세요.",
+    "usedByOther": "다른 단축키가 이미 사용하는 키입니다.",
+    "notRegistered": "macOS에 등록할 수 없는 키입니다.",
+    "stays": "계속 {shortcut} 사용 중",
+    "broken": "현재 {shortcut} 단축키도 작동하지 않습니다",
+    "login": "macOS가 거부했습니다. 시스템 설정의 ‘로그인 항목’을 확인하세요",
+    "notSaved": "설정을 저장할 수 없습니다"
+  },
+  "permission": {
+    "ask": "화면 기록을 허용하세요",
+    "askText": "‘화면 및 시스템 오디오 녹음’에서 ShoClip을 켜세요.\n캡처한 내용은 외부로 전송되지 않습니다.",
+    "reopen": "ShoClip을 다시 여세요",
+    "reopenText": "다시 연 후에 허용이 적용됩니다.",
+    "later": "나중에",
+    "open": "시스템 설정 열기",
+    "reopenButton": "다시 열기"
+  }
+}

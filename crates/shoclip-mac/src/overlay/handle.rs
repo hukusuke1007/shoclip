@@ -83,14 +83,20 @@ define_class!(
 );
 
 impl Handle {
-    pub fn new(place: Rect, files: Vec<PathBuf>, mtm: MainThreadMarker) -> Retained<Self> {
+    /// `tip` は、`files` をドラッグできることの案内。
+    pub fn new(
+        place: Rect,
+        files: Vec<PathBuf>,
+        tip: &str,
+        mtm: MainThreadMarker,
+    ) -> Retained<Self> {
         let can_drag = !files.is_empty();
         let this = Self::alloc(mtm).set_ivars(files);
         let handle: Retained<Self> =
             // SAFETY: `NSImageView` の決まった初期化を呼ぶだけ。
             unsafe { msg_send![super(this), initWithFrame: rect(place)] };
         if can_drag {
-            handle.setToolTip(Some(&text("ドラッグして、ほかのアプリに渡せます")));
+            handle.setToolTip(Some(&text(tip)));
             track(
                 &handle,
                 NSTrackingAreaOptions::MouseEnteredAndExited

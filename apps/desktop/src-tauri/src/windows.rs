@@ -1,25 +1,45 @@
 //! 設定と許可の窓。閉じたら捨てて、WebView のメモリを空ける。
 
+use std::sync::Arc;
+
 use objc2_app_kit::NSWindow;
 use shoclip_mac::permission;
+use shoclip_service::Service;
 use tauri::{AppHandle, LogicalSize, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
-use crate::system;
+use crate::{system, tray};
 
 const SETTINGS: &str = "settings";
 const PERMISSION: &str = "permission";
 
 pub fn show_settings(app: &AppHandle) {
-    show(app, SETTINGS, SETTINGS, "ShoClip の設定", 420.0);
+    let title = &app.state::<Arc<Service>>().texts().settings.title;
+    show(app, SETTINGS, SETTINGS, title, 420.0);
 }
 
 pub fn show_permission(app: &AppHandle) {
-    let page = if system::has_asked() {
+    show(app, PERMISSION, permission_page(), "ShoClip", 400.0);
+}
+
+fn permission_page() -> &'static str {
+    if system::has_asked() {
         "reopen"
     } else {
         PERMISSION
-    };
-    show(app, PERMISSION, page, "ShoClip", 400.0);
+    }
+}
+
+/// 言語を変えたとき。設定の窓の中は、画面が自分で変える。
+pub fn translate(app: &AppHandle) -> tauri::Result<()> {
+    app.set_menu(tray::app_menu(app)?)?;
+    if let Some(window) = app.get_webview_window(SETTINGS) {
+        window.set_title(&app.state::<Arc<Service>>().texts().settings.title)?;
+    }
+    if let Some(window) = app.get_webview_window(PERMISSION) {
+        let page = permission_page();
+        window.eval(format!("location.hash = '{page}'; location.reload()"))?;
+    }
+    Ok(())
 }
 
 /// 初めて起動したとき。

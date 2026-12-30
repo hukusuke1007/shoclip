@@ -1,0 +1,5 @@
+"NSDesktopFolderUsageDescription" = "캡처한 비디오와 이미지를 저장합니다.";
+"NSDownloadsFolderUsageDescription" = "캡처한 비디오와 이미지를 저장합니다.";
+"NSDocumentsFolderUsageDescription" = "캡처한 비디오와 이미지를 저장합니다.";
+"NSRemovableVolumesUsageDescription" = "캡처한 비디오와 이미지를 저장합니다.";
+"NSNetworkVolumesUsageDescription" = "캡처한 비디오와 이미지를 저장합니다.";

@@ -5,15 +5,40 @@ use objc2::AnyThread;
 use objc2::rc::Retained;
 use objc2::runtime::Bool;
 use objc2_app_kit::{
-    NSBezierPath, NSColor, NSCompositingOperation, NSGraphicsContext, NSImage,
+    NSBezierPath, NSBitmapImageRep, NSColor, NSCompositingOperation, NSGraphicsContext, NSImage,
     NSRectFillUsingOperation,
 };
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
-use objc2_core_graphics::CGContext;
+use objc2_core_graphics::{CGContext, CGImage};
 use objc2_foundation::{NSData, NSRect};
 
 /// 一辺の長さ（ポイント）。
 const SIDE: f64 = 22.0;
+
+/// 処理中に順に出す形。`strip` は、同じ大きさのコマを横に並べた PNG。
+#[must_use]
+pub fn moving(strip: &[u8]) -> Vec<Retained<NSImage>> {
+    let strip = NSBitmapImageRep::imageRepWithData(&NSData::with_bytes(strip));
+    let Some(strip) = strip.and_then(|strip| strip.CGImage()) else {
+        return Vec::new();
+    };
+    let side = CGImage::height(Some(&strip));
+    let frames = CGImage::width(Some(&strip)) / side.max(1);
+    #[allow(clippy::cast_precision_loss)]
+    let place = |at: usize| {
+        let side = side as f64;
+        CGRect::new(CGPoint::new(at as f64 * side, 0.0), CGSize::new(side, side))
+    };
+    let frame = |at| {
+        let image = CGImage::with_image_in_rect(Some(&strip), place(at))?;
+        let size = CGSize::new(SIDE, SIDE);
+        let image = NSImage::initWithCGImage_size(NSImage::alloc(), &image, size);
+        // 色は、ふだんの形と同じく macOS が決める。
+        image.setTemplate(true);
+        Some(image)
+    };
+    (0..frames).filter_map(frame).collect()
+}
 
 /// 録画中の形。カニが、ハサミの間に赤い玉を持つ。`crab` は、ふだんの形の PNG。
 ///

@@ -1,11 +1,12 @@
 //! 設定。
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
+use crate::language::Language;
 use crate::session::Kind;
 use crate::shortcut::Shortcut;
 
@@ -36,6 +37,34 @@ impl Format {
     }
 }
 
+/// 画像の形式。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ImageFormat {
+    #[default]
+    Png,
+    Jpeg,
+}
+
+impl ImageFormat {
+    #[must_use]
+    pub const fn extension(self) -> &'static str {
+        match self {
+            Self::Png => "png",
+            Self::Jpeg => "jpg",
+        }
+    }
+
+    /// 撮った画像の形式。画像でなければ `None`。
+    #[must_use]
+    pub fn of(file: &Path) -> Option<Self> {
+        let extension = file.extension()?;
+        [Self::Png, Self::Jpeg]
+            .into_iter()
+            .find(|format| extension == format.extension())
+    }
+}
+
 /// 保存先。`Other` のほかは、名前だけを持ち、場所は使うときに OS に聞く。
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -59,6 +88,8 @@ pub struct Settings {
     #[serde(deserialize_with = "or_empty")]
     pub gif_rate: u32,
     #[serde(deserialize_with = "or_empty")]
+    pub image_format: ImageFormat,
+    #[serde(deserialize_with = "or_empty")]
     pub folder: Folder,
     /// 録画のショートカット
     #[serde(deserialize_with = "or_empty")]
@@ -66,6 +97,9 @@ pub struct Settings {
     /// スクリーンショットのショートカット
     #[serde(deserialize_with = "or_empty")]
     pub image_shortcut: Shortcut,
+    /// 画面の言語。`None` なら OS に合わせる
+    #[serde(deserialize_with = "or_empty")]
+    pub language: Option<Language>,
 }
 
 fn or_empty<'de, D, T>(from: D) -> Result<T, D::Error>
@@ -82,9 +116,11 @@ impl Default for Settings {
             format: Format::default(),
             mp4_rate: 30,
             gif_rate: 20,
+            image_format: ImageFormat::default(),
             folder: Folder::default(),
             shortcut: Shortcut::video(),
             image_shortcut: Shortcut::image(),
+            language: None,
         }
     }
 }
@@ -175,6 +211,16 @@ mod tests {
         broken.image_shortcut.key = String::new();
 
         assert_eq!(broken.repaired(), Settings::default());
+    }
+
+    #[test]
+    fn an_image_is_told_from_a_clip_by_its_name() {
+        let format = |name: &str| ImageFormat::of(Path::new(name));
+
+        assert_eq!(format("ShoClip.png"), Some(ImageFormat::Png));
+        assert_eq!(format("ShoClip.jpg"), Some(ImageFormat::Jpeg));
+        assert_eq!(format("ShoClip.mp4"), None);
+        assert_eq!(format("ShoClip.gif"), None);
     }
 
     #[test]

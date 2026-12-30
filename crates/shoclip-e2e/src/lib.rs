@@ -6,6 +6,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use shoclip_core::language::Language;
 use shoclip_core::session::Kind;
 use shoclip_core::shortcut::Shortcut;
 use shoclip_service::{Files, Service, System};
@@ -21,6 +22,8 @@ pub struct State {
     pub refuses_login: bool,
     /// フォルダの選択で選ばれるもの
     pub picked: Option<PathBuf>,
+    /// OS の言語
+    pub language: Language,
     pub asked: u32,
     pub reopened: u32,
     pub closed: u32,
@@ -87,6 +90,9 @@ impl System for Fake {
             }
         }
         working
+    }
+    fn language(&self) -> Language {
+        self.state().language
     }
     fn opens_at_login(&self) -> bool {
         self.state().opens_at_login

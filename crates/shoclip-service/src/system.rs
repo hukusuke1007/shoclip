@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use shoclip_core::language::Language;
 use shoclip_core::session::Kind;
 use shoclip_core::shortcut::Shortcut;
 
@@ -17,6 +18,9 @@ pub trait System: Send + Sync {
     ///
     /// ほかのアプリも使っているキーは、断られずに両方で動く。
     fn use_shortcuts(&self, wanted: &[(Kind, &Shortcut)]) -> Vec<Kind>;
+
+    /// OS の言語。
+    fn language(&self) -> Language;
 
     fn opens_at_login(&self) -> bool;
     /// # Errors

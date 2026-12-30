@@ -1,12 +1,19 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./app";
 
-const popup = (page: Page, name: string) => page.getByRole("combobox", { name, exact: true });
-const shortcut = (page: Page) => page.getByRole("button", { name: /^録画のショートカット/ });
-const imageShortcut = (page: Page) => page.getByRole("button", { name: /^画像のショートカット/ });
+const part = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
+const popup = (page: Page | Locator, name: string) =>
+  page.getByRole("combobox", { name, exact: true });
+const format = (page: Page) => popup(part(page, "動画"), "形式");
+const imageFormat = (page: Page) => popup(part(page, "画像"), "形式");
+const shortcut = (page: Page) =>
+  part(page, "動画").getByRole("button", { name: /^ショートカット/ });
+const imageShortcut = (page: Page) =>
+  part(page, "画像").getByRole("button", { name: /^ショートカット/ });
 
-test("初めの設定は、MP4、30 fps、デスクトップ、⇧⌘6 と ⇧⌘7", async ({ page }) => {
-  await expect(popup(page, "動画の形式")).toHaveValue("mp4");
+test("初めの設定は、PNG、MP4、30 fps、デスクトップ、⇧⌘7 と ⇧⌘6", async ({ page }) => {
+  await expect(imageFormat(page)).toHaveValue("png");
+  await expect(format(page)).toHaveValue("mp4");
   await expect(popup(page, "フレームレート")).toHaveValue("30");
   await expect(popup(page, "保存先")).toHaveValue("desktop");
   await expect(shortcut(page)).toHaveText("⇧⌘6");
@@ -17,15 +24,15 @@ test("初めの設定は、MP4、30 fps、デスクトップ、⇧⌘6 と ⇧�
 test("形式を変えると選べるフレームレートが変わり、開き直しても残る", async ({ page }) => {
   await popup(page, "フレームレート").selectOption("60");
   await expect(popup(page, "フレームレート")).toHaveValue("60");
-  await popup(page, "動画の形式").selectOption("gif");
+  await format(page).selectOption("gif");
   await expect(popup(page, "フレームレート").locator("option")).toHaveText(["10 fps", "20 fps"]);
   await popup(page, "フレームレート").selectOption("10");
   await expect(popup(page, "フレームレート")).toHaveValue("10");
 
   await page.reload();
-  await expect(popup(page, "動画の形式")).toHaveValue("gif");
+  await expect(format(page)).toHaveValue("gif");
   await expect(popup(page, "フレームレート")).toHaveValue("10");
-  await popup(page, "動画の形式").selectOption("mp4");
+  await format(page).selectOption("mp4");
   await expect(popup(page, "フレームレート")).toHaveValue("60");
 });
 
@@ -82,10 +89,7 @@ test("片方がキーを待つ間にもう片方を押すと、待つ方が移�
 });
 
 test("Esc とほかの場所のクリックで、キーの入力をやめる", async ({ page, app }) => {
-  for (const leave of [
-    () => page.keyboard.press("Escape"),
-    () => popup(page, "動画の形式").focus(),
-  ]) {
+  for (const leave of [() => page.keyboard.press("Escape"), () => format(page).focus()]) {
     await shortcut(page).click();
     await expect(shortcut(page)).toHaveText("キーを押してください");
     await leave();
@@ -98,7 +102,11 @@ test("使えないキーは理由を出し、前のキーが効いたままに�
   await app.control({ taken: "⌥⇧R" });
   for (const [press, shown, reason] of [
     ["Alt+Shift+KeyR", "⌥⇧R", "macOS に登録できないキーです。\n今は ⇧⌘6 のままです"],
-    ["Meta+Shift+Digit5", "⇧⌘5", "macOS の録画が使っているキーです。\n今は ⇧⌘6 のままです"],
+    [
+      "Meta+Shift+Digit5",
+      "⇧⌘5",
+      "macOS のスクリーンショットが使っているキーです。\n今は ⇧⌘6 のままです",
+    ],
     ["Meta+Shift+Digit7", "⇧⌘7", "もう片方のショートカットと同じキーです。\n今は ⇧⌘6 のままです"],
     ["KeyA", "A", "⇧⌘ や ⌥⌘ のように、2つ以上と組み合わせてください。\n今は ⇧⌘6 のままです"],
   ] as const) {
@@ -109,7 +117,7 @@ test("使えないキーは理由を出し、前のキーが効いたままに�
     expect((await app.control()).shortcuts).toEqual(["⇧⌘6", "⇧⌘7"]);
   }
   // 別の設定を変えたら、済んだ話は消える。
-  await popup(page, "動画の形式").selectOption("gif");
+  await format(page).selectOption("gif");
   await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(shortcut(page)).toHaveText("⇧⌘6");
 });
@@ -148,9 +156,9 @@ test("フォルダを選んでいる間も、ほかの設定を変えられる",
     await route.continue();
   });
   await popup(page, "保存先").selectOption("pick");
-  await popup(page, "動画の形式").selectOption("gif");
+  await format(page).selectOption("gif");
 
-  await expect(popup(page, "動画の形式")).toHaveValue("gif");
+  await expect(format(page)).toHaveValue("gif");
   answer.resolve();
 });
 
@@ -176,8 +184,40 @@ test("先に変えた設定が断られたことは、続けて別の設定を�
     await route.continue();
   });
   await page.getByRole("checkbox").click();
-  await popup(page, "動画の形式").selectOption("gif");
+  await format(page).selectOption("gif");
 
-  await expect(popup(page, "動画の形式")).toHaveValue("gif");
+  await expect(format(page)).toHaveValue("gif");
   await expect(page.getByRole("alert")).toContainText("ログイン項目");
+});
+
+test("画像の形式は、動画の形式と別に変わり、開き直しても残る", async ({ page }) => {
+  await imageFormat(page).selectOption("jpeg");
+  await expect(imageFormat(page)).toHaveValue("jpeg");
+  await page.reload();
+
+  await expect(imageFormat(page)).toHaveValue("jpeg");
+  await expect(format(page)).toHaveValue("mp4");
+});
+
+test("表示言語を変えると、その場で変わり、開き直しても残る", async ({ page }) => {
+  await expect(popup(page, "表示言語")).toHaveValue("auto");
+  await popup(page, "表示言語").selectOption("fr");
+  await expect(page.getByRole("heading")).toHaveText(["Image", "Vidéo"]);
+  await expect(page.locator("[lang=fr]").getByRole("main")).toBeVisible();
+  await page.reload();
+
+  await expect(popup(page, "Langue")).toHaveValue("fr");
+  await popup(page, "Langue").selectOption("auto");
+  await expect(page.getByRole("heading")).toHaveText(["画像", "動画"]);
+});
+
+test.describe("対応していない言語の Mac", () => {
+  test.use({ language: "de-DE" });
+
+  test("英語で出す", async ({ page }) => {
+    await expect(page.getByRole("heading")).toHaveText(["Image", "Video"]);
+    await expect(popup(page, "Language").locator("option:checked")).toHaveText(
+      "Automatic (system)",
+    );
+  });
 });

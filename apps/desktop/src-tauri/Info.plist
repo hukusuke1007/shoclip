@@ -5,23 +5,31 @@
 	<!-- Dock に出さず、メニューバーだけに出す -->
 	<key>LSUIElement</key>
 	<true/>
-	<!-- フォルダを選ぶ画面など、macOS が出す文も日本語にする -->
+	<!-- フォルダを選ぶ画面など、macOS が出す文を OS の言語にする。許可を求める文の訳は lproj/ にある -->
 	<key>CFBundleDevelopmentRegion</key>
-	<string>ja</string>
+	<string>en</string>
 	<key>CFBundleLocalizations</key>
 	<array>
+		<string>en</string>
+		<string>fr</string>
+		<string>pt</string>
+		<string>it</string>
+		<string>es</string>
 		<string>ja</string>
+		<string>ko</string>
+		<string>zh-Hans</string>
+		<string>zh-Hant</string>
 	</array>
 	<!-- 初めて保存するときに、macOS が許可を求める文 -->
 	<key>NSDesktopFolderUsageDescription</key>
-	<string>撮った動画と画像を保存します。</string>
+	<string>Saves the videos and images you capture.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
-	<string>撮った動画と画像を保存します。</string>
+	<string>Saves the videos and images you capture.</string>
 	<key>NSDocumentsFolderUsageDescription</key>
-	<string>撮った動画と画像を保存します。</string>
+	<string>Saves the videos and images you capture.</string>
 	<key>NSRemovableVolumesUsageDescription</key>
-	<string>撮った動画と画像を保存します。</string>
+	<string>Saves the videos and images you capture.</string>
 	<key>NSNetworkVolumesUsageDescription</key>
-	<string>撮った動画と画像を保存します。</string>
+	<string>Saves the videos and images you capture.</string>
 </dict>
 </plist>

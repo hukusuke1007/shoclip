@@ -4,12 +4,14 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use shoclip_core::geometry::{Frame, gif_size};
-use shoclip_core::settings::{Folder, Format};
+use shoclip_core::settings::{Folder, Format, ImageFormat};
+use shoclip_core::trouble::Trouble;
 use shoclip_mac::capture::Shot;
 use shoclip_mac::clipboard::{self, Picture};
 use shoclip_mac::thumbnail::Thumbnail;
 use shoclip_mac::{gif, sheet, still};
-use shoclip_service::{Service, name_of};
+use shoclip_service::Service;
+use shoclip_service::texts::fill;
 
 use crate::system;
 
@@ -32,7 +34,7 @@ pub struct Clip {
 impl Clip {
     /// ファイルを読むので、画面のスレッドから呼ばない。
     pub fn new(file: PathBuf, thumbnail: Option<Thumbnail>) -> Self {
-        let picture = is_image(&file).then(|| clipboard::read(&file)).flatten();
+        let picture = clipboard::read(&file);
         Self {
             file,
             thumbnail,
@@ -117,7 +119,7 @@ fn place(service: &Service, unsaved: Unsaved, fell_back: bool) -> Stored {
         }
     };
     Stored {
-        folder: name_of(&folder),
+        folder: service.texts().folder(&folder),
         result,
     }
 }
@@ -131,8 +133,10 @@ pub fn shoot(
     frame: Frame,
     stem: String,
     id: u64,
-) -> Result<Stored, String> {
-    let file = service.files().recording(id, "png");
+) -> Result<Stored, Trouble> {
+    let file = service
+        .files()
+        .recording(id, service.settings().image_format.extension());
     let thumbnail = still::take(display, frame, &file)?;
     let unsaved = Unsaved {
         file,
@@ -143,7 +147,7 @@ pub fn shoot(
 }
 
 pub fn is_image(file: &Path) -> bool {
-    file.extension().is_some_and(|extension| extension == "png")
+    ImageFormat::of(file).is_some()
 }
 
 /// 別の場所に移した結果。
@@ -159,7 +163,7 @@ pub struct Moved {
 
 pub fn move_all(service: &Service, unsaved: &[Unsaved], folder: &Path) -> Moved {
     let mut moved = Moved {
-        folder: name_of(&Folder::Other(folder.into())),
+        folder: service.texts().folder(&Folder::Other(folder.into())),
         done: Vec::new(),
         last: None,
         failed: None,
@@ -187,7 +191,11 @@ pub fn move_all(service: &Service, unsaved: &[Unsaved], folder: &Path) -> Moved 
 /// エージェントに渡すコマの画像を作る。
 pub fn frames(service: &Service, clip: &Path) -> Vec<PathBuf> {
     let name = clip.file_stem().unwrap_or_default().to_string_lossy();
-    sheet::draw(clip, service.files().frames(), &name).unwrap_or_else(|error| {
+    let title = |seconds: f64| {
+        let seconds = format!("{seconds:.1}");
+        fill(&service.texts().frames.title, &[("seconds", &seconds)])
+    };
+    sheet::draw(clip, service.files().frames(), &name, title).unwrap_or_else(|error| {
         eprintln!("コマの画像を作れませんでした: {error}");
         Vec::new()
     })

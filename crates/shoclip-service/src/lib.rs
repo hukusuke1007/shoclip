@@ -4,8 +4,9 @@ mod files;
 mod request;
 mod service;
 mod system;
+pub mod texts;
 
 pub use files::{Files, NotPlaced};
 pub use request::{Failure, FolderChoice, Refusal, Request};
-pub use service::{Service, name_of};
+pub use service::Service;
 pub use system::System;

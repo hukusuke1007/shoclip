@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { Language } from "./texts";
 
 /** Rust 側の `Service::handle` が返す設定 */
 export interface Settings {
@@ -6,6 +7,7 @@ export interface Settings {
   rate: number;
   /** 今の形式で選べるフレームレート */
   rates: number[];
+  imageFormat: "png" | "jpeg";
   folder: "desktop" | "movies" | "downloads" | "other";
   folderName: string;
   shortcut: string;
@@ -14,6 +16,10 @@ export interface Settings {
   imageShortcut: string;
   hasImageShortcut: boolean;
   opensAtLogin: boolean;
+  /** `null` なら OS に合わせる */
+  language: Language | null;
+  /** 今出している言語 */
+  shownLanguage: Language;
 }
 
 /** 撮るもの */
@@ -32,11 +38,13 @@ export type SettingsRequest =
   | { type: "settings" }
   | { type: "set-format"; format: Settings["format"] }
   | { type: "set-rate"; rate: number }
+  | { type: "set-image-format"; format: Settings["imageFormat"] }
   | { type: "set-folder"; folder: Exclude<Settings["folder"], "other"> }
   | { type: "pick-folder" }
   | { type: "set-shortcut"; kind: Kind; shortcut: Shortcut }
   | { type: "wait-for-keys"; waits: boolean }
-  | { type: "set-login"; opens: boolean };
+  | { type: "set-login"; opens: boolean }
+  | { type: "set-language"; language: Language | null };
 
 type PermissionRequest = { type: "ask-permission" | "reopen" | "later" };
 

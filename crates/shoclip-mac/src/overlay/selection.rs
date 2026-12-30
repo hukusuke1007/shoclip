@@ -34,9 +34,9 @@ type Choose = Rc<dyn Fn(Choice)>;
 pub struct Selection(Vec<Retained<Panel>>);
 
 impl Selection {
-    /// すべてのディスプレイに出す。`hint` は、離すと何が起きるか。`choose` は1回だけ呼ぶ。
+    /// すべてのディスプレイに出す。`hint` は、離すと何が起きるかと、取り消し方。`choose` は1回だけ呼ぶ。
     #[must_use]
-    pub fn show(hint: &str, choose: impl Fn(Choice) + 'static, mtm: MainThreadMarker) -> Self {
+    pub fn show(hint: &[&str], choose: impl Fn(Choice) + 'static, mtm: MainThreadMarker) -> Self {
         let is_done = Cell::new(false);
         let choose: Choose = Rc::new(move |choice| {
             if !is_done.replace(true) {
@@ -204,7 +204,7 @@ define_class!(
 );
 
 impl Area {
-    fn new(screen: Screen, hint: &str, choose: Choose, mtm: MainThreadMarker) -> Retained<Self> {
+    fn new(screen: Screen, hint: &[&str], choose: Choose, mtm: MainThreadMarker) -> Retained<Self> {
         let shade = CAShapeLayer::new();
         shade.setFillColor(Some(&DIM.fade(0.42).CGColor()));
         // SAFETY: QuartzCore が持つ定数。
@@ -219,7 +219,7 @@ impl Area {
             choose,
             shade: shade.clone(),
             line: line.clone(),
-            hint: Tag::new(&[hint, "Esc で取り消し"], mtm),
+            hint: Tag::new(hint, mtm),
             size: RefCell::new(Tag::new(&["0 × 0"], mtm)),
             from: Cell::new(None),
         });
@@ -365,7 +365,7 @@ fn cross() -> Retained<NSCursor> {
 #[must_use]
 pub fn draw(
     screen: Screen,
-    hint: &str,
+    hint: &[&str],
     drag: Option<(Point, Point)>,
     mtm: MainThreadMarker,
 ) -> Option<Vec<u8>> {

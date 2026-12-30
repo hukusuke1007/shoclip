@@ -24,10 +24,11 @@ fn the_first_settings_are_the_ones_we_promised() {
     assert_eq!(
         ask(&service, json!({"type": "settings"})).unwrap(),
         json!({
-            "format": "mp4", "rate": 30, "rates": [15, 30, 60],
-            "folder": "desktop", "folderName": "デスクトップ",
+            "format": "mp4", "rate": 30, "rates": [15, 30, 60], "imageFormat": "png",
+            "folder": "desktop", "folderName": "Desktop",
             "shortcut": "⇧⌘6", "hasShortcut": true,
             "imageShortcut": "⇧⌘7", "hasImageShortcut": true, "opensAtLogin": false,
+            "language": null, "shownLanguage": "en",
         })
     );
 }
@@ -41,9 +42,11 @@ fn settings_survive_a_restart() {
     for request in [
         json!({"type": "set-format", "format": "gif"}),
         json!({"type": "set-rate", "rate": 10}),
+        json!({"type": "set-image-format", "format": "jpeg"}),
         json!({"type": "pick-folder"}),
         keys("KeyR"),
         json!({"type": "set-login", "opens": true}),
+        json!({"type": "set-language", "language": "zh-Hant"}),
     ] {
         ask(&service, request).unwrap();
     }
@@ -52,10 +55,11 @@ fn settings_survive_a_restart() {
     assert_eq!(
         after,
         json!({
-            "format": "gif", "rate": 10, "rates": [10, 20],
+            "format": "gif", "rate": 10, "rates": [10, 20], "imageFormat": "jpeg",
             "folder": "other", "folderName": "clips",
             "shortcut": "⇧⌘R", "hasShortcut": true,
             "imageShortcut": "⇧⌘7", "hasImageShortcut": true, "opensAtLogin": true,
+            "language": "zh-Hant", "shownLanguage": "zh-Hant",
         })
     );
     assert_eq!(fake.state().shortcuts, ["⇧⌘R", "⇧⌘7"]);

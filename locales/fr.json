@@ -1,0 +1,97 @@
+{
+  "folders": {
+    "desktop": "Bureau",
+    "movies": "Vidéos",
+    "downloads": "Téléchargements"
+  },
+  "menu": {
+    "shoot": "Capturer une zone",
+    "record": "Enregistrer une zone en vidéo",
+    "saveUnsaved": "Enregistrer les éléments non enregistrés…",
+    "copyImage": "Copier la dernière image",
+    "copyVideo": "Copier la dernière vidéo",
+    "copyForAgent": "Copier la dernière vidéo pour un agent IA",
+    "showImage": "Afficher la dernière image dans le Finder",
+    "showVideo": "Afficher la dernière vidéo dans le Finder",
+    "nothing": "Aucune capture pour le moment",
+    "settings": "Réglages…",
+    "quit": "Quitter ShoClip",
+    "close": "Fermer"
+  },
+  "screen": {
+    "shoot": "Faites glisser, puis relâchez pour capturer",
+    "record": "Faites glisser, puis relâchez pour enregistrer",
+    "cancel": "Esc pour annuler",
+    "stop": "Arrêter",
+    "drag": "Faites glisser vers une autre app",
+    "saveHere": "Enregistrer ici"
+  },
+  "notice": {
+    "copied": "Copié dans le presse-papiers",
+    "saved": "Enregistré dans {folder}",
+    "stopped": "Arrêté à {minutes} min, enregistré dans {folder}",
+    "stoppedFull": "Arrêté et enregistré : disque presque plein",
+    "fellBack": "GIF impossible, enregistré en MP4",
+    "converting": "Conversion en GIF",
+    "convertingText": "Il sera copié une fois terminé",
+    "show": "Afficher dans le Finder",
+    "copyForAgent": "Copier pour un agent IA",
+    "notSaved": "Enregistrement impossible",
+    "notSavedText": "Écriture impossible dans {folder}",
+    "kept": "Votre capture n’est pas perdue",
+    "saveElsewhere": "Enregistrer ailleurs…",
+    "notTaken": "Capture impossible",
+    "lost": "Introuvable",
+    "lostText": "La capture n’existe plus",
+    "makingFrames": "Copie pour un agent IA",
+    "makingFramesText": "Sélection des images clés de la vidéo",
+    "onlyVideo": "Vidéo seule : images clés impossibles",
+    "forAgent": "Prêt à coller dans votre agent IA",
+    "forAgentText": "Vidéo + images clés : {count}"
+  },
+  "trouble": {
+    "noScreen": "Écran introuvable",
+    "noPicture": "macOS n’a fourni aucune image",
+    "notWritten": "Impossible d’écrire le fichier",
+    "unsupported": "Zone impossible à enregistrer en MP4",
+    "full": "Espace disque insuffisant"
+  },
+  "frames": {
+    "title": "{seconds} s au total. De gauche à droite, de haut en bas"
+  },
+  "settings": {
+    "title": "Réglages de ShoClip",
+    "image": "Image",
+    "video": "Vidéo",
+    "shortcut": "Raccourci",
+    "format": "Format",
+    "rate": "Images par seconde",
+    "folder": "Enregistrer dans",
+    "other": "Autre…",
+    "language": "Langue",
+    "automatic": "Automatique (système)",
+    "login": "Ouvrir avec la session",
+    "pressKeys": "Appuyez sur les touches…",
+    "notRegistered": "Non enregistré auprès de macOS"
+  },
+  "refusal": {
+    "tooSimple": "Utilisez au moins deux touches de modification, comme ⇧⌘ ou ⌥⌘.",
+    "usedBySystem": "macOS utilise ces touches pour les captures d’écran.",
+    "unknownKey": "Utilisez une lettre, un chiffre ou F1 à F12.",
+    "usedByOther": "L’autre raccourci utilise déjà ces touches.",
+    "notRegistered": "macOS ne peut pas enregistrer ces touches.",
+    "stays": "{shortcut} reste actif",
+    "broken": "{shortcut} ne fonctionne pas non plus",
+    "login": "Refusé par macOS. Vérifiez « Ouverture » dans Réglages Système",
+    "notSaved": "Impossible d’enregistrer le réglage"
+  },
+  "permission": {
+    "ask": "Autorisez l’enregistrement de l’écran",
+    "askText": "Activez ShoClip dans « Enregistrement de l’écran et des sons du système ».\nVos captures ne sont jamais envoyées ailleurs.",
+    "reopen": "Rouvrez ShoClip",
+    "reopenText": "L’autorisation prend effet après la réouverture.",
+    "later": "Plus tard",
+    "open": "Ouvrir Réglages Système",
+    "reopenButton": "Rouvrir"
+  }
+}

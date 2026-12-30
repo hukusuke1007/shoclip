@@ -16,20 +16,28 @@ use std::sync::Arc;
 use objc2::MainThreadMarker;
 use serde_json::Value;
 use shoclip_service::{Failure, Files, Refusal, Request, Service};
-use tauri::{ActivationPolicy, Manager, RunEvent, State, WindowEvent};
+use tauri::{ActivationPolicy, AppHandle, Manager, RunEvent, State, WindowEvent};
 
 use crate::system::Desktop;
 
 /// 窓からの頼みごとは、すべてここを通る。
 #[tauri::command]
-async fn call(service: State<'_, Arc<Service>>, request: Request) -> Result<Value, Refusal> {
-    let changes_shortcut = matches!(request, Request::SetShortcut { .. });
+async fn call(
+    app: AppHandle,
+    service: State<'_, Arc<Service>>,
+    request: Request,
+) -> Result<Value, Refusal> {
+    let changes_language = matches!(request, Request::SetLanguage { .. });
+    let changes_menu = changes_language || matches!(request, Request::SetShortcut { .. });
     let service = service.inner().clone();
     // フォルダを選び終わるのを待つ間に、ほかの頼みごとを止めない。
     let work = tauri::async_runtime::spawn_blocking(move || service.handle(request));
     let answer = work.await.map_err(|_| Failure::NotSaved)?;
-    if changes_shortcut {
+    if changes_menu {
         tray::refresh();
+    }
+    if changes_language && let Err(error) = windows::translate(&app) {
+        eprintln!("窓の言語を変えられませんでした: {error}");
     }
     answer
 }
@@ -48,7 +56,6 @@ fn main() {
         // 起動しただけで、使っているアプリからフォーカスを奪わない。窓を出すときは、自分で前に出る。
         .activate_ignoring_other_apps(false)
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        .menu(tray::app_menu)
         .on_window_event(|window, event| {
             if matches!(event, WindowEvent::Destroyed) {
                 window.state::<Arc<Service>>().stop_waiting();
@@ -79,6 +86,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn Error>> {
     files.sweep();
     let service = Arc::new(Service::new(files, Arc::new(desktop)));
     app.manage(service.clone());
+    handle.set_menu(tray::app_menu(handle)?)?;
     tray::create(handle)?;
     control::start(handle, service.clone());
     if let Some(mtm) = MainThreadMarker::new() {

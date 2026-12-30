@@ -32,16 +32,19 @@ interface Fixtures {
   app: App;
   /** 開く窓。設定は空、許可は `#permission` */
   hash: string;
+  /** OS の言語 */
+  language: string;
   page: Page;
 }
 
 export const test = base.extend<Fixtures>({
   hash: ["", { option: true }],
+  language: ["ja-JP", { option: true }],
 
-  app: async ({}, use) => {
+  app: async ({ language }, use) => {
     const server = spawn(
       `${ROOT}target/debug/shoclip-e2e`,
-      ["--dist", `${ROOT}apps/desktop/dist`],
+      ["--dist", `${ROOT}apps/desktop/dist`, "--language", language],
       { stdio: ["pipe", "pipe", "inherit"] },
     );
     const line = await new Promise<string>((resolve, reject) => {

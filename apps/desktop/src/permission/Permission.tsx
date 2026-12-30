@@ -3,6 +3,7 @@ import { useState } from "react";
 import icon from "../../app-icon.svg?no-inline";
 import { askPermission, fitWindow } from "../api";
 import { useEventListener } from "../effects/useEventListener";
+import { useTexts } from "../texts";
 
 interface Props {
   /** もう許可を頼んだか */
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export function Permission({ asked }: Props) {
+  const { permission } = useTexts();
   const [hasAsked, setHasAsked] = useState(asked);
   const { mutate } = useMutation({ mutationFn: askPermission });
   const goOn = () => {
@@ -28,19 +30,15 @@ export function Permission({ asked }: Props) {
     <main className="ask" ref={fitWindow}>
       <img className="app-icon" src={`${icon}#svgView(viewBox(100,100,824,824))`} alt="" />
       <div aria-live="polite">
-        <h1>{hasAsked ? "ShoClip を開き直してください" : "画面収録を許可してください"}</h1>
-        <p>
-          {hasAsked
-            ? "許可は、開き直した後から効きます。"
-            : "「画面収録とシステムオーディオ録音」で、\nShoClip をオンにします。\n撮ったものを外へ送ることはありません。"}
-        </p>
+        <h1>{hasAsked ? permission.reopen : permission.ask}</h1>
+        <p>{hasAsked ? permission.reopenText : permission.askText}</p>
       </div>
       <div className="buttons">
         <button type="button" onClick={later}>
-          あとで
+          {permission.later}
         </button>
         <button type="button" className="main" onClick={goOn}>
-          {hasAsked ? "開き直す" : "システム設定を開く"}
+          {hasAsked ? permission.reopenButton : permission.open}
         </button>
       </div>
     </main>

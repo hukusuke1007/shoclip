@@ -2,67 +2,75 @@
 
 <h1 align="center">ShoClip</h1>
 
-<p align="center">画面をドラッグするだけで、録画もスクリーンショットもできる macOS のメニューバーアプリ</p>
+<p align="center">A macOS menu bar app that records or captures any part of your screen with one drag</p>
 
-⌘⇧4 でスクリーンショットを撮るのと同じ手数で、画面の一部を動画にします。ドラッグし終えたら録画が始まり、止めたら、そのまま Slack、X、GitHub の PR に貼り付けられます。
+<p align="center">English | <a href="docs/readme/README.ja.md">日本語</a></p>
 
-## 使い方
+Turn part of your screen into a video as quickly as you take a screenshot with ⌘⇧4. Recording starts when you finish dragging. When you stop, the video is ready to paste into Slack, X, or a GitHub pull request.
 
-1. ⌘⇧6 を押し、撮りたい範囲をドラッグする。指を離すと録画が始まる。
-2. もう一度 ⌘⇧6 を押すか、範囲のそばの「停止」を押す。
-3. 貼り付けたい所で ⌘V を押す。動画はデスクトップにも残る。
+## Usage
 
-動画ではなく画像がほしいときは、⌘⇧7 を押してドラッグします。離すと PNG が撮れ、同じようにクリップボードとデスクトップに入ります。
+1. Press ⌘⇧6 and drag over the area. Recording starts when you let go.
+2. Press ⌘⇧6 again, or click Stop next to the area.
+3. Press ⌘V where you want the video. It’s also saved to your desktop.
 
-選んでいる途中なら、Esc で取り消せます。範囲の枠と停止ボタンは、動画に映りません。
+For an image, press ⌘⇧7 and drag. It’s taken when you let go, and goes to the clipboard and the desktop in the same way.
 
-撮った後に範囲のそばに出る縮小画像は、つかんで、ほかのアプリの窓へドラッグできます。知らせが消えた後は、メニューの「前回の動画をコピー」や「前回の画像をコピー」でまた出せます。
+Press Esc to cancel while you’re selecting. The frame and the Stop button don’t appear in the video.
 
-### エージェントに渡す
+The thumbnail that appears next to the area can be dragged into another app. After it disappears, choose Copy Last Image or Copy Last Video from the menu to bring it back.
 
-画像は、撮った直後に ⌘V で貼るか、縮小画像をドラッグして渡します。
+The crab in the menu bar moves its claws while ShoClip is processing a capture.
 
-動画は、録画を止めた後に「エージェント用にコピー」を押すと、動画と、画面が変わった瞬間を時刻つきで並べた画像が、一緒にクリップボードに入ります。動画を見られないエージェントにも、画像で動きが伝わります。
+### Handing captures to an agent
 
-T3 Code には添付として、cmux や Ghostty などのターミナルにはファイルのパスとして入ります。Claude Code や Codex は、そのパスからファイルを読みます。
+Paste an image with ⌘V right after you take it, or drag its thumbnail.
 
-### 設定
+For a video, click Copy for Agent after you stop. The clipboard then holds the video and images that show, with timestamps, the moments when the screen changed. Agents that can’t watch videos can follow along from the images.
 
-メニューバーのアイコンの「設定…」で変えられます。
+T3 Code receives the files as attachments. Terminals such as cmux and Ghostty receive their paths, which Claude Code and Codex can read.
 
-| 項目 | 選べるもの |
+### Settings
+
+Choose Settings… from the menu bar icon.
+
+| Setting | Options |
 | --- | --- |
-| 動画の形式 | MP4（10分まで）、GIF（1分まで） |
-| フレームレート | MP4 は 15、30、60 fps。GIF は 10、20 fps |
-| 保存先 | デスクトップ、ムービー、ダウンロード、好きなフォルダ |
-| 録画のショートカット、画像のショートカット | 2つ以上の修飾キーと、英字、数字、F1〜F12 |
-| ログイン時に開く | 初めはオフ |
+| Image format | PNG, JPEG |
+| Video format | MP4 (up to 10 minutes), GIF (up to 1 minute) |
+| Video frame rate | 15, 30, or 60 fps for MP4. 10 or 20 fps for GIF |
+| Save to | Desktop, Movies, Downloads, or any folder |
+| Image shortcut, video shortcut | Two or more modifier keys with a letter, a number, or F1–F12 |
+| Language | English, French, Portuguese, Italian, Spanish, Japanese, Korean, and Chinese (Simplified and Traditional). Follows macOS at first, or English if your language isn’t supported |
+| Open at login | Off at first |
 
-ほかのアプリも同じショートカットを使っていると、両方が動きます。そのときは、どちらかを変えてください。
+Choose JPEG for smaller files. PNG keeps small text sharper.
 
-音声、カメラ、編集、アップロードの機能はありません。撮ったものを外へ送ることもありません。
+If another app uses the same shortcut, both apps respond. Change one of them.
 
-## 動かす
+ShoClip has no audio, camera, editing, or upload features. It never sends your captures anywhere.
 
-macOS 14 以降が必要です。配布はまだ始めていないので、手元でビルドします。[Rust](https://rustup.rs/)、Node.js 24、pnpm、Xcode のコマンドラインツールを入れてから、次を実行します。
+## Running it
+
+ShoClip needs macOS 14 or later. There are no downloads yet, so build it yourself. Install [Rust](https://rustup.rs/), Node.js 24, pnpm, and the Xcode command line tools, then run:
 
 ```sh
 pnpm install
 pnpm run app
 ```
 
-`target/quick/bundle/macos/ShoClip.app` ができて、起動します。初めて録画するときに、macOS の「画面収録」の許可が要ります。
+This builds `target/quick/bundle/macos/ShoClip.app` and opens it. macOS asks for permission to record the screen the first time.
 
-## 困ったとき
+## Troubleshooting
 
-- **保存できませんでした、と出た。** 撮ったものは消えていません。知らせの「別の場所に保存…」か、メニューの「保存できなかったものを保存…」で保存できます。アプリを終了した後は、`~/Library/Caches/app.product.shoclip/recordings/` に7日間残っています。
-- **ビルドし直したら、許可を求められる。** 手元のビルドは、中身が変わると別のアプリとして扱われます。システム設定の「画面収録とシステムオーディオ録音」で、ShoClip を一度消してから許可し直します。
-- **メニューバーにアイコンが見えない。** アイコンが多いと、macOS が隠します。ショートカットは使えます。設定は、Finder で ShoClip をもう一度開くと出ます。
+- **“Couldn’t save” appeared.** Your capture hasn’t been lost. Click Save Elsewhere…, or choose Save Unsaved Items… from the menu. After you quit, it stays in `~/Library/Caches/app.product.shoclip/recordings/` for 7 days.
+- **macOS asks for permission again after a rebuild.** macOS treats each local build as a different app. In System Settings, remove ShoClip from Screen & System Audio Recording, then allow it again.
+- **The menu bar icon is missing.** macOS hides icons when there are too many. The shortcuts still work. To see the settings, open ShoClip again from Finder.
 
-## 開発
+## Development
 
-[CONTRIBUTING.md](CONTRIBUTING.md) に、手順と検査をまとめています。決めたことは[要件](docs/REQUIREMENTS.md)と[設計](docs/DESIGN.md)、測った値は[進捗](docs/PROGRESS.md)にあります。
+[CONTRIBUTING.md](CONTRIBUTING.md) covers the workflow and checks. Decisions are in the [requirements](docs/REQUIREMENTS.md) and the [design](docs/DESIGN.md), and measurements in [progress](docs/PROGRESS.md). These documents are in Japanese.
 
-## ライセンス
+## License
 
 [MIT](LICENSE)

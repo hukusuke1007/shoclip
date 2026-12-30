@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
+use shoclip_core::language::Language;
 use shoclip_core::session::Kind;
-use shoclip_core::settings::Format;
+use shoclip_core::settings::{Format, ImageFormat};
 use shoclip_core::shortcut::{Shortcut, Unusable};
 
 /// 窓からの頼みごと。画面から渡せるものは、ここにあるものだけにする。
@@ -19,6 +20,9 @@ pub enum Request {
     SetRate {
         rate: u32,
     },
+    SetImageFormat {
+        format: ImageFormat,
+    },
     SetFolder {
         folder: FolderChoice,
     },
@@ -34,6 +38,10 @@ pub enum Request {
     },
     SetLogin {
         opens: bool,
+    },
+    /// `null` なら OS に合わせる
+    SetLanguage {
+        language: Option<Language>,
     },
     AskPermission,
     Reopen,

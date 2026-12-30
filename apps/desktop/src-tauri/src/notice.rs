@@ -3,7 +3,9 @@
 use std::path::{Path, PathBuf};
 
 use objc2_core_graphics::CGImage;
+use shoclip_core::trouble::Trouble;
 use shoclip_mac::overlay::{Message, Press};
+use shoclip_service::texts::{Texts, fill};
 
 use crate::store::is_image;
 
@@ -18,7 +20,7 @@ pub enum Notice<'a> {
         folder: &'a str,
     },
     NotRecorded {
-        reason: &'a str,
+        trouble: &'a Trouble,
     },
     /// 別の場所に保存しようとしたら、もうなかった
     Lost,
@@ -49,98 +51,79 @@ pub enum Cut {
     Full,
 }
 
-const COPIED: &str = "クリップボードに入りました";
-
 /// 文を、出している間だけ持つ。
 pub struct Text {
     title: String,
     text: String,
     file: String,
     has_progress: bool,
-    buttons: &'static [(&'static str, Press)],
+    buttons: Vec<(&'static str, Press)>,
+    tip: &'static str,
 }
 
 impl Notice<'_> {
-    pub fn text(&self) -> Text {
+    pub fn text(&self, texts: &'static Texts) -> Text {
         let name = |file: &Path| {
             file.file_name()
                 .unwrap_or_default()
                 .to_string_lossy()
                 .into_owned()
         };
+        let say = &texts.notice;
         let text = |title: &str, text: String, file: String| Text {
             title: title.into(),
             text,
             file,
             has_progress: false,
-            buttons: &[],
+            buttons: Vec::new(),
+            tip: &texts.screen.drag,
         };
+        let plain = |title: &str, body: &str| text(title, body.into(), String::new());
         match self {
             Self::Converting => Text {
                 has_progress: true,
-                ..text(
-                    "GIF に変換中",
-                    "終わるとクリップボードに入ります".into(),
-                    String::new(),
-                )
+                ..plain(&say.converting, &say.converting_text)
             },
-            Self::Saved { folder, file, note } => Text {
+            Self::Saved { folder, file, note } => {
+                let mut buttons = vec![(say.show.as_str(), Press::Reveal)];
                 // 画像はエージェントがそのまま見られるので、作り直さない。
-                buttons: if is_image(file) {
-                    &[("Finder で表示", Press::Reveal)]
-                } else {
-                    &[
-                        ("Finder で表示", Press::Reveal),
-                        ("エージェント用にコピー", Press::CopyForAgent),
-                    ]
-                },
-                ..text(
-                    COPIED,
-                    match note {
-                        None => format!("「{folder}」に保存しました"),
-                        Some(Note::Cut(Cut::Longest { minutes })) => {
-                            format!("{minutes}分で止め、「{folder}」に保存しました")
-                        }
-                        Some(Note::Cut(Cut::Full)) => {
-                            "ディスクの空きが少ないので、止めて保存しました".into()
-                        }
-                        Some(Note::FellBack) => "GIF にできず、MP4 で保存しました".into(),
-                    },
-                    name(file),
-                )
-            },
-            Self::Unsaved { folder } => Text {
-                buttons: &[("別の場所に保存…", Press::SaveElsewhere)],
-                ..text(
-                    "保存できませんでした",
-                    format!("「{folder}」に書き込めません"),
-                    "撮ったものは残っています".into(),
-                )
-            },
-            Self::NotRecorded { reason } => {
-                text("撮れませんでした", (*reason).into(), String::new())
+                if !is_image(file) {
+                    buttons.push((&say.copy_for_agent, Press::CopyForAgent));
+                }
+                let how = match note {
+                    None => fill(&say.saved, &[("folder", folder)]),
+                    Some(Note::Cut(Cut::Longest { minutes })) => {
+                        let minutes = minutes.to_string();
+                        fill(&say.stopped, &[("folder", folder), ("minutes", &minutes)])
+                    }
+                    Some(Note::Cut(Cut::Full)) => say.stopped_full.clone(),
+                    Some(Note::FellBack) => say.fell_back.clone(),
+                };
+                Text {
+                    buttons,
+                    ..text(&say.copied, how, name(file))
+                }
             }
-            Self::Lost => text(
-                "見つかりませんでした",
-                "撮ったものは、もう残っていません".into(),
-                String::new(),
-            ),
-            Self::Copied { file } => text(COPIED, name(file), String::new()),
-            Self::MakingFrames => text(
-                "エージェント用にコピー中",
-                "動画から、変わった所のコマを選んでいます".into(),
-                String::new(),
-            ),
-            Self::ForAgent { files: [_] } => text(
-                COPIED,
-                "コマの画像を作れず、動画だけが入りました".into(),
-                String::new(),
-            ),
-            Self::ForAgent { files } => text(
-                "エージェントに貼り付けられます",
-                format!("動画と、コマの画像 {}枚が入りました", files.len() - 1),
-                String::new(),
-            ),
+            Self::Unsaved { folder } => Text {
+                buttons: vec![(&say.save_elsewhere, Press::SaveElsewhere)],
+                ..text(
+                    &say.not_saved,
+                    fill(&say.not_saved_text, &[("folder", folder)]),
+                    say.kept.clone(),
+                )
+            },
+            Self::NotRecorded { trouble } => plain(&say.not_taken, reason(trouble, texts)),
+            Self::Lost => plain(&say.lost, &say.lost_text),
+            Self::Copied { file } => plain(&say.copied, &name(file)),
+            Self::MakingFrames => plain(&say.making_frames, &say.making_frames_text),
+            Self::ForAgent { files: [_] } => plain(&say.copied, &say.only_video),
+            Self::ForAgent { files } => {
+                let count = (files.len() - 1).to_string();
+                plain(
+                    &say.for_agent,
+                    &fill(&say.for_agent_text, &[("count", &count)]),
+                )
+            }
         }
     }
 
@@ -183,7 +166,20 @@ impl Text {
             text: &self.text,
             file: &self.file,
             progress: self.has_progress.then_some(0.0),
-            buttons: self.buttons,
+            buttons: &self.buttons,
+            tip: self.tip,
         }
+    }
+}
+
+fn reason<'a>(trouble: &'a Trouble, texts: &'a Texts) -> &'a str {
+    let why = &texts.trouble;
+    match trouble {
+        Trouble::NoScreen => &why.no_screen,
+        Trouble::NoPicture => &why.no_picture,
+        Trouble::NotWritten => &why.not_written,
+        Trouble::Unsupported => &why.unsupported,
+        Trouble::Full => &why.full,
+        Trouble::Os(text) => text,
     }
 }

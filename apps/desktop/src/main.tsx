@@ -2,8 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./app.css";
-import { Permission } from "./permission/Permission";
-import { SettingsForm } from "./settings/SettingsForm";
+import { App } from "./App";
 
 // Rust 側への頼みごとは、この Mac の中で済む。通信の状態を待たず、失敗してもひとりでに頼み直さない。
 const requests = new QueryClient({
@@ -18,11 +17,7 @@ if (!root) throw new Error("index.html に #root がない");
 createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={requests}>
-      {location.hash === "#settings" || location.hash === "" ? (
-        <SettingsForm />
-      ) : (
-        <Permission asked={location.hash === "#reopen"} />
-      )}
+      <App page={location.hash} />
     </QueryClientProvider>
   </StrictMode>,
 );

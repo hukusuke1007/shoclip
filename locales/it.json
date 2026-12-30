@@ -1,0 +1,97 @@
+{
+  "folders": {
+    "desktop": "Scrivania",
+    "movies": "Filmati",
+    "downloads": "Download"
+  },
+  "menu": {
+    "shoot": "Acquisisci area",
+    "record": "Registra area",
+    "saveUnsaved": "Salva gli elementi non salvati…",
+    "copyImage": "Copia ultima immagine",
+    "copyVideo": "Copia ultimo video",
+    "copyForAgent": "Copia ultimo video per un agente IA",
+    "showImage": "Mostra ultima immagine nel Finder",
+    "showVideo": "Mostra ultimo video nel Finder",
+    "nothing": "Nessuna acquisizione",
+    "settings": "Impostazioni…",
+    "quit": "Esci da ShoClip",
+    "close": "Chiudi"
+  },
+  "screen": {
+    "shoot": "Trascina e rilascia per acquisire",
+    "record": "Trascina e rilascia per registrare",
+    "cancel": "Esc per annullare",
+    "stop": "Interrompi",
+    "drag": "Trascina in un’altra app",
+    "saveHere": "Salva qui"
+  },
+  "notice": {
+    "copied": "Copiato negli appunti",
+    "saved": "Salvato in {folder}",
+    "stopped": "Interrotto a {minutes} min, salvato in {folder}",
+    "stoppedFull": "Interrotto e salvato: poco spazio su disco",
+    "fellBack": "GIF non riuscita, salvato come MP4",
+    "converting": "Conversione in GIF",
+    "convertingText": "Verrà copiata al termine",
+    "show": "Mostra nel Finder",
+    "copyForAgent": "Copia per un agente IA",
+    "notSaved": "Impossibile salvare",
+    "notSavedText": "Impossibile scrivere in {folder}",
+    "kept": "L’acquisizione non è andata persa",
+    "saveElsewhere": "Salva altrove…",
+    "notTaken": "Impossibile acquisire",
+    "lost": "Non trovato",
+    "lostText": "L’acquisizione non esiste più",
+    "makingFrames": "Copia per un agente IA in corso",
+    "makingFramesText": "Scelta dei fotogrammi chiave del video",
+    "onlyVideo": "Solo video: fotogrammi non riusciti",
+    "forAgent": "Pronto da incollare nel tuo agente IA",
+    "forAgentText": "Video + immagini dei fotogrammi: {count}"
+  },
+  "trouble": {
+    "noScreen": "Schermo non trovato",
+    "noPicture": "macOS non ha fornito immagini",
+    "notWritten": "Impossibile scrivere il file",
+    "unsupported": "Impossibile registrare l’area in MP4",
+    "full": "Spazio su disco insufficiente"
+  },
+  "frames": {
+    "title": "{seconds} s in totale. Da sinistra a destra, dall’alto in basso"
+  },
+  "settings": {
+    "title": "Impostazioni di ShoClip",
+    "image": "Immagine",
+    "video": "Video",
+    "shortcut": "Scorciatoia",
+    "format": "Formato",
+    "rate": "Fotogrammi al secondo",
+    "folder": "Salva in",
+    "other": "Altro…",
+    "language": "Lingua",
+    "automatic": "Automatica (sistema)",
+    "login": "Apri al login",
+    "pressKeys": "Premi i tasti…",
+    "notRegistered": "Non registrata in macOS"
+  },
+  "refusal": {
+    "tooSimple": "Usa due o più tasti modificatori, come ⇧⌘ o ⌥⌘.",
+    "usedBySystem": "macOS usa questi tasti per le istantanee schermo.",
+    "unknownKey": "Usa una lettera, un numero o F1–F12.",
+    "usedByOther": "L’altra scorciatoia usa già questi tasti.",
+    "notRegistered": "macOS non può registrare questi tasti.",
+    "stays": "{shortcut} resta attiva",
+    "broken": "Nemmeno {shortcut} funziona",
+    "login": "macOS ha rifiutato. Controlla “Elementi login” in Impostazioni di Sistema",
+    "notSaved": "Impossibile salvare l’impostazione"
+  },
+  "permission": {
+    "ask": "Consenti la registrazione schermo",
+    "askText": "Attiva ShoClip in “Registrazione schermo e audio di sistema”.\nLe acquisizioni non vengono mai inviate altrove.",
+    "reopen": "Riapri ShoClip",
+    "reopenText": "L’autorizzazione ha effetto dopo la riapertura.",
+    "later": "Più tardi",
+    "open": "Apri Impostazioni di Sistema",
+    "reopenButton": "Riapri"
+  }
+}

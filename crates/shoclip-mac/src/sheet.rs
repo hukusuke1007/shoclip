@@ -23,28 +23,35 @@ const SMALL: f64 = 320.0;
 /// 各色の差がこれを超えたら、変わったとみなす。
 const TOLERANCE: u8 = 12;
 
-/// `clip` のコマを並べた画像を、`folder` に作る。`name` は、ファイル名と見出しに使う。
+/// `clip` のコマを並べた画像を、`folder` に作る。`name` はファイル名に使う。
+/// `title` は、全体の秒数から見出しを作る。
 ///
 /// # Errors
 /// 動画を読めないとき、または `folder` に書けないとき。
-pub fn draw(clip: &Path, folder: &Path, name: &str) -> Result<Vec<PathBuf>, String> {
+pub fn draw(
+    clip: &Path,
+    folder: &Path,
+    name: &str,
+    title: impl Fn(f64) -> String,
+) -> Result<Vec<PathBuf>, String> {
     let is_gif = clip.extension().is_some_and(|kind| kind == "gif");
     let (pictures, seconds) = if is_gif {
         from_gif(clip)?
     } else {
         from_video(clip)?
     };
+    let title = title(seconds);
     let sheets = pictures.len().div_ceil(PER_SHEET);
     pictures
         .chunks(PER_SHEET)
         .enumerate()
         .map(|(at, pictures)| {
             let part = if sheets > 1 {
-                format!("（{}/{sheets}）", at + 1)
+                format!("  {}/{sheets}", at + 1)
             } else {
                 String::new()
             };
-            let title = format!("{name}  全体 {seconds:.1} 秒。左上から時刻の順{part}");
+            let title = format!("{title}{part}");
             let file = folder.join(format!("{name} frames {}.png", at + 1));
             autoreleasepool(|_| sheet(pictures, at * PER_SHEET + 1, &title, &file))?;
             Ok(file)
@@ -238,7 +245,7 @@ mod tests {
         let file = root.path().join("clip.gif");
         clip(&file, 8);
         let (found, seconds) = from_gif(&file).unwrap();
-        let sheets = draw(&file, root.path(), "clip").unwrap();
+        let sheets = draw(&file, root.path(), "clip", |_| "clip".into()).unwrap();
 
         assert_eq!(found.len(), 8);
         assert!((seconds - 4.0).abs() < 1e-9);
@@ -256,7 +263,10 @@ mod tests {
         for name in ["clip.gif", "clip.mp4"] {
             let file = root.path().join(name);
             std::fs::write(&file, "動画ではない").unwrap();
-            assert!(draw(&file, root.path(), "clip").is_err(), "{name}");
+            assert!(
+                draw(&file, root.path(), "clip", |_| "clip".into()).is_err(),
+                "{name}"
+            );
         }
     }
 

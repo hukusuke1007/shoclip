@@ -1,0 +1,97 @@
+{
+  "folders": {
+    "desktop": "Desktop",
+    "movies": "Movies",
+    "downloads": "Downloads"
+  },
+  "menu": {
+    "shoot": "Capture Area",
+    "record": "Record Area",
+    "saveUnsaved": "Save Unsaved Items…",
+    "copyImage": "Copy Last Image",
+    "copyVideo": "Copy Last Video",
+    "copyForAgent": "Copy Last Video for Agent",
+    "showImage": "Show Last Image in Finder",
+    "showVideo": "Show Last Video in Finder",
+    "nothing": "Nothing Captured Yet",
+    "settings": "Settings…",
+    "quit": "Quit ShoClip",
+    "close": "Close"
+  },
+  "screen": {
+    "shoot": "Drag and release to capture",
+    "record": "Drag and release to start recording",
+    "cancel": "Esc to cancel",
+    "stop": "Stop",
+    "drag": "Drag into another app",
+    "saveHere": "Save Here"
+  },
+  "notice": {
+    "copied": "Copied to clipboard",
+    "saved": "Saved to {folder}",
+    "stopped": "Stopped at {minutes} min, saved to {folder}",
+    "stoppedFull": "Stopped and saved: low disk space",
+    "fellBack": "Couldn’t make a GIF, saved as MP4",
+    "converting": "Converting to GIF",
+    "convertingText": "It’ll be copied when it’s done",
+    "show": "Show in Finder",
+    "copyForAgent": "Copy for Agent",
+    "notSaved": "Couldn’t save",
+    "notSavedText": "Can’t write to {folder}",
+    "kept": "Your capture hasn’t been lost",
+    "saveElsewhere": "Save Elsewhere…",
+    "notTaken": "Couldn’t capture",
+    "lost": "Not found",
+    "lostText": "The capture no longer exists",
+    "makingFrames": "Copying for agent",
+    "makingFramesText": "Picking key frames from the video",
+    "onlyVideo": "Video only: couldn’t make frame images",
+    "forAgent": "Ready to paste into your agent",
+    "forAgentText": "Video + frame images: {count}"
+  },
+  "trouble": {
+    "noScreen": "The display wasn’t found",
+    "noPicture": "No picture came from macOS",
+    "notWritten": "Couldn’t write the file",
+    "unsupported": "This area can’t be recorded as MP4",
+    "full": "Not enough disk space"
+  },
+  "frames": {
+    "title": "{seconds} s in total. Left to right, top to bottom"
+  },
+  "settings": {
+    "title": "ShoClip Settings",
+    "image": "Image",
+    "video": "Video",
+    "shortcut": "Shortcut",
+    "format": "Format",
+    "rate": "Frame rate",
+    "folder": "Save to",
+    "other": "Other…",
+    "language": "Language",
+    "automatic": "Automatic (system)",
+    "login": "Open at login",
+    "pressKeys": "Press keys…",
+    "notRegistered": "Couldn’t register with macOS"
+  },
+  "refusal": {
+    "tooSimple": "Use two or more modifiers, such as ⇧⌘ or ⌥⌘.",
+    "usedBySystem": "macOS uses these keys for screenshots.",
+    "unknownKey": "Use a letter, a number, or F1–F12.",
+    "usedByOther": "The other shortcut already uses these keys.",
+    "notRegistered": "macOS can’t register these keys.",
+    "stays": "Still using {shortcut}",
+    "broken": "{shortcut} isn’t working either",
+    "login": "macOS refused. Check Login Items in System Settings",
+    "notSaved": "Couldn’t save the setting"
+  },
+  "permission": {
+    "ask": "Allow screen recording",
+    "askText": "Turn on ShoClip in “Screen & System Audio Recording”.\nNothing you capture is ever sent anywhere.",
+    "reopen": "Reopen ShoClip",
+    "reopenText": "The permission takes effect after reopening.",
+    "later": "Later",
+    "open": "Open System Settings",
+    "reopenButton": "Reopen"
+  }
+}

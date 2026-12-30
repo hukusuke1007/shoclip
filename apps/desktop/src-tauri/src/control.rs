@@ -12,10 +12,13 @@ use std::time::{Duration, Instant};
 
 use dispatch2::{DispatchQueue, DispatchTime};
 use objc2::MainThreadMarker;
+use objc2_app_kit::NSWorkspace;
 use shoclip_core::geometry::{Rect, frame, still};
 use shoclip_core::limits::{SPARE_BYTES, longest};
+use shoclip_core::motion::Motion;
 use shoclip_core::name;
 use shoclip_core::session::{Action, Event, Id, Kind, Session, State};
+use shoclip_core::trouble::Trouble;
 use shoclip_mac::capture::{self, Recording, Shot};
 use shoclip_mac::overlay::{Choice, Content, Frame, Hud, Press, Screen, Selection};
 use shoclip_mac::thumbnail::Thumbnail;
@@ -33,9 +36,9 @@ use crate::{tray, windows};
 pub enum Signal {
     Session(Event),
     Chosen(Choice),
-    Ended(Id, Result<(), String>),
+    Ended(Id, Result<(), Trouble>),
     /// 画像を撮れなかった
-    NotShot(Id, String),
+    NotShot(Id, Trouble),
     Progress(Id, f64),
     Stored(Id, Stored),
     /// 別の保存先を選んだ。取り消したら `None`
@@ -50,6 +53,8 @@ pub enum Signal {
     /// エージェント用のコマの画像ができた。番号は、頼んだときのもの
     Framed(u64, Clip, Vec<PathBuf>),
     Tick(Id),
+    /// 処理中のカニを、次の形にする
+    Move,
     Expired(u64),
     Press(Press),
     SaveElsewhere,
@@ -102,6 +107,8 @@ pub fn start(app: &AppHandle, service: Arc<Service>) {
         cut: None,
         copying: 0,
         unsaved: Vec::new(),
+        framing: 0,
+        motion: None,
         is_picking: false,
         is_moving: false,
         has_last: false,
@@ -155,6 +162,10 @@ struct Control {
     /// 今作っているエージェント用のコピーの番号。後からほかのものをコピーしたら、古いほうは入れない
     copying: u64,
     unsaved: Vec<Unsaved>,
+    /// 作っている途中の、エージェント用のコピーの数
+    framing: u32,
+    /// 処理中のカニの動き
+    motion: Option<Motion>,
     /// 別の保存先を選んでもらっている
     is_picking: bool,
     /// 別の保存先へ写している
@@ -199,6 +210,7 @@ impl Control {
             Signal::Opened(clip, wanted) => self.opened(clip, wanted, mtm),
             Signal::Framed(copying, clip, frames) => self.framed(copying, &clip, &frames, mtm),
             Signal::Tick(id) => self.tick(id, mtm),
+            Signal::Move => self.animate(),
             Signal::Expired(notice) => self.expired(notice),
             Signal::Press(press) => self.press(press, mtm),
             Signal::SaveElsewhere => self.save_elsewhere(mtm),
@@ -213,6 +225,38 @@ impl Control {
             Signal::GiveUp => self.give_up(mtm),
         }
         leave::set_busy(self.is_busy());
+        let (works, now) = (self.is_working(), Instant::now());
+        if let Some(motion) = &mut self.motion {
+            motion.set(works, now);
+        } else if works && moves() {
+            self.motion = Some(Motion::start(now));
+            post_after(Motion::wait(), Signal::Move);
+        }
+    }
+
+    /// 撮ったものを処理しているか。録画中は、赤い玉で示すので含めない。
+    fn is_working(&self) -> bool {
+        self.is_moving || self.framing > 0 || matches!(self.session.state(), State::Storing { .. })
+    }
+
+    /// 動き出すのはいつも、次の形の知らせを1つだけ出しているとき。
+    fn animate(&mut self) {
+        let Some(motion) = self.motion else { return };
+        let frame = motion.frame(Instant::now());
+        // 前の動きが止まる前に、次の録画が始まった。
+        let hides = self.recording.is_some();
+        match frame {
+            Some(_) if hides => {}
+            Some(frame) => tray::show_moving(&self.app, frame),
+            None => {
+                self.motion = None;
+                if !hides {
+                    tray::stop_moving(&self.app);
+                }
+                return;
+            }
+        }
+        post_after(Motion::wait(), Signal::Move);
     }
 
     /// 今終わると、撮ったものを失うか。
@@ -233,12 +277,13 @@ impl Control {
             Some(Action::ShowSelection(kind)) => {
                 self.close_notice();
                 self.selection = None;
+                let texts = &self.service.texts().screen;
                 let hint = match kind {
-                    Kind::Video => "ドラッグして離すと、録画が始まる",
-                    Kind::Image => "ドラッグして離すと、画像を撮る",
+                    Kind::Video => &texts.record,
+                    Kind::Image => &texts.shoot,
                 };
                 let choose = |choice| post(Signal::Chosen(choice));
-                self.selection = Some(Selection::show(hint, choose, mtm));
+                self.selection = Some(Selection::show(&[hint, &texts.cancel], choose, mtm));
             }
             Some(Action::HideSelection) => self.selection = None,
             Some(Action::Start(id)) => self.record(id, mtm),
@@ -279,13 +324,14 @@ impl Control {
         self.began = None;
         self.copying += 1;
         if is_full(&shot) {
-            return self.failed(id, "ディスクの空きが足りません", mtm);
+            return self.failed(id, &Trouble::Full, mtm);
         }
         // 録画から外すアプリとして見つかるように、撮り始める前に出す。
         self.frame = Some(Frame::show(&screen, region, mtm));
         let content = Content::Recording {
             time: "0:00",
             shortcut: &settings.shortcut.to_string(),
+            stop: &self.service.texts().screen.stop,
         };
         self.hud = Some(Hud::show(&screen, region, &content, Rc::new(press), mtm));
         tray::start_recording(&self.app);
@@ -409,7 +455,7 @@ impl Control {
     }
 
     /// 1枚も撮れなかった、または書けなかった。
-    fn failed(&mut self, id: Id, reason: &str, mtm: MainThreadMarker) {
+    fn failed(&mut self, id: Id, trouble: &Trouble, mtm: MainThreadMarker) {
         self.finish();
         self.job = None;
         self.session.on(Event::Ended(id));
@@ -417,7 +463,7 @@ impl Control {
         if self.quits.is_some() {
             self.leave_if_asked(mtm);
         } else if permission::is_allowed() {
-            self.say(&Notice::NotRecorded { reason }, None, mtm);
+            self.say(&Notice::NotRecorded { trouble }, None, mtm);
         } else {
             windows::show_permission(&self.app);
         }
@@ -478,6 +524,7 @@ impl Control {
     fn copy_for_agent(&mut self, clip: Clip, mtm: MainThreadMarker) {
         self.say(&Notice::MakingFrames, clip.thumbnail.as_ref(), mtm);
         self.copying += 1;
+        self.framing += 1;
         let (service, copying) = (self.service.clone(), self.copying);
         thread::spawn(move || {
             let frames = store::frames(&service, &clip.file);
@@ -486,6 +533,7 @@ impl Control {
     }
 
     fn framed(&mut self, copying: u64, clip: &Clip, frames: &[PathBuf], mtm: MainThreadMarker) {
+        self.framing -= 1;
         if copying != self.copying {
             return;
         }
@@ -577,7 +625,7 @@ impl Control {
         let Some((screen, region)) = place.or_else(below_menu) else {
             return;
         };
-        let text = notice.text();
+        let text = notice.text(self.service.texts());
         let message = text.message(thumbnail.map(Thumbnail::image), notice.files());
         let content = Content::Message(message);
         self.hud = Some(Hud::show(&screen, region, &content, Rc::new(press), mtm));
@@ -648,6 +696,11 @@ impl Control {
             leave::leave(&self.app, mtm);
         }
     }
+}
+
+/// 動きを減らす設定なら、動かさない。
+fn moves() -> bool {
+    !NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion()
 }
 
 fn is_full(shot: &Shot) -> bool {

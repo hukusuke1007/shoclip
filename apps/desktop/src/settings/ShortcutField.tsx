@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Shortcut } from "../api";
 import { useEventListener } from "../effects/useEventListener";
+import { useTexts } from "../texts";
 
 interface Props {
   /** `<id>-label` という名前の見出しと組にする */
@@ -15,6 +16,7 @@ interface Props {
 const MODIFIER = /^(Shift|Control|Alt|Meta)(Left|Right)$|^(CapsLock|Fn)$/;
 
 export function ShortcutField({ id, shortcut, refused, onWait, onKeys }: Props) {
+  const texts = useTexts();
   const [waits, setWaits] = useState(false);
 
   const cancel = () => {
@@ -36,7 +38,7 @@ export function ShortcutField({ id, shortcut, refused, onWait, onKeys }: Props) 
     onKeys({ control, option, shift, command, key: event.code });
   });
 
-  const label = waits ? "キーを押してください" : (refused ?? shortcut);
+  const label = waits ? texts.settings.pressKeys : (refused ?? shortcut);
   return (
     <button
       type="button"

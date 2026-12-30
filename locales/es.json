@@ -1,0 +1,97 @@
+{
+  "folders": {
+    "desktop": "Escritorio",
+    "movies": "Vídeos",
+    "downloads": "Descargas"
+  },
+  "menu": {
+    "shoot": "Capturar área",
+    "record": "Grabar área",
+    "saveUnsaved": "Guardar elementos sin guardar…",
+    "copyImage": "Copiar última imagen",
+    "copyVideo": "Copiar último vídeo",
+    "copyForAgent": "Copiar último vídeo para un agente de IA",
+    "showImage": "Mostrar última imagen en el Finder",
+    "showVideo": "Mostrar último vídeo en el Finder",
+    "nothing": "Aún no hay capturas",
+    "settings": "Ajustes…",
+    "quit": "Salir de ShoClip",
+    "close": "Cerrar"
+  },
+  "screen": {
+    "shoot": "Arrastra y suelta para capturar",
+    "record": "Arrastra y suelta para empezar a grabar",
+    "cancel": "Esc para cancelar",
+    "stop": "Detener",
+    "drag": "Arrastra a otra app",
+    "saveHere": "Guardar aquí"
+  },
+  "notice": {
+    "copied": "Copiado en el portapapeles",
+    "saved": "Guardado en {folder}",
+    "stopped": "Detenido a los {minutes} min, guardado en {folder}",
+    "stoppedFull": "Detenido y guardado: poco espacio en disco",
+    "fellBack": "No se pudo crear el GIF, guardado como MP4",
+    "converting": "Convirtiendo a GIF",
+    "convertingText": "Se copiará al terminar",
+    "show": "Mostrar en el Finder",
+    "copyForAgent": "Copiar para un agente de IA",
+    "notSaved": "No se pudo guardar",
+    "notSavedText": "No se puede escribir en {folder}",
+    "kept": "La captura no se ha perdido",
+    "saveElsewhere": "Guardar en otro lugar…",
+    "notTaken": "No se pudo capturar",
+    "lost": "No encontrado",
+    "lostText": "La captura ya no existe",
+    "makingFrames": "Copiando para un agente de IA",
+    "makingFramesText": "Eligiendo los fotogramas clave del vídeo",
+    "onlyVideo": "Solo el vídeo: no se pudieron extraer fotogramas",
+    "forAgent": "Listo para pegar en tu agente de IA",
+    "forAgentText": "Vídeo + imágenes de fotogramas: {count}"
+  },
+  "trouble": {
+    "noScreen": "No se encontró la pantalla",
+    "noPicture": "macOS no envió ninguna imagen",
+    "notWritten": "No se pudo escribir el archivo",
+    "unsupported": "Esta área no se puede grabar en MP4",
+    "full": "No hay suficiente espacio en disco"
+  },
+  "frames": {
+    "title": "{seconds} s en total. De izquierda a derecha y de arriba abajo"
+  },
+  "settings": {
+    "title": "Ajustes de ShoClip",
+    "image": "Imagen",
+    "video": "Vídeo",
+    "shortcut": "Atajo",
+    "format": "Formato",
+    "rate": "Fotogramas por segundo",
+    "folder": "Guardar en",
+    "other": "Otra…",
+    "language": "Idioma",
+    "automatic": "Automático (sistema)",
+    "login": "Abrir al iniciar sesión",
+    "pressKeys": "Pulsa las teclas…",
+    "notRegistered": "No se registró en macOS"
+  },
+  "refusal": {
+    "tooSimple": "Usa dos o más teclas modificadoras, como ⇧⌘ o ⌥⌘.",
+    "usedBySystem": "macOS usa estas teclas para las capturas de pantalla.",
+    "unknownKey": "Usa una letra, un número o F1–F12.",
+    "usedByOther": "El otro atajo ya usa estas teclas.",
+    "notRegistered": "macOS no puede registrar estas teclas.",
+    "stays": "{shortcut} sigue activo",
+    "broken": "{shortcut} tampoco funciona",
+    "login": "macOS lo rechazó. Revisa «Ítems de inicio» en Ajustes del Sistema",
+    "notSaved": "No se pudo guardar el ajuste"
+  },
+  "permission": {
+    "ask": "Permite grabar la pantalla",
+    "askText": "Activa ShoClip en «Grabación de pantalla y del audio del sistema».\nTus capturas nunca se envían a ningún sitio.",
+    "reopen": "Vuelve a abrir ShoClip",
+    "reopenText": "El permiso se aplica al volver a abrir.",
+    "later": "Más tarde",
+    "open": "Abrir Ajustes del Sistema",
+    "reopenButton": "Volver a abrir"
+  }
+}

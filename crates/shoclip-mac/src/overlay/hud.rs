@@ -21,7 +21,9 @@ use super::screen::Screen;
 const BAR: f64 = 40.0;
 const PADDING: f64 = 12.0;
 const THUMBNAIL: f64 = 112.0;
+/// 文の幅。言語によって長さが違うので、この間で広げる。
 const TEXT: f64 = 236.0;
+const WIDEST: f64 = 340.0;
 const LINE: f64 = 20.0;
 const BUTTON: f64 = 24.0;
 
@@ -34,7 +36,12 @@ pub enum Press {
 }
 
 pub enum Content<'a> {
-    Recording { time: &'a str, shortcut: &'a str },
+    Recording {
+        time: &'a str,
+        shortcut: &'a str,
+        /// 停止ボタンの文字
+        stop: &'a str,
+    },
     Message(Message<'a>),
 }
 
@@ -44,6 +51,8 @@ pub struct Message<'a> {
     pub thumbnail: Option<&'a CGImage>,
     /// 縮小画像をドラッグしたときに渡すもの
     pub files: &'a [PathBuf],
+    /// ドラッグできることの案内
+    pub tip: &'a str,
     pub title: &'a str,
     pub text: &'a str,
     /// 最後の行。長いファイル名は、途中を省く
@@ -57,13 +66,14 @@ pub struct Message<'a> {
 pub struct Hud {
     panel: Retained<Panel>,
     time: Option<Retained<NSTextField>>,
-    progress: Option<Retained<Boxed>>,
+    /// 進み具合と、終わったときの幅
+    progress: Option<(Retained<Boxed>, f64)>,
 }
 
 struct Made {
     view: Retained<Boxed>,
     time: Option<Retained<NSTextField>>,
-    progress: Option<Retained<Boxed>>,
+    progress: Option<(Retained<Boxed>, f64)>,
 }
 
 impl Hud {
@@ -105,8 +115,8 @@ impl Hud {
     }
 
     pub fn set_progress(&self, progress: f64) {
-        if let Some(bar) = &self.progress {
-            bar.setFrameSize(CGSize::new(TEXT * progress.clamp(0.0, 1.0), 6.0));
+        if let Some((bar, full)) = &self.progress {
+            bar.setFrameSize(CGSize::new(full * progress.clamp(0.0, 1.0), 6.0));
         }
     }
 
@@ -136,12 +146,22 @@ pub fn draw(content: &Content<'_>, mtm: MainThreadMarker) -> Option<Vec<u8>> {
 
 fn make(content: &Content<'_>, press: Rc<dyn Fn(Press)>, mtm: MainThreadMarker) -> Made {
     match content {
-        Content::Recording { time, shortcut } => bar(time, shortcut, press, mtm),
+        Content::Recording {
+            time,
+            shortcut,
+            stop,
+        } => bar(time, shortcut, stop, press, mtm),
         Content::Message(message) => card(message, &press, mtm),
     }
 }
 
-fn bar(time: &str, shortcut: &str, press: Rc<dyn Fn(Press)>, mtm: MainThreadMarker) -> Made {
+fn bar(
+    time: &str,
+    shortcut: &str,
+    stop: &str,
+    press: Rc<dyn Fn(Press)>,
+    mtm: MainThreadMarker,
+) -> Made {
     let view = Boxed::new(Rect::new(0.0, 0.0, 0.0, BAR), mtm);
     let mut x = 16.0;
     let mut put = |part: &NSView, width: f64, height: f64, gap: f64| {
@@ -161,7 +181,7 @@ fn bar(time: &str, shortcut: &str, press: Rc<dyn Fn(Press)>, mtm: MainThreadMark
     put(&hint, size.width, size.height, PADDING);
 
     let stop = Button::new(
-        "停止",
+        stop,
         (Color::STOP, Color::STOP_HOVER),
         move || press(Press::Stop),
         mtm,
@@ -197,7 +217,7 @@ fn card(message: &Message<'_>, press: &Rc<dyn Fn(Press)>, mtm: MainThreadMarker)
     let mut height: f64 = 0.0;
 
     if let Some(image) = message.thumbnail {
-        let tall = thumbnail(image, message.files, x, &view, mtm);
+        let tall = thumbnail(image, message, x, &view, mtm);
         height = height.max(tall);
         x += THUMBNAIL + PADDING;
     }
@@ -211,6 +231,12 @@ fn card(message: &Message<'_>, press: &Rc<dyn Fn(Press)>, mtm: MainThreadMarker)
         (message.text, &plain, Color::INK),
         (message.file, &plain, Color::SUB),
     ];
+    // ファイル名は、広げずに途中を省く。
+    let needed = says[..2].iter().map(|(line, font, color)| {
+        // 文字の左右の余白は、下で枠を広げて入れる。
+        label(line, font, *color, mtm).frame().size.width.ceil() - 4.0
+    });
+    let wide = needed.fold(TEXT, f64::max).min(WIDEST);
     let lines = says.iter().filter(|(line, ..)| !line.is_empty());
     #[allow(clippy::cast_precision_loss)]
     let count = lines.clone().count() as f64 + if message.progress.is_some() { 1.0 } else { 0.0 };
@@ -232,21 +258,21 @@ fn card(message: &Message<'_>, press: &Rc<dyn Fn(Press)>, mtm: MainThreadMarker)
     let mut progress = None;
     for (at, (line, font, color)) in lines.enumerate() {
         let part = label(line, font, *color, mtm);
-        part.setFrame(rect(Rect::new(x - 2.0, y + 2.0, TEXT + 4.0, 17.0)));
+        part.setFrame(rect(Rect::new(x - 2.0, y + 2.0, wide + 4.0, 17.0)));
         view.addSubview(&part);
         y += LINE;
         if let Some(value) = message.progress.filter(|_| at == 0) {
-            let track = Boxed::new(Rect::new(x, y + 7.0, TEXT, 6.0), mtm);
+            let track = Boxed::new(Rect::new(x, y + 7.0, wide, 6.0), mtm);
             fill(&track, &Color::CONTROL.ns(), 3.0);
-            let done = Boxed::new(Rect::new(0.0, 0.0, TEXT * value, 6.0), mtm);
+            let done = Boxed::new(Rect::new(0.0, 0.0, wide * value, 6.0), mtm);
             fill(&done, &Color::INK.ns(), 3.0);
             track.addSubview(&done);
             view.addSubview(&track);
-            progress = Some(done);
+            progress = Some((done, wide));
             y += LINE;
         }
     }
-    x += TEXT + PADDING;
+    x += wide + PADDING;
 
     if let Some(width) = buttons.iter().map(|button| button.width()).reduce(f64::max) {
         let mut y = PADDING + (height - stacked) / 2.0;
@@ -268,7 +294,7 @@ fn card(message: &Message<'_>, press: &Rc<dyn Fn(Press)>, mtm: MainThreadMarker)
 
 fn thumbnail(
     image: &CGImage,
-    files: &[PathBuf],
+    message: &Message<'_>,
     x: f64,
     view: &NSView,
     mtm: MainThreadMarker,
@@ -278,7 +304,7 @@ fn thumbnail(
     // 縦長の範囲では、高さを抑えて中央に置く。
     let tall = (THUMBNAIL * ratio).round().clamp(40.0, 72.0);
     let place = Rect::new(x, PADDING, THUMBNAIL, tall);
-    let part = Handle::new(place, files.to_vec(), mtm);
+    let part = Handle::new(place, message.files.to_vec(), message.tip, mtm);
     let picture = NSImage::initWithCGImage_size(NSImage::alloc(), image, CGSize::new(0.0, 0.0));
     part.setImage(Some(&picture));
     part.setImageScaling(NSImageScaling::ScaleProportionallyUpOrDown);

@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use serde_json::{Value, json};
+use shoclip_core::language::Language;
 use shoclip_core::session::Kind;
 use shoclip_core::settings::{Folder, Settings};
 use shoclip_core::shortcut::Shortcut;
@@ -9,6 +10,7 @@ use shoclip_core::shortcut::Shortcut;
 use crate::files::{Files, NotPlaced, Record, place};
 use crate::request::{Failure, FolderChoice, Refusal, Request};
 use crate::system::System;
+use crate::texts::Texts;
 
 const KINDS: [Kind; 2] = [Kind::Video, Kind::Image];
 
@@ -52,6 +54,17 @@ impl Service {
     #[must_use]
     pub fn settings(&self) -> Settings {
         self.state().record.settings.clone()
+    }
+
+    /// 今の言語の文。
+    #[must_use]
+    pub fn texts(&self) -> &'static Texts {
+        Texts::of(self.language())
+    }
+
+    fn language(&self) -> Language {
+        let chosen = self.state().record.settings.language;
+        chosen.unwrap_or_else(|| self.system.language())
     }
 
     #[must_use]
@@ -157,6 +170,10 @@ impl Service {
                     Err(Failure::NotAllowed)
                 }
             })?,
+            Request::SetImageFormat { format } => self.change(|settings| {
+                settings.image_format = format;
+                Ok(())
+            })?,
             Request::SetFolder { folder } => self.set_folder(match folder {
                 FolderChoice::Desktop => Folder::Desktop,
                 FolderChoice::Movies => Folder::Movies,
@@ -187,6 +204,10 @@ impl Service {
                     .open_at_login(opens)
                     .map_err(|_| Failure::LoginRefused)?;
             }
+            Request::SetLanguage { language } => self.change(|settings| {
+                settings.language = language;
+                Ok(())
+            })?,
             Request::AskPermission => {
                 self.system.ask_permission();
                 return Ok(Value::Null);
@@ -205,24 +226,28 @@ impl Service {
 
     fn view(&self) -> Value {
         let opens_at_login = self.system.opens_at_login();
+        let shown = self.language();
         let state = self.state();
         let settings = &state.record.settings;
         json!({
             "format": settings.format,
             "rate": settings.rate(),
             "rates": settings.format.rates(),
+            "imageFormat": settings.image_format,
             "folder": match settings.folder {
                 Folder::Desktop => "desktop",
                 Folder::Movies => "movies",
                 Folder::Downloads => "downloads",
                 Folder::Other(_) => "other",
             },
-            "folderName": name_of(&settings.folder),
+            "folderName": Texts::of(shown).folder(&settings.folder),
             "shortcut": settings.shortcut.to_string(),
             "hasShortcut": state.working.contains(&Kind::Video),
             "imageShortcut": settings.image_shortcut.to_string(),
             "hasImageShortcut": state.working.contains(&Kind::Image),
             "opensAtLogin": opens_at_login,
+            "language": settings.language,
+            "shownLanguage": shown,
         })
     }
 
@@ -277,20 +302,5 @@ impl Service {
             *settings.shortcut_mut(kind) = shortcut;
             Ok(())
         })
-    }
-}
-
-/// 画面に出す、保存先の名前。
-#[must_use]
-pub fn name_of(folder: &Folder) -> String {
-    match folder {
-        Folder::Desktop => "デスクトップ".into(),
-        Folder::Movies => "ムービー".into(),
-        Folder::Downloads => "ダウンロード".into(),
-        // ディスクの一番上を選ぶと、最後の名前がない。
-        Folder::Other(folder) => folder.file_name().map_or_else(
-            || folder.display().to_string(),
-            |name| name.to_string_lossy().into_owned(),
-        ),
     }
 }

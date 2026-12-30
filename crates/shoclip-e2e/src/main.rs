@@ -8,6 +8,7 @@ use std::sync::Arc;
 use std::thread;
 
 use serde_json::{Value, json};
+use shoclip_core::language::Language;
 use shoclip_e2e::Fake;
 use shoclip_service::{Request, Service};
 
@@ -35,6 +36,7 @@ fn main() -> io::Result<()> {
     let listener = TcpListener::bind(format!("127.0.0.1:{port}"))?;
     let root = tempfile::tempdir()?;
     let fake = Fake::new(root.path())?;
+    fake.state().language = Language::of(&option("--language").unwrap_or_default());
     let config: Value = serde_json::from_str(CONFIG)?;
     let csp = &config["app"]["security"]["csp"];
     let app = Arc::new(App {
@@ -199,6 +201,7 @@ fn kind(path: &Path) -> &'static str {
         Some("html") => "text/html; charset=utf-8",
         Some("js") => "text/javascript",
         Some("css") => "text/css",
+        Some("svg") => "image/svg+xml",
         _ => "application/octet-stream",
     }
 }

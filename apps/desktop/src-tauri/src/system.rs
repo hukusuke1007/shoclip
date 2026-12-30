@@ -1,6 +1,7 @@
 //! OS に頼むこと。
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::channel;
 
@@ -11,12 +12,13 @@ use objc2::rc::Retained;
 use objc2_app_kit::{
     NSApplication, NSModalResponse, NSModalResponseOK, NSOpenPanel, NSPasteboard, NSWorkspace,
 };
-use objc2_foundation::{NSArray, NSString, NSURL};
+use objc2_foundation::{NSArray, NSLocale, NSString, NSURL};
 use objc2_service_management::{SMAppService, SMAppServiceStatus};
+use shoclip_core::language::Language;
 use shoclip_core::session::{Event, Kind};
 use shoclip_core::shortcut::Shortcut;
 use shoclip_mac::clipboard::{self, Picture};
-use shoclip_service::System;
+use shoclip_service::{Service, System};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{
     GlobalShortcutExt, Shortcut as Keys, ShortcutEvent, ShortcutState,
@@ -81,6 +83,7 @@ impl System for Desktop {
     fn pick_folder(&self, now: &Path) -> Option<PathBuf> {
         let (picked, answer) = channel();
         let now = now.to_owned();
+        let prompt = &self.app.state::<Arc<Service>>().texts().screen.save_here;
         DispatchQueue::main().exec_async(move || {
             let Some(mtm) = MainThreadMarker::new() else {
                 return;
@@ -89,7 +92,7 @@ impl System for Desktop {
             panel.setCanChooseDirectories(true);
             panel.setCanChooseFiles(false);
             panel.setCanCreateDirectories(true);
-            panel.setPrompt(Some(&NSString::from_str("ここに保存")));
+            panel.setPrompt(Some(&NSString::from_str(prompt)));
             panel.setDirectoryURL(NSURL::from_directory_path(&now).as_deref());
             let chosen = panel.clone();
             let answered = RcBlock::new(move |response: NSModalResponse| {
@@ -119,6 +122,11 @@ impl System for Desktop {
                 .then_some(kind)
         };
         wanted.iter().filter_map(register).collect()
+    }
+
+    fn language(&self) -> Language {
+        let first = NSLocale::preferredLanguages().firstObject();
+        Language::of(&first.map(|one| one.to_string()).unwrap_or_default())
     }
 
     fn opens_at_login(&self) -> bool {

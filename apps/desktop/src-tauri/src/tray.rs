@@ -3,7 +3,8 @@
 use std::sync::Arc;
 
 use objc2::MainThreadMarker;
-use objc2_app_kit::{NSFont, NSStatusBarButton};
+use objc2::rc::Retained;
+use objc2_app_kit::{NSFont, NSImage, NSStatusBarButton};
 use shoclip_core::session::{Event, Kind};
 use shoclip_core::shortcut::Shortcut;
 use shoclip_mac::menu_bar;
@@ -21,6 +22,13 @@ const TRAY: &str = "tray";
 const CLIP: Image<'_> = include_image!("icons/tray-clip.png");
 /// 録画中の形の元にする
 const CRAB: &[u8] = include_bytes!("../icons/tray-clip.png");
+
+/// 処理中に順に出す形を、横に並べたもの
+const CRAB_MOVING: &[u8] = include_bytes!("../icons/tray-clip-moving.png");
+
+thread_local! {
+    static MOVING: Vec<Retained<NSImage>> = menu_bar::moving(CRAB_MOVING);
+}
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let tray = TrayIconBuilder::with_id(TRAY)
@@ -86,6 +94,23 @@ pub fn stop_recording(app: &AppHandle) {
     });
 }
 
+/// 処理中の `frame` 番目の形にする。
+pub fn show_moving(app: &AppHandle, frame: usize) {
+    change(app, |tray| {
+        with_button(tray, move |button| {
+            MOVING.with(|frames| {
+                if let Some(image) = frames.get(frame) {
+                    button.setImage(Some(image));
+                }
+            });
+        })
+    });
+}
+
+pub fn stop_moving(app: &AppHandle) {
+    change(app, |tray| tray.set_icon_templated(Some(CLIP)));
+}
+
 /// メニューを作り直す。
 pub fn refresh() {
     post(Signal::Refresh);
@@ -103,59 +128,49 @@ fn change(app: &AppHandle, change: impl FnOnce(&TrayIcon) -> tauri::Result<()>) 
 
 fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let service = app.state::<Arc<Service>>();
+    let texts = &service.texts().menu;
     let item =
         |id: &str, text: &str, key: Option<&str>| MenuItem::with_id(app, id, text, true, key);
     let settings = service.settings();
-    let keys = [&settings.shortcut, &settings.image_shortcut].map(accelerator);
     let line = || PredefinedMenuItem::separator(app);
+    let key = accelerator(&settings.image_shortcut);
+    let shoot = item("shoot", &texts.shoot, Some(&key))?;
+    let key = accelerator(&settings.shortcut);
+    let record = item("record", &texts.record, Some(&key))?;
 
-    let menu = Menu::with_items(
-        app,
-        &[
-            &item("record", "範囲を録画", Some(&keys[0]))?,
-            &item("shoot", "範囲の画像を撮る", Some(&keys[1]))?,
-            &line()?,
-        ],
-    )?;
+    let menu = Menu::with_items(app, &[&shoot, &record, &line()?])?;
     let mut clips: Vec<MenuItem<Wry>> = Vec::new();
     if crate::control::has_unsaved() {
-        clips.push(item("save", "保存できなかったものを保存…", None)?);
+        clips.push(item("save", &texts.save_unsaved, None)?);
     }
     if let Some(last) = service.last() {
-        let is_image = is_image(&last);
-        let what = if is_image { "画像" } else { "動画" };
-        clips.push(item("copy", &format!("前回の{what}をコピー"), None)?);
-        if !is_image {
-            clips.push(item("agent", "前回の動画をエージェント用にコピー", None)?);
+        if is_image(&last) {
+            clips.push(item("copy", &texts.copy_image, None)?);
+            clips.push(item("reveal", &texts.show_image, None)?);
+        } else {
+            clips.push(item("copy", &texts.copy_video, None)?);
+            clips.push(item("agent", &texts.copy_for_agent, None)?);
+            clips.push(item("reveal", &texts.show_video, None)?);
         }
-        clips.push(item(
-            "reveal",
-            &format!("前回の{what}を Finder で表示"),
-            None,
-        )?);
     }
     if clips.is_empty() {
-        clips.push(MenuItem::new(
-            app,
-            "まだ何も撮っていません",
-            false,
-            None::<&str>,
-        )?);
+        clips.push(MenuItem::new(app, &texts.nothing, false, None::<&str>)?);
     }
     let clips: Vec<&dyn IsMenuItem<Wry>> = clips.iter().map(|one| one as _).collect();
     menu.append_items(&clips)?;
     menu.append_items(&[
         &line()?,
-        &item("settings", "設定…", Some("Command+,"))?,
-        &item("quit", "ShoClip を終了", Some("Command+Q"))?,
+        &item("settings", &texts.settings, Some("Command+,"))?,
+        &item("quit", &texts.quit, Some("Command+Q"))?,
     ])?;
     Ok(menu)
 }
 
 /// 設定の窓を使っている間のキー。Dock に出ないので、メニュー自体は見えない。
 pub fn app_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
-    let quit = MenuItem::with_id(app, "quit", "ShoClip を終了", true, Some("Command+Q"))?;
-    let close = PredefinedMenuItem::close_window(app, Some("閉じる"))?;
+    let texts = &app.state::<Arc<Service>>().texts().menu;
+    let quit = MenuItem::with_id(app, "quit", &texts.quit, true, Some("Command+Q"))?;
+    let close = PredefinedMenuItem::close_window(app, Some(&texts.close))?;
     let submenu = Submenu::with_items(app, "ShoClip", true, &[&close, &quit])?;
     Menu::with_items(app, &[&submenu])
 }
@@ -202,6 +217,13 @@ mod tests {
             key: key.into(),
             ..Shortcut::video()
         }
+    }
+
+    #[test]
+    fn the_moving_crab_has_every_frame() {
+        let frames = menu_bar::moving(CRAB_MOVING).len();
+
+        assert_eq!(frames, shoclip_core::motion::FRAMES as usize);
     }
 
     #[test]

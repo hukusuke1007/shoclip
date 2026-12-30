@@ -33,6 +33,7 @@ use objc2_screen_capture_kit::{
     SCStreamOutputType,
 };
 use shoclip_core::geometry::Frame;
+use shoclip_core::trouble::Trouble;
 
 use crate::dictionary::dictionary;
 
@@ -64,7 +65,7 @@ pub enum Notice {
     /// 最初の1枚が撮れた
     Started,
     /// 書き終わったか、書けなかった。最初の1回だけを使う
-    Ended(Result<Take, String>),
+    Ended(Result<Take, Trouble>),
 }
 
 /// 撮っている最中の録画。
@@ -144,7 +145,7 @@ pub fn start(shot: Shot, notify: impl Fn(Notice) + Send + Sync + 'static) -> Rec
     let waiting = shared.clone();
     shared.after(START_LIMIT, move || {
         if waiting.work().0.first.is_none() {
-            waiting.fail("画面を撮り始められませんでした".into());
+            waiting.fail(Trouble::NoPicture);
         }
     });
     Recording(shared)
@@ -192,7 +193,7 @@ impl Shared {
         unsafe { stream.startCaptureWithCompletionHandler(Some(&started)) };
     }
 
-    fn build(self: &Arc<Self>, content: &SCShareableContent) -> Result<Parts, String> {
+    fn build(self: &Arc<Self>, content: &SCShareableContent) -> Result<Parts, Trouble> {
         let shot = &self.shot;
         let stream_of = |output: &Output| {
             // SAFETY: どれも、今の画面の一覧から取った有効なオブジェクトを渡す。
@@ -211,7 +212,7 @@ impl Shared {
                         Some(&self.queue),
                     )
                     .map_err(|error| describe(Some(&error)))?;
-                Ok::<_, String>(stream)
+                Ok::<_, Trouble>(stream)
             }
         };
         let output = Output::new(Arc::downgrade(self));
@@ -292,7 +293,7 @@ impl Shared {
         else {
             work.discard();
             drop(guard);
-            return self.lose("1枚も撮れませんでした".into());
+            return self.lose(Trouble::NoPicture);
         };
         drop(guard);
 
@@ -330,12 +331,12 @@ impl Shared {
         // 書き終わった後に届いても、受け取る側が捨てる。
         let waiting = self.clone();
         self.after(FINISH_LIMIT, move || {
-            (waiting.notify)(Notice::Ended(Err("動画を書き終えられませんでした".into())));
+            (waiting.notify)(Notice::Ended(Err(Trouble::NotWritten)));
         });
     }
 
     /// 書き続けられないので、捨てて終わる。
-    fn fail(&self, error: String) {
+    fn fail(&self, error: Trouble) {
         let mut guard = self.work();
         if guard.0.phase == Phase::Closed {
             return;
@@ -347,14 +348,14 @@ impl Shared {
     }
 
     /// 使えないファイルを片付けて、撮れなかったことを知らせる。
-    fn lose(&self, error: String) {
+    fn lose(&self, error: Trouble) {
         remove(&self.shot.file);
         (self.notify)(Notice::Ended(Err(error)));
     }
 }
 
 impl Work {
-    fn write(&mut self, image: CFRetained<CVImageBuffer>, time: CMTime) -> Result<(), String> {
+    fn write(&mut self, image: CFRetained<CVImageBuffer>, time: CMTime) -> Result<(), Trouble> {
         let Some(parts) = &self.parts else {
             return Ok(());
         };
@@ -421,14 +422,14 @@ fn remove(file: &Path) {
 pub(crate) fn everything_but_us(
     content: &SCShareableContent,
     display: u32,
-) -> Result<Retained<SCContentFilter>, String> {
+) -> Result<Retained<SCContentFilter>, Trouble> {
     // SAFETY: どれも、今の画面の一覧から取った有効なオブジェクトを渡す。
     unsafe {
         let displays = content.displays();
         let display = displays
             .iter()
             .find(|one| one.displayID() == display)
-            .ok_or("撮る画面が見つかりません")?;
+            .ok_or(Trouble::NoScreen)?;
         Ok(
             SCContentFilter::initWithDisplay_excludingApplications_exceptingWindows(
                 SCContentFilter::alloc(),
@@ -482,7 +483,7 @@ type Writer = (
     Retained<AVAssetWriterInputPixelBufferAdaptor>,
 );
 
-fn writer(shot: &Shot) -> Result<Writer, String> {
+fn writer(shot: &Shot) -> Result<Writer, Trouble> {
     let (width, height) = (shot.frame.width, shot.frame.height);
     let number = |value: f64| -> Retained<AnyObject> { NSNumber::new_f64(value).into() };
     let text = |value: Option<&'static NSString>| -> Retained<AnyObject> {
@@ -492,7 +493,7 @@ fn writer(shot: &Shot) -> Result<Writer, String> {
         )
     };
     let pixels = f64::from(width) * f64::from(height);
-    let path = shot.file.to_str().ok_or("保存先の名前を読めません")?;
+    let path = shot.file.to_str().ok_or(Trouble::NotWritten)?;
 
     // SAFETY: 設定の値は、キーが求める型に合わせてある。
     unsafe {
@@ -522,7 +523,7 @@ fn writer(shot: &Shot) -> Result<Writer, String> {
             (AVVideoCompressionPropertiesKey, compression.into()),
         ]);
         let (Some(mp4), Some(video)) = (AVFileTypeMPEG4, AVMediaTypeVideo) else {
-            return Err("この macOS では MP4 を作れません".into());
+            return Err(Trouble::Unsupported);
         };
         let url = NSURL::fileURLWithPath(&NSString::from_str(path));
         let writer = AVAssetWriter::assetWriterWithURL_fileType_error(&url, mp4)
@@ -536,7 +537,7 @@ fn writer(shot: &Shot) -> Result<Writer, String> {
         input.setExpectsMediaDataInRealTime(true);
         let adaptor = AVAssetWriterInputPixelBufferAdaptor::assetWriterInputPixelBufferAdaptorWithAssetWriterInput_sourcePixelBufferAttributes(&input, None);
         if !writer.canAddInput(&input) {
-            return Err("この大きさの動画は作れません".into());
+            return Err(Trouble::Unsupported);
         }
         writer.addInput(&input);
         if !writer.startWriting() {
@@ -570,18 +571,11 @@ fn status(sample: &CMSampleBuffer) -> Option<SCFrameStatus> {
     }
 }
 
-pub(crate) fn describe(error: Option<&NSError>) -> String {
-    error.map_or_else(
-        || "画面を撮れませんでした".into(),
-        |error| {
-            format!(
-                "{}（{} {}）",
-                error.localizedDescription(),
-                error.domain(),
-                error.code()
-            )
-        },
-    )
+pub(crate) fn describe(error: Option<&NSError>) -> Trouble {
+    error.map_or(Trouble::NoPicture, |error| {
+        let text = error.localizedDescription();
+        Trouble::Os(format!("{text} ({} {})", error.domain(), error.code()))
+    })
 }
 
 define_class!(

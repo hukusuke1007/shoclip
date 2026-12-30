@@ -1,0 +1,97 @@
+{
+  "folders": {
+    "desktop": "桌面",
+    "movies": "影片",
+    "downloads": "下載項目"
+  },
+  "menu": {
+    "shoot": "擷取區域",
+    "record": "錄製區域",
+    "saveUnsaved": "儲存未能儲存的項目⋯",
+    "copyImage": "拷貝上次的影像",
+    "copyVideo": "拷貝上次的影片",
+    "copyForAgent": "為 AI 代理拷貝上次的影片",
+    "showImage": "在 Finder 中顯示上次的影像",
+    "showVideo": "在 Finder 中顯示上次的影片",
+    "nothing": "尚未擷取任何內容",
+    "settings": "設定⋯",
+    "quit": "結束 ShoClip",
+    "close": "關閉"
+  },
+  "screen": {
+    "shoot": "拖移後放開即可擷取",
+    "record": "拖移後放開即可開始錄製",
+    "cancel": "按 Esc 取消",
+    "stop": "停止",
+    "drag": "可拖移到其他 App",
+    "saveHere": "儲存在這裡"
+  },
+  "notice": {
+    "copied": "已拷貝到剪貼板",
+    "saved": "已儲存到「{folder}」",
+    "stopped": "已在 {minutes} 分鐘時停止，並儲存到「{folder}」",
+    "stoppedFull": "磁碟空間不足，已停止並儲存",
+    "fellBack": "無法製作 GIF，已儲存為 MP4",
+    "converting": "正在轉換為 GIF",
+    "convertingText": "完成後會拷貝到剪貼板",
+    "show": "顯示於 Finder",
+    "copyForAgent": "為 AI 代理拷貝",
+    "notSaved": "無法儲存",
+    "notSavedText": "無法寫入「{folder}」",
+    "kept": "擷取的內容仍然保留",
+    "saveElsewhere": "儲存到其他位置⋯",
+    "notTaken": "無法擷取",
+    "lost": "找不到",
+    "lostText": "擷取的內容已不存在",
+    "makingFrames": "正在為 AI 代理拷貝",
+    "makingFramesText": "正在從影片中挑選關鍵畫面",
+    "onlyVideo": "無法製作畫面影像，僅拷貝了影片",
+    "forAgent": "可以貼給 AI 代理了",
+    "forAgentText": "影片和 {count} 張畫面影像"
+  },
+  "trouble": {
+    "noScreen": "找不到顯示器",
+    "noPicture": "未收到來自 macOS 的影像",
+    "notWritten": "無法寫入檔案",
+    "unsupported": "無法將此區域錄製為 MP4",
+    "full": "磁碟空間不足"
+  },
+  "frames": {
+    "title": "共 {seconds} 秒。從左上開始按時間順序"
+  },
+  "settings": {
+    "title": "ShoClip 設定",
+    "image": "影像",
+    "video": "影片",
+    "shortcut": "快速鍵",
+    "format": "格式",
+    "rate": "影格率",
+    "folder": "儲存到",
+    "other": "其他⋯",
+    "language": "語言",
+    "automatic": "自動（系統）",
+    "login": "在登入時打開",
+    "pressKeys": "請按下按鍵⋯",
+    "notRegistered": "未能在 macOS 中註冊"
+  },
+  "refusal": {
+    "tooSimple": "請使用兩個或更多變更鍵，例如 ⇧⌘ 或 ⌥⌘。",
+    "usedBySystem": "macOS 螢幕截圖正在使用這些按鍵。",
+    "unknownKey": "請使用字母、數字或 F1–F12。",
+    "usedByOther": "另一個快速鍵已使用這些按鍵。",
+    "notRegistered": "macOS 無法註冊這些按鍵。",
+    "stays": "仍使用 {shortcut}",
+    "broken": "{shortcut} 也無法使用",
+    "login": "macOS 拒絕了此操作。請檢查系統設定中的「登入項目」",
+    "notSaved": "無法儲存設定"
+  },
+  "permission": {
+    "ask": "請允許螢幕錄影",
+    "askText": "在「螢幕與系統錄音」中開啟 ShoClip。\n擷取的內容絕不會傳送到外部。",
+    "reopen": "請重新打開 ShoClip",
+    "reopenText": "重新打開後，權限才會生效。",
+    "later": "稍後",
+    "open": "打開系統設定",
+    "reopenButton": "重新打開"
+  }
+}
