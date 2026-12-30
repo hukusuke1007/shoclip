@@ -7,6 +7,7 @@ import {
   Fade,
   MENU_ROW,
   MenuBar,
+  middle,
   Notice,
   Photo,
   photoBox,
@@ -77,9 +78,7 @@ function Hand({ t, to, end, isVideo = false, lift = 0 }: HandProps) {
       <Photo from={RANGE} to={now} rx={mix(9, 2.5, fly)}>
         <Chart />
       </Photo>
-      {isVideo && (
-        <PlayMark x={now.x + now.width / 2} y={now.y + now.height / 2} r={mix(14, 8, fly)} />
-      )}
+      {isVideo && <PlayMark {...middle(now)} r={mix(14, 8, fly)} />}
     </>
   );
   return (

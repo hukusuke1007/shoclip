@@ -1,4 +1,4 @@
-import { around, type Box } from "./parts";
+import { around, type Box, photoBox } from "./parts";
 
 /** 録画の長さ */
 export const REEL = 2.5;
@@ -6,6 +6,15 @@ export const REEL = 2.5;
 const CARD: Box = { x: 220, y: 78, width: 224, height: 120 };
 /** 撮る範囲 */
 export const RANGE = around(CARD, 10);
+/** 撮られるアプリの窓 */
+export const WINDOW: Box = { x: 44, y: 42, width: 464, height: 250 };
+/** 撮った後の知らせの写真 */
+export const SHOT = photoBox(RANGE.x + RANGE.width / 2, RANGE.y + RANGE.height / 2 - 4, RANGE);
+
+/** 知らせの後ろの窓を薄くして、撮ったものを見分けられるようにする。 */
+export function Veil() {
+  return <rect {...WINDOW} rx={9} fill="var(--panel)" fillOpacity={0.78} />;
+}
 
 const BARS = [0.42, 0.66, 0.5, 0.82, 0.6, 0.94, 0.74];
 

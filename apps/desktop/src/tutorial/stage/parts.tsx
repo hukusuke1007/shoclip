@@ -14,6 +14,9 @@ export interface Box {
   height: number;
 }
 
+/** 真ん中 */
+export const middle = (box: Box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+
 /** 四方を `by` だけ広げる。 */
 export const around = ({ x, y, width, height }: Box, by: number): Box => ({
   x: x - by,

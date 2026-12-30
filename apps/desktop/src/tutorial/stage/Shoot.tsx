@@ -1,18 +1,17 @@
 import { useTexts } from "../../texts";
-import { Chart, RANGE, REEL } from "./Chart";
-import { Give } from "./Give";
+import { Chart, RANGE, REEL, SHOT, Veil, WINDOW } from "./Chart";
+import { Give, REST } from "./Give";
 import { type Film, go, mix, seen, snap, widthOf } from "./motion";
 import {
   AppWindow,
   around,
-  type Box,
   Fade,
   HEIGHT,
   KeyCaps,
   MenuBar,
+  middle,
   Notice,
   Photo,
-  photoBox,
   PlayMark,
   Pointer,
   SETTINGS_WIDTH,
@@ -22,7 +21,7 @@ import {
 
 /** 動画、渡す、キーを変える場面が始まる時刻 */
 const VIDEO = 4.8;
-const GIVE = 11.8;
+const GIVE = 11.4;
 const CHANGE = 17.6;
 /** 場面の中で、範囲を選び終える時刻 */
 const CHOSEN = 2.35;
@@ -32,13 +31,12 @@ export const SHOOT: Film = {
   cuts: [
     { at: 0, still: 3.6 },
     { at: VIDEO, still: VIDEO + CHOSEN + 1 },
-    { at: GIVE, still: GIVE + 2.1 },
+    { at: GIVE, still: GIVE + 2.6 },
     { at: CHANGE, still: CHANGE + 4 },
   ],
 };
 
-const WINDOW: Box = { x: 44, y: 42, width: 464, height: 250 };
-const CENTER = { x: RANGE.x + RANGE.width / 2, y: RANGE.y + RANGE.height / 2 };
+const CENTER = middle(RANGE);
 
 const clock = (t: number) => `0:0${Math.min(3, Math.floor(t * 1.4))}`;
 
@@ -51,9 +49,10 @@ export function Shoot({ t, image, video }: { t: number; image: string; video: st
       <AppWindow {...WINDOW} hasSide />
       <Chart t={reel} />
       <Take t={t} shortcut={image} saved={CHOSEN} isVideo={false} />
-      <Take t={t - VIDEO} shortcut={video} saved={CHOSEN + REEL} isVideo />
+      {/* 動画の知らせは消さず、そのまま、エージェントに渡す場面が引き継ぐ。 */}
+      {t < GIVE && <Take t={t - VIDEO} shortcut={video} saved={CHOSEN + REEL} isVideo />}
       {isRecording && <Recording t={reel} />}
-      <Give t={t - GIVE} length={CHANGE - GIVE + 0.2} />
+      {t >= GIVE && <Give t={t - GIVE} next={CHANGE - GIVE} end={SHOOT.length - GIVE} />}
       <ChangeKeys t={t - CHANGE} shortcut={image} />
       <MenuBar time={isRecording ? clock(reel) : undefined} turn={snap(t, 2.3, 3.1)} />
     </>
@@ -70,7 +69,6 @@ interface TakeProps {
 
 function Take({ t, shortcut, saved, isVideo }: TakeProps) {
   const down = t < 1.25 ? Math.ceil((t - 0.7) / 0.12) : 0;
-  const photo = photoBox(CENTER.x, CENTER.y - 4, RANGE);
   return (
     <>
       <Fade opacity={seen(t, 0.2, 1.35)}>
@@ -79,15 +77,14 @@ function Take({ t, shortcut, saved, isVideo }: TakeProps) {
       <Fade opacity={seen(t, 1.2, CHOSEN + 0.05, 0.12)}>
         <Selection at={go(t, 1.5, 2.15)} />
       </Fade>
-      <Fade opacity={seen(t, saved, saved + 2.2)}>
-        {/* 後ろの画面と、撮ったものを見分けられるようにする。 */}
-        <rect {...WINDOW} rx={9} fill="var(--panel)" fillOpacity={0.78} />
+      <Fade opacity={seen(t, saved, isVideo ? Infinity : saved + 2.2)}>
+        <Veil />
         <g transform={`translate(0 ${mix(6, 0, go(t, saved - 0.2, saved + 0.35))})`}>
-          <Notice photo={photo} turn={snap(t, saved + 0.35, saved + 1.1)}>
-            <Photo from={RANGE} to={photo} rx={9}>
+          <Notice photo={SHOT} turn={snap(t, saved + 0.35, saved + 1.1)}>
+            <Photo from={RANGE} to={SHOT} rx={9}>
               <Chart />
             </Photo>
-            {isVideo && <PlayMark {...CENTER} y={CENTER.y - 4} r={14} />}
+            {isVideo && <PlayMark {...middle(SHOT)} r={14} />}
           </Notice>
         </g>
       </Fade>
@@ -192,8 +189,8 @@ function ChangeKeys({ t, shortcut }: { t: number; shortcut: string }) {
       </SettingsWindow>
       {!waits && (
         <Pointer
-          x={mix(mix(PLACE.x + 130, button, come), button - 24, leave)}
-          y={mix(mix(PLACE.y + 150, PLACE.y + 84, come), PLACE.y + 128, leave)}
+          x={mix(mix(REST.x, button, come), button - 24, leave)}
+          y={mix(mix(REST.y, PLACE.y + 84, come), PLACE.y + 128, leave)}
           isDown={t > clicked - 0.12 && t < done}
         />
       )}
