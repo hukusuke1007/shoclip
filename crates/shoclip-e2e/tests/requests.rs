@@ -36,7 +36,7 @@ fn the_first_settings_are_the_ones_we_promised() {
             "folder": "desktop", "folderName": "Desktop",
             "imageFolder": "desktop", "imageFolderName": "Desktop",
             "shortcut": "⇧⌘7", "hasShortcut": true,
-            "imageShortcut": "⇧⌘6", "hasImageShortcut": true, "changedShortcuts": [], "opensAtLogin": false,
+            "imageShortcut": "⇧⌘6", "hasImageShortcut": true, "changedShortcuts": [], "systemUsesKeys": true, "opensAtLogin": false,
             "language": null, "shownLanguage": "en",
             "checksUpdates": true, "allowsAgents": false,
             "attaches": false, "lacksAttach": [], "addsByHand": false,
@@ -78,7 +78,7 @@ fn settings_survive_a_restart() {
             "folder": "other", "folderName": "clips",
             "imageFolder": "downloads", "imageFolderName": "下載項目",
             "shortcut": "⇧⌘R", "hasShortcut": true,
-            "imageShortcut": "⇧⌘6", "hasImageShortcut": true, "changedShortcuts": ["video"], "opensAtLogin": true,
+            "imageShortcut": "⇧⌘6", "hasImageShortcut": true, "changedShortcuts": ["video"], "systemUsesKeys": true, "opensAtLogin": true,
             "language": "zh-Hant", "shownLanguage": "zh-Hant",
             "checksUpdates": false, "allowsAgents": true,
             "attaches": true, "addsByHand": false,
@@ -126,6 +126,22 @@ fn a_refused_key_leaves_the_old_one_working() {
         assert_eq!(serde_json::to_value(refusal).unwrap(), answer);
         assert_eq!(fake.state().shortcuts, ["⇧⌘7", "⇧⌘6"]);
     }
+}
+
+/// macOS 側で切ってあれば、⇧⌘4 も使える。開き直しても、初めのキーに戻さない。
+#[test]
+fn a_key_macos_gave_up_can_be_used() {
+    let root = tempfile::tempdir().unwrap();
+    let fake = Fake::new(root.path()).unwrap();
+    fake.state().system_keys.remove("⇧⌘4");
+    let service = fake.service().unwrap();
+
+    ask(&service, keys("Digit4")).unwrap();
+    let after = settings(&fake.service().unwrap());
+
+    assert_eq!(after["shortcut"], "⇧⌘4");
+    assert_eq!(after["systemUsesKeys"], false);
+    assert_eq!(fake.state().shortcuts, ["⇧⌘4", "⇧⌘6"]);
 }
 
 #[test]

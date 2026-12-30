@@ -74,6 +74,7 @@
     "login": "로그인 시 열기",
     "pressKeys": "키를 누르세요…",
     "reset": "기본값으로 재설정",
+    "systemKeys": "macOS가 ⇧⌘4 사용 중",
     "notRegistered": "macOS에 등록되지 않음"
   },
   "refusal": {

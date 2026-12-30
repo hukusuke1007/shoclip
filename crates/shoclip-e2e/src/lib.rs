@@ -19,6 +19,8 @@ pub struct State {
     pub shortcuts: Vec<String>,
     /// ほかのアプリが使っているショートカット
     pub taken: HashSet<String>,
+    /// macOS のスクリーンショットが使っているショートカット
+    pub system_keys: HashSet<String>,
     pub opens_at_login: bool,
     pub refuses_login: bool,
     /// フォルダの選択で選ばれるもの
@@ -84,7 +86,10 @@ impl Fake {
         }
         Ok(Arc::new_cyclic(|me| Self {
             root: root.into(),
-            state: Mutex::default(),
+            state: Mutex::new(State {
+                system_keys: ["⇧⌘3", "⇧⌘4", "⇧⌘5"].map(Into::into).into(),
+                ..State::default()
+            }),
             me: me.clone(),
         }))
     }
@@ -132,6 +137,12 @@ impl System for Fake {
             }
         }
         working
+    }
+    fn is_used_by_system(&self, shortcut: &Shortcut) -> bool {
+        self.state().system_keys.contains(&shortcut.to_string())
+    }
+    fn open_keyboard(&self) {
+        self.state().opened.push("キーボードショートカット");
     }
     fn language(&self) -> Language {
         self.state().language

@@ -2,21 +2,24 @@
 
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
+use std::ptr::NonNull;
 use std::rc::Rc;
 
+use block2::RcBlock;
 use objc2::rc::Retained;
-use objc2::runtime::{NSObjectProtocol, ProtocolObject};
+use objc2::runtime::{Bool, NSObjectProtocol, ProtocolObject};
 use objc2::{
-    AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, Message, define_class, msg_send,
+    AnyThread, ClassType, DefinedClass, MainThreadMarker, MainThreadOnly, Message, define_class,
+    msg_send,
 };
 use objc2_app_kit::{
     NSAnimationContext, NSBezierPath, NSCursor, NSDragOperation, NSDraggingContext,
-    NSDraggingDestination, NSDraggingInfo, NSDraggingItem, NSDraggingSession, NSDraggingSource,
-    NSEvent, NSImage, NSPasteboardTypeFileURL, NSPopUpMenuWindowLevel, NSScreenSaverWindowLevel,
-    NSTrackingAreaOptions, NSView,
+    NSDraggingDestination, NSDraggingInfo, NSDraggingItem, NSDraggingItemEnumerationOptions,
+    NSDraggingSession, NSDraggingSource, NSEvent, NSImage, NSPasteboardTypeFileURL,
+    NSPopUpMenuWindowLevel, NSScreenSaverWindowLevel, NSTrackingAreaOptions, NSView,
 };
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
-use objc2_foundation::{NSArray, NSPoint, NSRect};
+use objc2_foundation::{NSArray, NSDictionary, NSPoint, NSRect, NSURL};
 use shoclip_core::geometry::Rect;
 
 use super::crab::Crab;
@@ -38,6 +41,8 @@ struct Held {
     net: Retained<Panel>,
     /// 運んでいる写真より手前に出すカニ。戻すときに、写真がカニの後ろへ入る
     front: Retained<Panel>,
+    /// カニが受け取ったか
+    is_back: Rc<Cell<bool>>,
 }
 
 impl Drop for Held {
@@ -49,6 +54,9 @@ impl Drop for Held {
 
 /// 戻せる範囲が、知らせの外に広がる幅。
 const AROUND: f64 = 14.0;
+
+/// カニに戻すときの操作。写すことにすると、カーソルに「＋」が付く。
+const BACK: NSDragOperation = NSDragOperation::Generic;
 
 /// どこかへドラッグしている途中か。
 pub(super) fn is_dragged() -> bool {
@@ -121,16 +129,21 @@ define_class!(
     }
 
     unsafe impl NSDraggingSource for Handle {
-        /// 写すだけにする。移すのを許すと、Finder に落としたときに元のファイルが動く。
+        /// ほかのアプリには、写すだけにする。移すのを許すと、Finder に落としたときに元のファイルが動く。
         #[unsafe(method(draggingSession:sourceOperationMaskForDraggingContext:))]
-        fn allowed(&self, _: &NSDraggingSession, _: NSDraggingContext) -> NSDragOperation {
-            NSDragOperation::Copy
+        fn allowed(&self, _: &NSDraggingSession, context: NSDraggingContext) -> NSDragOperation {
+            if context == NSDraggingContext::WithinApplication {
+                BACK
+            } else {
+                NSDragOperation::Copy
+            }
         }
 
         #[unsafe(method(draggingSession:endedAtPoint:operation:))]
         fn ended(&self, _: &NSDraggingSession, _: CGPoint, done: NSDragOperation) {
             self.ivars().crab.setHidden(false);
-            if done == NSDragOperation::None {
+            let is_back = HELD.with_borrow(|held| held.as_ref().is_some_and(|held| held.is_back.get()));
+            if is_back || done == NSDragOperation::None {
                 self.let_go(false);
                 (self.ivars().tell)(Press::Returned);
             } else {
@@ -143,7 +156,7 @@ define_class!(
 );
 
 define_class!(
-    /// 落とせるものを受け取る面。何もしないと返すので、写真はカニに戻る。
+    /// 戻した写真を受け取る面。断ると、macOS が写真を膨らませて消す。
     // SAFETY: `NSView` を継ぐ決まりを守り、`Drop` も実装しない。
     #[unsafe(super(NSView))]
     #[thread_kind = MainThreadOnly]
@@ -166,7 +179,20 @@ define_class!(
         #[unsafe(method(draggingEntered:))]
         fn entered(&self, _: &ProtocolObject<dyn NSDraggingInfo>) -> NSDragOperation {
             self.turn(true);
-            NSDragOperation::None
+            BACK
+        }
+
+        /// カニの手元にすぐ写真を出すので、運んでいた絵は動かさずに消す。
+        #[unsafe(method(prepareForDragOperation:))]
+        fn prepare(&self, drag: &ProtocolObject<dyn NSDraggingInfo>) -> bool {
+            self.clear(drag);
+            true
+        }
+
+        #[unsafe(method(performDragOperation:))]
+        fn perform(&self, _: &ProtocolObject<dyn NSDraggingInfo>) -> bool {
+            self.ivars().is_back.set(true);
+            true
         }
 
         #[unsafe(method(draggingExited:))]
@@ -179,6 +205,7 @@ define_class!(
 struct Catch {
     /// 写真が、戻せる範囲に入っているか
     is_over: Cell<bool>,
+    is_back: Rc<Cell<bool>>,
     crab: Retained<Crab>,
 }
 
@@ -186,11 +213,32 @@ impl Net {
     fn new(size: CGSize, crab: Retained<Crab>, mtm: MainThreadMarker) -> Retained<Self> {
         let this = Self::alloc(mtm).set_ivars(Catch {
             is_over: Cell::new(false),
+            is_back: Rc::default(),
             crab,
         });
         let place = CGRect::new(CGPoint::ZERO, size);
         // SAFETY: `NSView` の決まった初期化を呼ぶだけ。
         unsafe { msg_send![super(this), initWithFrame: place] }
+    }
+
+    /// 運んでいる絵を空にする。
+    fn clear(&self, drag: &ProtocolObject<dyn NSDraggingInfo>) {
+        let clear = RcBlock::new(
+            |item: NonNull<NSDraggingItem>, _: isize, _: NonNull<Bool>| {
+                // SAFETY: 呼ばれている間は有効。`None` を渡すと、絵がなくなる。
+                unsafe { item.as_ref().setImageComponentsProvider(None) };
+            },
+        );
+        // SAFETY: 読むのは URL だけで、追加の条件はない。
+        unsafe {
+            drag.enumerateDraggingItemsWithOptions_forView_classes_searchOptions_usingBlock(
+                NSDraggingItemEnumerationOptions::empty(),
+                Some(self),
+                &NSArray::from_slice(&[NSURL::class()]),
+                &NSDictionary::new(),
+                &clear,
+            );
+        }
     }
 
     /// 範囲に入ったら、囲みを出し、カニのハサミを閉じる。
@@ -225,7 +273,11 @@ pub fn draw_catch(width: f64, height: f64, mtm: MainThreadMarker) -> Option<Vec<
 }
 
 /// 写真を運んでいる間、知らせの場所を覆う。透明な所も受け取らないと、写真のあった所から下のアプリに落ちる。
-fn net(notice: CGRect, crab: Retained<Crab>, mtm: MainThreadMarker) -> Retained<Panel> {
+fn net(
+    notice: CGRect,
+    crab: Retained<Crab>,
+    mtm: MainThreadMarker,
+) -> (Retained<Panel>, Rc<Cell<bool>>) {
     let over = CGRect::new(
         CGPoint::new(notice.origin.x - AROUND, notice.origin.y - AROUND),
         CGSize::new(
@@ -241,7 +293,7 @@ fn net(notice: CGRect, crab: Retained<Crab>, mtm: MainThreadMarker) -> Retained<
     panel.setContentView(Some(&view));
     panel.catch_mouse();
     panel.orderFrontRegardless();
-    panel
+    (panel, view.ivars().is_back.clone())
 }
 
 /// 運んでいる写真は、ふつうの窓より手前に描かれる。その上にカニを出す。マウスは受け取らず、`net` に通す。
@@ -334,9 +386,11 @@ impl Handle {
         let crab = &self.ivars().crab;
         let twin = crab.twin();
         let place = window.convertRectToScreen(crab.convertRect_toView(crab.bounds(), None));
+        let (net, is_back) = net(window.frame(), twin.clone(), self.mtm());
         HELD.set(Some(Held {
             _handle: self.retain(),
-            net: net(window.frame(), twin.clone(), self.mtm()),
+            net,
+            is_back,
             front: front(place, &twin, self.mtm()),
         }));
         twin.open(true);

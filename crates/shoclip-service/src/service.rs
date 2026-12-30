@@ -250,6 +250,10 @@ impl Service {
                 self.system.open_attach();
                 return Ok(Value::Null);
             }
+            Request::OpenKeyboard => {
+                self.system.open_keyboard();
+                return Ok(Value::Null);
+            }
             Request::CopyCommand { agent } => {
                 let program = self.system.program().ok_or(Failure::NotAllowed)?;
                 self.system.copy_text(&agent.command(&program));
@@ -313,6 +317,7 @@ impl Service {
         let opens_at_login = self.system.opens_at_login();
         let lacks_attach = self.lacking(&self.settings());
         let adds_by_hand = self.system.adds_by_hand();
+        let system_uses_keys = self.system.is_used_by_system(&Shortcut::system_image());
         let shown = self.language();
         let program = self.system.program().unwrap_or_default();
         let command = |agent: Agent| json!({ "agent": agent, "text": agent.command(&program) });
@@ -338,6 +343,7 @@ impl Service {
             "imageShortcut": settings.image_shortcut.to_string(),
             "hasImageShortcut": state.working.contains(&Kind::Image),
             "changedShortcuts": changed,
+            "systemUsesKeys": system_uses_keys,
             "opensAtLogin": opens_at_login,
             "language": settings.language,
             "shownLanguage": shown,
@@ -425,6 +431,9 @@ impl Service {
 
     fn try_shortcut(&self, kind: Kind, shortcut: Shortcut) -> Result<(), Failure> {
         shortcut.check()?;
+        if self.system.is_used_by_system(&shortcut) {
+            return Err(Failure::UsedBySystem);
+        }
         let settings = self.settings();
         if KINDS
             .iter()

@@ -21,6 +21,7 @@ use shoclip_core::shortcut::Shortcut;
 use shoclip_mac::app_icon;
 use shoclip_mac::clipboard::{self, Picture};
 use shoclip_mac::field::{self, Target};
+use shoclip_mac::system_keys;
 use shoclip_service::{Failure, Offer, Service, System};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{
@@ -36,6 +37,8 @@ const PRIVACY: &str =
 /// macOS 27.3 からは「システムとアプリの保護の上書き」が開く。
 const ACCESSIBILITY: &str =
     "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
+
+const KEYBOARD: &str = "x-apple.systempreferences:com.apple.Keyboard-Settings.extension?Shortcuts";
 
 /// 許可を頼んだ後か。許可は、開き直すまで効かない。
 static HAS_ASKED: AtomicBool = AtomicBool::new(false);
@@ -126,11 +129,29 @@ impl System for Desktop {
                     post(Signal::Session(Event::Shortcut(kind)));
                 }
             };
-            keys.on_shortcut(tray::accelerator(shortcut).as_str(), pressed)
-                .is_ok()
-                .then_some(kind)
+            let is_registered = keys
+                .on_shortcut(tray::accelerator(shortcut).as_str(), pressed)
+                .is_ok();
+            // macOS 側を後からオンに戻すと、登録できてもこのアプリには届かない。
+            (is_registered && !self.is_used_by_system(shortcut)).then_some(kind)
         };
         wanted.iter().filter_map(register).collect()
+    }
+
+    fn is_used_by_system(&self, shortcut: &Shortcut) -> bool {
+        let (reply, answer) = channel();
+        let shortcut = shortcut.clone();
+        // メインスレッドから呼んだときは、その場で動く。
+        let asked = self.app.run_on_main_thread(move || {
+            let is_used = MainThreadMarker::new()
+                .is_some_and(|mtm| system_keys::is_used_by_capture(&shortcut, mtm));
+            let _ = reply.send(is_used);
+        });
+        asked.is_ok() && answer.recv().unwrap_or(false)
+    }
+
+    fn open_keyboard(&self) {
+        open(KEYBOARD);
     }
 
     fn language(&self) -> Language {

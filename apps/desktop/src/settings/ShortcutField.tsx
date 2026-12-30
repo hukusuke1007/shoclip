@@ -20,15 +20,22 @@ const MODIFIER = /^(Shift|Control|Alt|Meta)(Left|Right)$|^(CapsLock|Fn)$/;
 export function ShortcutField({ id, shortcut, refused, onReset, onWait, onKeys }: Props) {
   const texts = useTexts();
   const [waits, setWaits] = useState(false);
+  /** 変えた直後か。Esc で初めのキーに戻せる */
+  const [isFresh, setIsFresh] = useState(false);
 
   const cancel = () => {
+    setIsFresh(false);
     if (!waits) return;
     setWaits(false);
     onWait(false);
   };
   useEventListener("blur", cancel);
   useEventListener("keydown", (event) => {
-    if (!waits) return;
+    if (!waits) {
+      if (event.code === "Escape" && isFresh && !refused) onReset?.();
+      setIsFresh(false);
+      return;
+    }
     event.preventDefault();
     if (MODIFIER.test(event.code) || event.repeat) return;
     const { ctrlKey: control, altKey: option, shiftKey: shift, metaKey: command } = event;
@@ -37,6 +44,7 @@ export function ShortcutField({ id, shortcut, refused, onReset, onWait, onKeys }
       return;
     }
     setWaits(false);
+    setIsFresh(true);
     onKeys({ control, option, shift, command, key: event.code });
   });
 

@@ -5,6 +5,7 @@ import {
   type Folder,
   fitWindow,
   type Kind,
+  openKeyboard,
   type Refusal,
   type Settings,
   type SettingsRequest,
@@ -49,6 +50,9 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
   const [refused, setRefused] = useState<{ request: SettingsRequest; refusal: Refusal } | null>(
     null,
   );
+  /** 新しいキーを待っているもの */
+  const [waiting, setWaiting] = useState<Kind | null>(null);
+  const { mutate: turnOff } = useMutation({ mutationFn: openKeyboard });
   const handlers = {
     mutationFn: askSettings,
     onSuccess: (next: Settings) => client.setQueryData(["settings"], next),
@@ -96,10 +100,29 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
                 ? () => send({ type: "reset-shortcut", kind })
                 : undefined
             }
-            onWait={(waits) => send({ type: "wait-for-keys", waits })}
-            onKeys={(pressed: Shortcut) => send({ type: "set-shortcut", kind, shortcut: pressed })}
+            onWait={(waits) => {
+              setWaiting(waits ? kind : null);
+              send({ type: "wait-for-keys", waits });
+            }}
+            onKeys={(pressed: Shortcut) => {
+              setWaiting(null);
+              send({ type: "set-shortcut", kind, shortcut: pressed });
+            }}
           />
         </div>
+        {waiting === kind && settings.systemUsesKeys && (
+          <div className="row">
+            <p className="note">{texts.settings.systemKeys}</p>
+            {/* 押し始めでフォーカスを移さない。移すと、押し終わる前にこの行が消える。 */}
+            <button
+              type="button"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => turnOff()}
+            >
+              {texts.permission.open}
+            </button>
+          </div>
+        )}
         {refusal ? (
           <p className="note" role="alert">
             {refusalText(refusal, keys, texts)}

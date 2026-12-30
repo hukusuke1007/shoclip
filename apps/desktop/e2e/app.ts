@@ -29,6 +29,8 @@ interface Happened {
 interface Fate {
   picked?: string;
   taken?: string;
+  /** macOS のスクリーンショットが使うのをやめたキー */
+  freed?: string;
   refusesLogin?: boolean;
   /** 配布元にある、新しい版 */
   offer?: string;

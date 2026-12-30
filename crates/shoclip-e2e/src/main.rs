@@ -166,6 +166,9 @@ impl App {
             state.picked = Some(self.fake.root.join(folder));
         }
         state.taken.extend(text("taken"));
+        if let Some(freed) = text("freed") {
+            state.system_keys.remove(&freed);
+        }
         if let Some(refuses) = body["refusesLogin"].as_bool() {
             state.refuses_login = refuses;
         }

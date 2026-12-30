@@ -21,8 +21,6 @@ pub struct Shortcut {
 pub enum Unusable {
     /// 文字の入力や、ほとんどのアプリで使う操作（⌘C など）を奪う
     TooSimple,
-    /// macOS の画面の撮影が使っている
-    UsedBySystem,
     /// ショートカットにできないキー
     UnknownKey,
 }
@@ -49,6 +47,12 @@ impl Shortcut {
         Self::shift_command("Digit6")
     }
 
+    /// macOS のスクリーンショットの、範囲を選ぶショートカット。macOS 側で切ってあれば、使える。
+    #[must_use]
+    pub fn system_image() -> Self {
+        Self::shift_command("Digit4")
+    }
+
     /// # Errors
     /// 使えないキーなら、その理由を返す。
     pub fn check(&self) -> Result<(), Unusable> {
@@ -59,10 +63,6 @@ impl Shortcut {
         let count = held.iter().filter(|is_held| **is_held).count();
         if count < 2 || !(self.control || self.option || self.command) {
             return Err(Unusable::TooSimple);
-        }
-        let is_capture = self.command && self.shift && !self.option;
-        if is_capture && matches!(self.key.as_str(), "Digit3" | "Digit4" | "Digit5") {
-            return Err(Unusable::UsedBySystem);
         }
         Ok(())
     }
@@ -138,13 +138,12 @@ mod tests {
             ("⌘", "KeyV", Unusable::TooSimple),
             ("⇧", "KeyA", Unusable::TooSimple),
             ("", "F5", Unusable::TooSimple),
-            ("⇧⌘", "Digit5", Unusable::UsedBySystem),
-            ("⌃⇧⌘", "Digit4", Unusable::UsedBySystem),
             ("⇧⌘", "Escape", Unusable::UnknownKey),
             ("⇧⌘", "KeyAA", Unusable::UnknownKey),
         ] {
             assert_eq!(keys(marks, key).check(), Err(reason), "{marks}{key}");
         }
-        assert_eq!(keys("⌥⇧⌘", "Digit5").check(), Ok(()));
+        // macOS が使っているかは、利用者の設定で変わるので、ここでは断らない。
+        assert_eq!(Shortcut::system_image().check(), Ok(()));
     }
 }

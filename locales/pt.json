@@ -74,6 +74,7 @@
     "login": "Abrir no início da sessão",
     "pressKeys": "Pressione as teclas…",
     "reset": "Restaurar padrão",
+    "systemKeys": "O macOS usa ⇧⌘4",
     "notRegistered": "Não registrado no macOS"
   },
   "refusal": {

@@ -22,6 +22,8 @@ export interface Settings {
   hasImageShortcut: boolean;
   /** 初めのキーから変えてあるもの */
   changedShortcuts: Kind[];
+  /** ⇧⌘4 を、macOS のスクリーンショットが使っているか */
+  systemUsesKeys: boolean;
   opensAtLogin: boolean;
   /** `null` なら OS に合わせる */
   language: Language | null;
@@ -127,6 +129,9 @@ export const askAppIcons = () =>
 /** システム設定の、添付の許可の画面を開く。 */
 export const openAttachPermission = () =>
   invoke<null>("call", { request: { type: "allow-attach" } });
+
+/** システム設定の、macOS のショートカットの画面を開く。 */
+export const openKeyboard = () => invoke<null>("call", { request: { type: "open-keyboard" } });
 
 /** 押したまま動かす間、窓を動かす。 */
 export const carryWindow = () => invoke<null>("carry");

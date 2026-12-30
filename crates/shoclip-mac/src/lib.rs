@@ -12,6 +12,7 @@ pub mod overlay;
 pub mod permission;
 pub mod sheet;
 pub mod still;
+pub mod system_keys;
 pub mod targets;
 pub mod thumbnail;
 

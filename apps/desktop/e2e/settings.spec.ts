@@ -125,6 +125,47 @@ test("変えたショートカットは、画像も動画も初めのキーに�
   expect((await app.control()).shortcuts).toEqual(["⇧⌘7", "⇧⌘6"]);
 });
 
+test("変えた直後の Esc で、初めのキーに戻る", async ({ page, app }) => {
+  for (const [field, first] of [
+    [shortcut(page), "⇧⌘7"],
+    [imageShortcut(page), "⇧⌘6"],
+  ] as const) {
+    await field.click();
+    await page.keyboard.press("Control+Alt+KeyS");
+    await expect(field).toHaveText("⌃⌥S");
+    await expect(page.getByRole("button", { name: "デフォルトに戻す" })).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(field).toHaveText(first);
+  }
+  // ほかの操作をした後の Esc では、戻さない。
+  await shortcut(page).click();
+  await page.keyboard.press("Control+Alt+KeyS");
+  await expect(shortcut(page)).toHaveText("⌃⌥S");
+  await format(page).focus();
+  await page.keyboard.press("Escape");
+  await expect(shortcut(page)).toHaveText("⌃⌥S");
+  expect((await app.control()).shortcuts).toEqual(["⌃⌥S", "⇧⌘6"]);
+});
+
+test("macOS が使うのをやめたら、⇧⌘4 を選べる", async ({ page, app }) => {
+  const hint = page.getByText("⇧⌘4 は macOS が使用中");
+  await expect(hint).toHaveCount(0);
+  await imageShortcut(page).click();
+  await expect(hint).toBeVisible();
+  await part(page, "画像").getByRole("button", { name: "システム設定を開く" }).click();
+  await expect.poll(async () => (await app.control()).opened).toEqual(["キーボードショートカット"]);
+
+  await app.control({ freed: "⇧⌘4" });
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(imageShortcut(page)).toHaveText("⇧⌘6");
+  await imageShortcut(page).click();
+  await expect(hint).toHaveCount(0);
+  await page.keyboard.press("Meta+Shift+Digit4");
+  await expect(imageShortcut(page)).toHaveText("⇧⌘4");
+  expect((await app.control()).shortcuts).toEqual(["⇧⌘7", "⇧⌘4"]);
+});
+
 test("片方がキーを待つ間にもう片方を押すと、待つ方が移る", async ({ page, app }) => {
   await shortcut(page).click();
   await imageShortcut(page).click();

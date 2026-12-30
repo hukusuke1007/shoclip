@@ -74,6 +74,7 @@
     "login": "Open at login",
     "pressKeys": "Press keys…",
     "reset": "Reset to default",
+    "systemKeys": "macOS is using ⇧⌘4",
     "notRegistered": "Couldn’t register with macOS"
   },
   "refusal": {

@@ -77,6 +77,8 @@ pub enum Request {
     AppIcons,
     /// 添付に要る許可の設定を開く
     AllowAttach,
+    /// macOS のショートカットの設定を開く
+    OpenKeyboard,
     /// MCP の登録用のコマンドを、クリップボードに入れる
     CopyCommand {
         agent: Agent,
@@ -210,7 +212,6 @@ impl From<Unusable> for Failure {
     fn from(reason: Unusable) -> Self {
         match reason {
             Unusable::TooSimple => Self::TooSimple,
-            Unusable::UsedBySystem => Self::UsedBySystem,
             Unusable::UnknownKey => Self::UnknownKey,
         }
     }

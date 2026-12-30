@@ -24,6 +24,11 @@ pub trait System: Send + Sync {
     /// ほかのアプリも使っているキーは、断られずに両方で動く。
     fn use_shortcuts(&self, wanted: &[(Kind, &Shortcut)]) -> Vec<Kind>;
 
+    /// macOS のスクリーンショットが使っているか。使っている間は、登録できてもこのアプリに届かない。
+    fn is_used_by_system(&self, shortcut: &Shortcut) -> bool;
+    /// システム設定の、macOS のショートカットの画面を開く。
+    fn open_keyboard(&self);
+
     /// OS の言語。
     fn language(&self) -> Language;
 

@@ -74,6 +74,7 @@
     "login": "在登入時打開",
     "pressKeys": "請按下按鍵⋯",
     "reset": "回復預設值",
+    "systemKeys": "macOS 正在使用 ⇧⌘4",
     "notRegistered": "未能在 macOS 中註冊"
   },
   "refusal": {
