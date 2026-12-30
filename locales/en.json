@@ -37,6 +37,8 @@
     "fellBack": "Saved as MP4",
     "converting": "Converting to GIF",
     "show": "Show in Finder",
+    "trash": "Move to Trash",
+    "notTrashed": "Couldn’t delete",
     "play": "Play",
     "pause": "Pause",
     "notSaved": "Couldn’t save",

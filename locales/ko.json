@@ -37,6 +37,8 @@
     "fellBack": "MP4로 저장",
     "converting": "GIF로 변환 중",
     "show": "Finder에서 보기",
+    "trash": "휴지통으로 이동",
+    "notTrashed": "삭제할 수 없음",
     "play": "재생",
     "pause": "일시 정지",
     "notSaved": "저장할 수 없음",

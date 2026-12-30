@@ -37,6 +37,8 @@
     "fellBack": "存為 MP4",
     "converting": "正在轉換為 GIF",
     "show": "顯示於 Finder",
+    "trash": "丟到垃圾桶",
+    "notTrashed": "無法刪除",
     "play": "播放",
     "pause": "暫停",
     "notSaved": "無法儲存",

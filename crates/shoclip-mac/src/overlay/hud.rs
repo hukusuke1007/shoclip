@@ -38,6 +38,8 @@ pub enum Press {
     /// 再生の位置を変える。全体の中の 0 から 1
     Seek(f64),
     SaveElsewhere,
+    /// ゴミ箱に入れる
+    Trash,
     /// 写真をつかんで、運び始めた
     Taken,
     /// 写真を、ほかのアプリに渡し終えた
@@ -74,6 +76,8 @@ pub struct Message<'a> {
     pub progress: Option<f64>,
     /// 「Finder に表示」の名前。`None` なら、ボタンを出さない
     pub reveal: Option<&'a str>,
+    /// 「ゴミ箱に入れる」の名前。`None` なら、ボタンを出さない
+    pub trash: Option<&'a str>,
     /// カニの右に置くボタン
     pub button: Option<(&'a str, Press)>,
 }

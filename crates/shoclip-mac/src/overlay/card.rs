@@ -15,12 +15,12 @@ use super::handle::{Handle, LIFT, Offer};
 use super::hud::{Made, Message, Mood, Press};
 use super::parts::{Boxed, Button, Color, EDGE, RADIUS, edge, fill, label, name, rect, text};
 use super::player::{BAR, player as new_player};
-use crate::glyph::{CHECK, FOLDER, glyph};
+use crate::glyph::{CHECK, FOLDER, Line, TRASH, glyph};
 
 const PHOTO: f64 = 216.0;
 const TAG: f64 = 24.0;
 /// 写真の白いふち。暗い画面の上でも、写真の端が分かる。
-const PAPER: f64 = 3.0;
+const PAPER: f64 = 2.0;
 /// 写真がないときの、札の幅の上限。
 const WIDEST: f64 = 340.0;
 const BUTTON: f64 = 32.0;
@@ -106,14 +106,20 @@ pub(super) fn card(
     view.addSubview(&crab);
 
     let below = size.height - GAP - BUTTON;
+    let marked = |title: &str, what: Press, mark: &'static [Line], x: f64| {
+        let button = new_button("", what, press, mtm);
+        button.setImage(Some(&glyph(mark, 16.0, 0.0, Color::DARK.ns())));
+        button.setImagePosition(NSCellImagePosition::ImageOnly);
+        button.setToolTip(Some(&text(title)));
+        name(&button, title);
+        button.setFrame(rect(Rect::new(x, below, BUTTON, BUTTON)));
+        view.addSubview(&button);
+    };
     if let Some(title) = message.reveal {
-        let reveal = new_button("", Press::Reveal, press, mtm);
-        reveal.setImage(Some(&glyph(FOLDER, 16.0, 0.0, Color::DARK.ns())));
-        reveal.setImagePosition(NSCellImagePosition::ImageOnly);
-        reveal.setToolTip(Some(&text(title)));
-        name(&reveal, title);
-        reveal.setFrame(rect(Rect::new(0.0, below, BUTTON, BUTTON)));
-        view.addSubview(&reveal);
+        marked(title, Press::Reveal, FOLDER, 0.0);
+    }
+    if let Some(title) = message.trash {
+        marked(title, Press::Trash, TRASH, PHOTO - BUTTON);
     }
     if let Some(aside) = aside {
         aside.setFrameOrigin(CGPoint::new(middle + ASIDE, below));

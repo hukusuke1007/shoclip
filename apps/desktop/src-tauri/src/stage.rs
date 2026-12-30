@@ -6,6 +6,7 @@ use std::time::Instant;
 use shoclip_core::geometry::{Point, Rect};
 use shoclip_mac::capture::Recording;
 use shoclip_mac::overlay::{Frame, Hud, Screen, Spot};
+use shoclip_mac::thumbnail::Thumbnail;
 
 use crate::notice::Cut;
 use crate::store::Job;
@@ -26,6 +27,8 @@ pub struct Stage {
     pub can_escape: bool,
     /// 知らせが差し出しているもの
     pub file: Option<PathBuf>,
+    /// その写真
+    pub thumbnail: Option<Thumbnail>,
     /// 頼まれる前に止めた理由
     pub cut: Option<Cut>,
 }
@@ -68,6 +71,7 @@ impl Stage {
         .or(self.spot);
         self.can_escape = false;
         self.file = None;
+        self.thumbnail = None;
     }
 
     pub fn grab(&mut self) {

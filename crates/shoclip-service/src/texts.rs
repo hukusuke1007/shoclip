@@ -73,6 +73,8 @@ pub struct Notice {
     pub fell_back: String,
     pub converting: String,
     pub show: String,
+    pub trash: String,
+    pub not_trashed: String,
     pub play: String,
     pub pause: String,
     pub not_saved: String,

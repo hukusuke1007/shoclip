@@ -118,6 +118,9 @@ button.main:hover {
   white-space: nowrap;
   cursor: pointer;
 }
+.panes label:hover {
+  background: var(--control);
+}
 .panes label:has(:checked) {
   background: var(--control-hover);
   font-weight: 600;

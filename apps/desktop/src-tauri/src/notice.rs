@@ -30,6 +30,8 @@ pub enum Note {
     Cut(Cut),
     /// GIF にできなかった
     FellBack,
+    /// ゴミ箱に入れられなかった
+    NotTrashed,
 }
 
 /// 頼まれる前に止めた理由。
@@ -62,6 +64,7 @@ impl Notice<'_> {
                 }
                 Note::Cut(Cut::Full) => say.stopped_full.clone(),
                 Note::FellBack => say.fell_back.clone(),
+                Note::NotTrashed => say.not_trashed.clone(),
             }),
             Self::Unsaved { .. } => Some(say.not_saved.clone()),
             Self::NotRecorded { trouble } => Some(reason(trouble, texts).into()),
@@ -74,9 +77,16 @@ impl Notice<'_> {
         let say = &text.texts.notice;
         let mood = match self {
             Self::Converting => Mood::Busy,
-            Self::Unsaved { .. } | Self::NotRecorded { .. } | Self::Lost => Mood::Sad,
+            Self::Unsaved { .. }
+            | Self::NotRecorded { .. }
+            | Self::Lost
+            | Self::Saved {
+                note: Some(Note::NotTrashed),
+                ..
+            } => Mood::Sad,
             Self::Saved { .. } => Mood::Done,
         };
+        let is_saved = matches!(self, Self::Saved { .. });
         let is_video = !matches!(self.files(), [file, ..] if is_image(file));
         let is_gif = matches!(self.files(), [file, ..] if file.extension().is_some_and(|kind| kind == "gif"));
         let button = match self {
@@ -85,7 +95,7 @@ impl Notice<'_> {
         };
         Message {
             thumbnail: thumbnail.map(Thumbnail::image),
-            film: (mood == Mood::Done && is_video).then_some(Film {
+            film: (is_saved && is_video).then_some(Film {
                 // GIF の写真は変換前の動画から作るので、長さを持っている。
                 seconds: thumbnail.and_then(Thumbnail::seconds).filter(|_| !is_gif),
                 play: &say.play,
@@ -96,7 +106,8 @@ impl Notice<'_> {
             title: text.title.as_deref(),
             mood,
             progress: matches!(self, Self::Converting).then_some(0.0),
-            reveal: (mood == Mood::Done).then_some(&say.show),
+            reveal: is_saved.then_some(&say.show),
+            trash: is_saved.then_some(&say.trash),
             button,
         }
     }

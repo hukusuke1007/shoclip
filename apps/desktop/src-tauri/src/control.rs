@@ -55,6 +55,8 @@ pub enum Signal {
     Looked {
         is_there: bool,
     },
+    /// ゴミ箱に入れた、または入れられなかった
+    Trashed(Id, bool),
     /// Finder で見せる
     Reveal(PathBuf),
     Tick(Id),
@@ -222,6 +224,7 @@ impl Control {
                     self.refresh();
                 }
             }
+            Signal::Trashed(id, is_done) => self.trashed(id, is_done, mtm),
             Signal::Reveal(file) => system::reveal(&file),
             Signal::Tick(id) => self.tick(id, mtm),
             Signal::Move => self.animate(),
@@ -726,6 +729,14 @@ impl Control {
                 }
             }
             Press::SaveElsewhere => self.save_elsewhere(Some(id), mtm),
+            Press::Trash => {
+                if let Some(hud) = self.hud(id) {
+                    hud.pause();
+                }
+                if let Some(file) = self.stages.get(&id).and_then(|stage| stage.file.clone()) {
+                    thread::spawn(move || post(Signal::Trashed(id, disk::trash(&file))));
+                }
+            }
             Press::Taken => {
                 if let Some(hud) = self.hud(id) {
                     hud.pause();
@@ -737,6 +748,25 @@ impl Control {
                 self.close(id);
             }
             Press::Returned => self.is_carrying = false,
+        }
+    }
+
+    fn trashed(&mut self, id: Id, is_done: bool, mtm: MainThreadMarker) {
+        if is_done {
+            self.close(id);
+            // メニューの「前回の画像を Finder に表示」を片付ける。
+            return self.look(|_| None);
+        }
+        let Some(stage) = self.stages.get(&id) else {
+            return;
+        };
+        if let Some(file) = stage.file.clone() {
+            let thumbnail = stage.thumbnail.clone();
+            let notice = Notice::Saved {
+                file: &file,
+                note: Some(Note::NotTrashed),
+            };
+            self.say(id, &notice, thumbnail.as_ref(), mtm);
         }
     }
 
@@ -864,6 +894,7 @@ impl Control {
             stage.notice = self.notices;
             stage.can_escape = notice.seconds().is_some();
             stage.file = notice.files().first().cloned();
+            stage.thumbnail = thumbnail.cloned();
         }
     }
 

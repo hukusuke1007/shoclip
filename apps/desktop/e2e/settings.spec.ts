@@ -27,6 +27,18 @@ test("初めの設定は、PNG、MP4、30 fps、デスクトップ、⇧⌘6 と
   await expect(page.getByRole("checkbox", { name: "ログイン時に開く" })).not.toBeChecked();
 });
 
+test("左の一覧は、マウスを載せると色が変わり、選んでいるものとは違う色になる", async ({ page }) => {
+  const color = (name: string) =>
+    page
+      .locator("label", { has: page.getByRole("radio", { name, exact: true }) })
+      .evaluate((label) => getComputedStyle(label).backgroundColor);
+  const [plain, chosen] = [await color("一般"), await color("撮影")];
+  await page.getByRole("radio", { name: "一般", exact: true }).hover();
+  expect(new Set([plain, chosen, await color("一般")]).size).toBe(3);
+  await page.getByRole("radio", { name: "撮影", exact: true }).hover();
+  expect(await color("撮影")).toBe(chosen);
+});
+
 test("形式を変えると選べるフレームレートが変わり、開き直しても残る", async ({ page }) => {
   await popup(page, "フレームレート").selectOption("60");
   await expect(popup(page, "フレームレート")).toHaveValue("60");

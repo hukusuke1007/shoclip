@@ -47,6 +47,7 @@ fn main() {
         thumbnail,
         files: &file,
         reveal: show,
+        trash: Some(&notice.trash),
         ..Message::default()
     };
     let video = || Message {
@@ -66,6 +67,7 @@ fn main() {
         mood: Mood::Busy,
         progress: Some(0.62),
         reveal: None,
+        trash: None,
         ..image()
     };
     card("wait.png", Some(&notice.converting), wait);
@@ -73,9 +75,15 @@ fn main() {
         mood: Mood::Sad,
         button: elsewhere,
         reveal: None,
+        trash: None,
         ..image()
     };
     card("fail.png", Some(&notice.not_saved), fail);
+    let kept = Message {
+        mood: Mood::Sad,
+        ..video()
+    };
+    card("kept.png", Some(&notice.not_trashed), kept);
     let lost = Message {
         mood: Mood::Sad,
         ..Message::default()
@@ -99,6 +107,7 @@ fn check_parts(content: &shoclip_mac::overlay::Content<'_>, mtm: objc2::MainThre
         (108.0, 170.0, "ShoClipGrip"),
         (16.0, 166.0, "ShoClipButton"),
         (16.0, 205.0, "ShoClipButton"),
+        (200.0, 166.0, "ShoClipButton"),
         (90.0, 205.0, "ShoClipSlider"),
     ] {
         let found = shoclip_mac::overlay::part_at(content, x, y, mtm);

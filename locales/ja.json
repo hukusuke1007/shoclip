@@ -37,6 +37,8 @@
     "fellBack": "MP4 で保存",
     "converting": "GIF に変換中",
     "show": "Finder に表示",
+    "trash": "ゴミ箱に入れる",
+    "notTrashed": "削除できませんでした",
     "play": "再生",
     "pause": "一時停止",
     "notSaved": "保存できませんでした",

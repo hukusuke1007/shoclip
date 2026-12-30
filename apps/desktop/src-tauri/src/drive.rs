@@ -81,6 +81,7 @@ pub fn start() -> bool {
                 "click" => Signal::Clicked,
                 "play" => Signal::PressLast(Press::Play),
                 "seek" => Signal::PressLast(Press::Seek(number(1))),
+                "trash" => Signal::PressLast(Press::Trash),
                 "escape" => Signal::Escape,
                 "settings" => Signal::Show(windows::show_settings),
                 "general" => Signal::Show(windows::show_general),

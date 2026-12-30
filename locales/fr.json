@@ -37,6 +37,8 @@
     "fellBack": "Enregistré en MP4",
     "converting": "Conversion en GIF",
     "show": "Afficher dans le Finder",
+    "trash": "Placer dans la corbeille",
+    "notTrashed": "Suppression impossible",
     "play": "Lire",
     "pause": "Pause",
     "notSaved": "Enregistrement impossible",

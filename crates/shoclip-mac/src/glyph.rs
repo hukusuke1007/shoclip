@@ -6,7 +6,7 @@ use objc2_app_kit::{NSBezierPath, NSColor, NSImage, NSLineCapStyle, NSLineJoinSt
 use objc2_core_foundation::{CGPoint, CGSize};
 use objc2_foundation::NSRect;
 
-type Line = &'static [(f64, f64)];
+pub type Line = &'static [(f64, f64)];
 pub const CHECK: &[Line] = &[&[(3.0, 8.5), (6.5, 12.0), (13.0, 4.5)]];
 pub const FOLDER: &[Line] = &[&[
     (1.8, 12.3),
@@ -21,6 +21,13 @@ pub const FOLDER: &[Line] = &[&[
     (2.4, 13.2),
     (1.8, 12.3),
 ]];
+pub const TRASH: &[Line] = &[
+    &[(2.4, 4.3), (13.6, 4.3)],
+    &[(6.0, 4.3), (6.0, 2.4), (10.0, 2.4), (10.0, 4.3)],
+    &[(3.7, 4.3), (4.4, 13.8), (11.6, 13.8), (12.3, 4.3)],
+    &[(6.6, 7.0), (6.8, 11.2)],
+    &[(9.4, 7.0), (9.2, 11.2)],
+];
 /// `gap` は、右に続く文字との間。
 pub fn glyph(
     lines: &'static [Line],
