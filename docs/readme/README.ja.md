@@ -4,6 +4,13 @@
 
 <p align="center">エージェントのためのクリップツール</p>
 
+<p align="center">
+  <a href="https://github.com/hukusuke1007/shoclip/releases/latest"><img src="https://img.shields.io/github/v/release/hukusuke1007/shoclip?label=release" alt="latest release"></a>
+  <a href="https://github.com/hukusuke1007/shoclip/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/hukusuke1007/shoclip/ci.yml?branch=main&label=CI" alt="CI"></a>
+  <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="license: MIT"></a>
+  <a href="#動かす"><img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS: 14 or later"></a>
+</p>
+
 <p align="center"><a href="../../README.md">English</a> | 日本語</p>
 
 画面で起きていることを、言葉で説明する代わりに、そのままエージェントに見せられます。ShoClip は macOS のメニューバーに常駐し、ドラッグした範囲を画像か動画にします。撮ったものは、Claude Code、Codex、T3 Code、cmux に、すぐ貼り付けるかドラッグで渡せます。
