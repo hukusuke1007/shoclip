@@ -1,6 +1,5 @@
 #!/bin/sh
 # 手元で確かめる .app を短時間で作り、動いているものと入れ替える。配布用は `pnpm build`。
-# 録画中に動かすと、その録画は失われる。
 set -e
 cd "$(dirname "$0")/.."
 pnpm --filter desktop tauri build --bundles app -- --profile quick
@@ -14,6 +13,14 @@ else
 fi
 # エージェントが起動した窓口（`shoclip mcp`）は、入れ替えた後もそのまま使えるので終わらせない。
 running='/ShoClip\.app/Contents/MacOS/shoclip$'
+# 録画の途中で終わらせると、その録画は失われる。書き終わるまで待つ。
+is_recording() {
+  pids=$(pgrep -d, -f "$running") && lsof -p "$pids" 2>/dev/null | grep -q '/recordings/'
+}
+if is_recording; then
+  echo "録画中なので、終わるまで待ちます。"
+  while is_recording; do sleep 1; done
+fi
 if pkill -f "$running"; then
   while pgrep -f "$running" >/dev/null; do sleep 0.1; done
 fi
