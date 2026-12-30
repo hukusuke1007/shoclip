@@ -6,6 +6,7 @@ mod control;
 mod drive;
 mod leave;
 mod notice;
+mod os;
 mod stage;
 mod store;
 mod system;
@@ -17,11 +18,11 @@ use std::error::Error;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use objc2::MainThreadMarker;
 use serde_json::Value;
 use shoclip_service::{Failure, Files, Refusal, Request, Service};
-use tauri::{ActivationPolicy, AppHandle, Manager, RunEvent, State, WindowEvent};
+use tauri::{AppHandle, Manager, RunEvent, State, WindowEvent};
 
+use crate::os::MainThreadMarker;
 use crate::system::Desktop;
 
 /// 窓からの頼みごとは、すべてここを通る。
@@ -50,17 +51,12 @@ async fn call(
     answer
 }
 
-/// `shoclip` コマンドとして動かされたか。インストールすると、コマンドはアプリの実行ファイルへのリンクになる。
-/// リンクからは、引数がなくても、アプリを起動せずに使い方を出す。
-fn is_command() -> bool {
-    std::env::args_os().len() > 1 || std::env::current_exe().is_ok_and(|exe| exe.is_symlink())
-}
-
 fn main() -> ExitCode {
     // 画面を持たず、起動中の ShoClip に取り次ぐだけ。
-    if is_command() {
+    if std::env::args_os().len() > 1 || os::is_command() {
         return shoclip_cli::run(&agent::socket());
     }
+    os::prepare();
     let builder = if system::is_driven() {
         // 使っているアプリを二重起動とみなし、その設定の窓を前に出してしまう。
         tauri::Builder::default()
@@ -70,10 +66,7 @@ fn main() -> ExitCode {
             windows::reopen(app);
         }))
     };
-    builder
-        // 起動しただけで、使っているアプリからフォーカスを奪わない。窓を出すときは、自分で前に出る。
-        .activate_ignoring_other_apps(false)
-        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+    os::plug(builder)
         .plugin(tauri_plugin_updater::Builder::new().build())
         .on_window_event(|window, event| {
             let app = window.app_handle();
@@ -96,14 +89,14 @@ fn main() -> ExitCode {
             RunEvent::ExitRequested {
                 code: None, api, ..
             } => api.prevent_exit(),
-            RunEvent::Reopen { .. } => windows::reopen(app),
+            event if os::is_reopened(&event) => windows::reopen(app),
             _ => {}
         });
     ExitCode::SUCCESS
 }
 
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn Error>> {
-    app.set_activation_policy(ActivationPolicy::Accessory);
+    os::start(app);
     let handle = app.handle();
     let desktop = Desktop::new(handle);
     let is_first = !desktop.config().join("settings.json").exists();
@@ -112,11 +105,11 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn Error>> {
     let service = Arc::new(Service::new(files, Arc::new(desktop)));
     app.manage(service.clone());
     service.use_appearance();
-    handle.set_menu(tray::app_menu(handle)?)?;
+    tray::set_app_menu(handle)?;
     tray::create(handle)?;
     control::start(handle, service.clone());
     if let Some(mtm) = MainThreadMarker::new() {
-        leave::listen(mtm);
+        os::leave::listen(handle, mtm);
     }
 
     if service.settings().allows_agents
@@ -131,7 +124,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn Error>> {
     }
     service.open_at_login_first();
     update::keep_checking(service.clone());
-    let has_shortcuts = service.use_shortcuts();
+    let has_shortcuts = os::keys::start(handle, &service);
     // メニューバーに出ただけでは、起動したことも、使うキーも分からない。
     if is_first {
         service.keep();

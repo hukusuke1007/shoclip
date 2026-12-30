@@ -4,10 +4,11 @@ use std::path::PathBuf;
 
 use shoclip_core::shortcut::Shortcut;
 use shoclip_core::trouble::Trouble;
-use shoclip_mac::overlay::{Film, Message, Mood, Press};
-use shoclip_mac::thumbnail::Thumbnail;
 use shoclip_service::texts::{Texts, fill};
 
+use crate::os::keys;
+use crate::os::overlay::{Film, Message, Mood, Press};
+use crate::os::thumbnail::Thumbnail;
 use crate::store::is_image;
 
 pub enum Notice<'a> {
@@ -80,10 +81,17 @@ impl Notice<'_> {
             Self::Lost => Some(say.lost.clone()),
         };
         let is_saved = matches!(self, Self::Saved { .. });
+        let with = |text: &str, key: &str| {
+            if keys::CATCHES {
+                format!("{text} {key}")
+            } else {
+                text.to_owned()
+            }
+        };
         Text {
             title,
-            trash: format!("{} {key}", say.trash),
-            close: format!("{} esc", if is_saved { &say.keep } else { &say.close }),
+            trash: with(&say.trash, &key.to_string()),
+            close: with(if is_saved { &say.keep } else { &say.close }, "esc"),
             texts,
         }
     }

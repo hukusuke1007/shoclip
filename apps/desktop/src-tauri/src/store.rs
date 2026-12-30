@@ -7,12 +7,12 @@ use shoclip_core::geometry::{Frame, Rect, gif_size};
 use shoclip_core::session::Kind;
 use shoclip_core::settings::{Format, ImageFormat};
 use shoclip_core::trouble::Trouble;
-use shoclip_mac::capture::{Shot, Take};
-use shoclip_mac::clipboard::{self, Picture};
-use shoclip_mac::thumbnail::Thumbnail;
-use shoclip_mac::{gif, join, sheet, still};
 use shoclip_service::Service;
 
+use crate::os::capture::{Shot, Take};
+use crate::os::clipboard::{self, Picture};
+use crate::os::thumbnail::Thumbnail;
+use crate::os::{gif, join, sheet, still};
 use crate::system;
 
 /// 1回の録画。

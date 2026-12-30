@@ -331,10 +331,14 @@ impl Service {
             json!({ "agent": agent, "user": of(Scope::User), "project": of(Scope::Project) })
         };
         let commands: Vec<_> = Agent::ALL.into_iter().map(command).collect();
+        let shown_keys = PURPOSES.map(|one| self.system.shown_keys(one));
         let state = self.state();
         let settings = &state.record.settings;
         let (folder, image_folder) = (settings.folder(Kind::Video), settings.folder(Kind::Image));
         let texts = Texts::of(shown);
+        let [keys, image_keys, trash_keys] = shown_keys;
+        let written =
+            |keys: Option<String>, own: &Shortcut| keys.unwrap_or_else(|| own.to_string());
         let first = Settings::default();
         let is_changed = |one: &Purpose| settings.shortcut(*one) != first.shortcut(*one);
         let changed: Vec<_> = PURPOSES.into_iter().filter(is_changed).collect();
@@ -347,11 +351,11 @@ impl Service {
             "folderName": texts.folder(folder),
             "imageFolder": choice(image_folder),
             "imageFolderName": texts.folder(image_folder),
-            "shortcut": settings.shortcut.to_string(),
+            "shortcut": written(keys, &settings.shortcut),
             "hasShortcut": state.working.contains(&Purpose::Video),
-            "imageShortcut": settings.image_shortcut.to_string(),
+            "imageShortcut": written(image_keys, &settings.image_shortcut),
             "hasImageShortcut": state.working.contains(&Purpose::Image),
-            "trashShortcut": settings.trash_shortcut.to_string(),
+            "trashShortcut": written(trash_keys, &settings.trash_shortcut),
             "hasTrashShortcut": state.working.contains(&Purpose::Trash),
             "changedShortcuts": changed,
             "systemUsesKeys": system_uses_keys,

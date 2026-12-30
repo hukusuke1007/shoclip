@@ -3,40 +3,25 @@
 use std::sync::Arc;
 use std::thread;
 
-use objc2::MainThreadMarker;
-use objc2::rc::Retained;
-use objc2_app_kit::{NSFont, NSImage, NSStatusBarButton};
 use shoclip_core::session::{Event, Kind};
 use shoclip_core::shortcut::Shortcut;
-use shoclip_mac::{menu_bar, menu_motion};
 use shoclip_service::texts::fill;
 use shoclip_service::{Request, Service};
-use tauri::image::Image;
 use tauri::menu::{IconMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, Wry, include_image};
+use tauri::{AppHandle, Manager, Wry};
 
 use crate::control::{Signal, post};
+use crate::os::tray::{self as os, HAS_APP_MENU, SHOWS_KEYS, STOPS_BY_CLICK};
 use crate::store::is_image;
 use crate::{update, windows};
 
 const TRAY: &str = "tray";
 /// まだ何も撮っていないときの、選べない項目
-const NOTHING: &str = "nothing";
-const CLIP: Image<'_> = include_image!("icons/tray-clip.png");
-/// 録画中の形の元にする
-const CRAB: &[u8] = include_bytes!("../icons/tray-clip.png");
-
-/// 処理中に順に出す形を、横に並べたもの
-const CRAB_MOVING: &[u8] = include_bytes!("../icons/tray-clip-moving.png");
-
-thread_local! {
-    static MOVING: Vec<Retained<NSImage>> = menu_bar::moving(CRAB_MOVING);
-}
+pub const NOTHING: &str = "nothing";
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
-    let tray = TrayIconBuilder::with_id(TRAY)
-        .icon_templated(CLIP)
+    let tray = os::dress(TrayIconBuilder::with_id(TRAY))
         .tooltip("ShoClip")
         .menu(&menu(app, Face::Rest)?)
         .show_menu_on_left_click(true)
@@ -51,36 +36,14 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             _ => {}
         })
         .build(app)?;
-    // 1秒ごとに幅が変わって、隣のアイコンが動くのを防ぐ。
-    with_button(&tray, |button| {
-        button.setFont(Some(&NSFont::monospacedDigitSystemFontOfSize_weight(
-            0.0, 0.0,
-        )));
-    })?;
-    tray.with_inner_tray_icon(|tray| {
-        if let (Some(item), Some(mtm)) = (tray.ns_status_item(), MainThreadMarker::new()) {
-            menu_motion::follow(item, mtm);
-        }
-    })
-}
-
-fn with_button(
-    tray: &TrayIcon,
-    change: impl FnOnce(&NSStatusBarButton) + Send + 'static,
-) -> tauri::Result<()> {
-    tray.with_inner_tray_icon(|tray| {
-        let item = tray.ns_status_item().zip(MainThreadMarker::new());
-        if let Some(button) = item.and_then(|(item, mtm)| item.button(mtm)) {
-            change(&button);
-        }
-    })
+    os::made(&tray)
 }
 
 /// メニューバーの形。録画の数で変わる。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Face {
     Rest,
-    /// メニューを外し、クリックで止める
+    /// クリックで止められるなら、メニューを外す
     One,
     /// どれを止めるか分からないので、メニューを出す
     Many,
@@ -101,13 +64,9 @@ pub fn set_face(app: &AppHandle, face: Face) {
     change(app, |tray| {
         if face == Face::Rest {
             tray.set_title(None::<&str>)?;
-            return tray.set_icon_templated(Some(CLIP));
+            return os::rest(tray);
         }
-        with_button(tray, |button| {
-            if let Some(image) = menu_bar::recording(CRAB) {
-                button.setImage(Some(&image));
-            }
-        })
+        os::recording(tray)
     });
 }
 
@@ -120,19 +79,11 @@ pub fn show_time(app: &AppHandle, time: &str) {
 
 /// 処理中の `frame` 番目の形にする。
 pub fn show_moving(app: &AppHandle, frame: usize) {
-    change(app, |tray| {
-        with_button(tray, move |button| {
-            MOVING.with(|frames| {
-                if let Some(image) = frames.get(frame) {
-                    button.setImage(Some(image));
-                }
-            });
-        })
-    });
+    change(app, |tray| os::moving(tray, frame));
 }
 
 pub fn stop_moving(app: &AppHandle) {
-    change(app, |tray| tray.set_icon_templated(Some(CLIP)));
+    change(app, os::rest);
 }
 
 /// メニューを作り直す。
@@ -141,9 +92,12 @@ pub fn refresh() {
 }
 
 pub fn refresh_menu(app: &AppHandle, face: Face) {
-    change(app, |tray| match face {
-        Face::One => tray.set_menu(None::<Menu<Wry>>),
-        Face::Rest | Face::Many => tray.set_menu(Some(menu(app, face)?)),
+    change(app, |tray| {
+        if face == Face::One && STOPS_BY_CLICK {
+            tray.set_menu(None::<Menu<Wry>>)
+        } else {
+            tray.set_menu(Some(menu(app, face)?))
+        }
     });
 }
 
@@ -155,10 +109,12 @@ fn change(app: &AppHandle, change: impl FnOnce(&TrayIcon) -> tauri::Result<()>) 
 
 fn menu(app: &AppHandle, face: Face) -> tauri::Result<Menu<Wry>> {
     let service = app.state::<Arc<Service>>();
-    let texts = &service.texts().menu;
+    let all = service.texts();
+    let texts = &all.menu;
     let item = |id: &str, text: &str, key: Option<&str>| {
+        let key = key.filter(|_| SHOWS_KEYS);
         let item = IconMenuItem::with_id(app, id, text, id != NOTHING, None, key)?;
-        item.set_icon_templated(mark(id))?;
+        item.set_icon_templated(os::mark(id))?;
         tauri::Result::Ok(item)
     };
     let settings = service.settings();
@@ -169,8 +125,13 @@ fn menu(app: &AppHandle, face: Face) -> tauri::Result<Menu<Wry>> {
     let record = item("record", &texts.record, Some(&key))?;
 
     let menu = Menu::new(app)?;
-    if face == Face::Many {
-        menu.append_items(&[&item("stop", &texts.stop_all, None)?, &line()?])?;
+    let stop = match face {
+        Face::Rest => None,
+        Face::One => Some(&all.screen.stop),
+        Face::Many => Some(&texts.stop_all),
+    };
+    if let Some(stop) = stop {
+        menu.append_items(&[&item("stop", stop, None)?, &line()?])?;
     }
     menu.append_items(&[&shoot, &record, &line()?])?;
     let mut clips: Vec<IconMenuItem<Wry>> = Vec::new();
@@ -201,26 +162,11 @@ fn menu(app: &AppHandle, face: Face) -> tauri::Result<Menu<Wry>> {
     Ok(menu)
 }
 
-/// 項目の左に置く印。項目の `id` で決める。
-fn mark(id: &str) -> Option<Image<'static>> {
-    let symbol = match id {
-        "shoot" => "camera.viewfinder",
-        "record" => "record.circle",
-        "stop" => "stop.circle",
-        "save" => "square.and.arrow.down",
-        "reveal" => "folder",
-        NOTHING => "photo.on.rectangle",
-        "update" => "arrow.down.circle",
-        "settings" => "gearshape",
-        "quit" => "power",
-        _ => return None,
-    };
-    let side = menu_bar::MARK_PIXELS;
-    menu_bar::mark(symbol).map(|pixels| Image::new_owned(pixels, side, side))
-}
-
-/// 設定か許可の窓を使っている間、画面の左上に出すメニュー。
-pub fn app_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
+/// 設定か許可の窓を使っている間、画面の左上に出すメニューを、今の言語にする。
+pub fn set_app_menu(app: &AppHandle) -> tauri::Result<()> {
+    if !HAS_APP_MENU {
+        return Ok(());
+    }
     let texts = &app.state::<Arc<Service>>().texts().menu;
     let item =
         |id: &str, text: &str, key: Option<&str>| MenuItem::with_id(app, id, text, true, key);
@@ -243,7 +189,8 @@ pub fn app_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     )?;
     let close = PredefinedMenuItem::close_window(app, Some(&texts.close))?;
     let file = Submenu::with_items(app, &texts.file, true, &[&close])?;
-    Menu::with_items(app, &[&own, &file])
+    app.set_menu(Menu::with_items(app, &[&own, &file])?)?;
+    Ok(())
 }
 
 pub fn pressed(app: &AppHandle, id: &str) {
@@ -282,52 +229,4 @@ pub fn accelerator(shortcut: &Shortcut) -> String {
         .filter(|(is_held, _)| *is_held)
         .map(|(_, name)| *name);
     held.chain([shortcut.key.as_str()]).collect()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::str::FromStr;
-    use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut as Keys};
-
-    fn shortcut(key: &str) -> Shortcut {
-        Shortcut {
-            control: true,
-            option: true,
-            key: key.into(),
-            ..Shortcut::video()
-        }
-    }
-
-    #[test]
-    fn the_moving_crab_has_every_frame() {
-        let frames = menu_bar::moving(CRAB_MOVING).len();
-
-        assert_eq!(frames, shoclip_core::motion::FRAMES as usize);
-    }
-
-    #[test]
-    fn every_item_has_a_visible_mark() {
-        for id in [
-            "stop", "shoot", "record", "save", "reveal", NOTHING, "update", "settings", "quit",
-        ] {
-            let mark = mark(id).unwrap_or_else(|| panic!("{id} の印がない"));
-            let inked = mark.rgba().chunks(4).filter(|pixel| pixel[3] > 0);
-            assert!(inked.count() > 50, "{id}");
-        }
-    }
-
-    #[test]
-    fn every_key_we_offer_can_be_registered() {
-        for (key, code) in [
-            ("Digit6", Code::Digit6),
-            ("KeyR", Code::KeyR),
-            ("F12", Code::F12),
-            ("Backspace", Code::Backspace),
-        ] {
-            let keys = Keys::from_str(&accelerator(&shortcut(key))).unwrap();
-            let all = Modifiers::CONTROL | Modifiers::ALT | Modifiers::SHIFT | Modifiers::SUPER;
-            assert_eq!((keys.mods, keys.key), (all, code), "{key}");
-        }
-    }
 }

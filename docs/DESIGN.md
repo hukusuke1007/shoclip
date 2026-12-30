@@ -6,6 +6,7 @@
 | --- | --- |
 | `crates/shoclip-core` | 判断だけ。録画の状態、座標、上限、設定、コマの選び方。OS に触らない |
 | `crates/shoclip-mac` | macOS の API。撮影、スクリーンショット、GIF、コマの画像、クリップボード、画面に重ねる窓 |
+| `crates/shoclip-linux` | `shoclip-mac` と同じことを、Linux で行う。同じ名前と形にし、`apps/desktop/src-tauri/src/os/` でどちらかを選ぶ |
 | `crates/shoclip-service` | 設定の窓からの頼みごとと、ファイルの置き場所。OS に頼むことは trait `System` で受け取る |
 | `crates/shoclip-mcp` | エージェントとの窓口（MCP）と、起動中の ShoClip との受け渡し |
 | `crates/shoclip-cli` | `shoclip` コマンド。引数を読み、起動中の ShoClip に頼んで、結果を出す |
@@ -13,6 +14,8 @@
 | `apps/desktop` | 設定、使い方、許可の窓（React）と、全体をつなぐアプリ（Tauri） |
 | `apps/lp` | 公式サイト。使い方の絵と訳は `apps/desktop` のものを使う（[README](../apps/lp/README.md)） |
 | `specs` | 録画の開始と停止の仕様（TLA+） |
+
+この文書では、共通のことと macOS での作り方を書く。Linux での違いと理由は [Linux 版](LINUX.md)にまとめる。
 
 画面に重ねる選択画面、枠、停止ボタンは、WebView を使わず AppKit で描く。ショートカットを押してすぐ出せて、待っている間のメモリも要らない。使っているアプリからフォーカスを奪わない窓（nonactivating の `NSPanel`）にして、止めた直後の ⌘V が元のアプリに届くようにする。
 

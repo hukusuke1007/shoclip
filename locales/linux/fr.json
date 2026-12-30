@@ -1,0 +1,30 @@
+{
+  "folders": {
+    "movies": "Vidéos"
+  },
+  "menu": {
+    "showImage": "Afficher la dernière image dans le dossier",
+    "showVideo": "Afficher la dernière vidéo dans le dossier"
+  },
+  "screen": {
+    "cancel": "Clic droit pour annuler",
+    "carry": "Faites glisser pour déplacer la zone enregistrée"
+  },
+  "notice": {
+    "show": "Afficher dans le dossier"
+  },
+  "trouble": {
+    "noPicture": "Le bureau n’a fourni aucune image"
+  },
+  "settings": {
+    "pressKeys": "Choisir les touches…"
+  },
+  "refusal": {
+    "login": "Impossible de modifier le réglage"
+  },
+  "permission": {
+    "ask": "Autorisez le partage de l’écran",
+    "askText": "Dans la fenêtre suivante, choisissez votre écran et partagez-le avec ShoClip.\nVos captures ne sont jamais envoyées ailleurs.",
+    "open": "Continuer"
+  }
+}

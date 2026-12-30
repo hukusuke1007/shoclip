@@ -17,7 +17,13 @@ use serde::de::DeserializeOwned;
 use shoclip_core::settings::ImageFormat;
 use shoclip_mcp::{Ask, Region, Target, ask, serve};
 
-/// Capture your Mac’s screen from the terminal
+const RECORDING: &str = if cfg!(target_os = "linux") {
+    "Example: shoclip record --region 0,0,1280,720 -o demo.mp4 -- npm test"
+} else {
+    "Example: shoclip record --window MyApp -o demo.mp4 -- npm test"
+};
+
+/// Capture your screen from the terminal
 ///
 /// ShoClip has to be running, with “Allow capturing via MCP and commands” on in Settings > Agents.
 /// What it captures is deleted after 7 days. Pass -o to save it somewhere else too.
@@ -30,7 +36,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// List the displays and the open windows, with their IDs
+    /// List what can be captured, with the IDs
     List {
         /// Print JSON
         #[arg(long)]
@@ -38,17 +44,16 @@ enum Command {
     },
     /// Take a screenshot and print the path of the PNG
     ///
-    /// With neither --window nor --display, it captures the main display.
+    /// By default, it captures the main display.
     Shot {
         #[command(flatten)]
         place: Place,
     },
     /// Record the screen as an MP4 while a command runs
     ///
-    /// With neither --window nor --display, it records the main display. If the window isn’t open yet,
-    /// the command starts first, and recording starts when the window appears. Exits with the command’s
-    /// own exit code, and prints the path of the MP4 to standard error.
-    #[command(after_help = "Example: shoclip record --window MyApp -o demo.mp4 -- npm test")]
+    /// By default, it records the main display. Exits with the command’s own exit code, and prints the path
+    /// of the MP4 to standard error.
+    #[command(after_help = RECORDING)]
     Record {
         #[command(flatten)]
         place: Place,
@@ -74,13 +79,15 @@ enum Command {
 
 #[derive(Args)]
 struct Place {
-    /// A window’s ID, or a part of its app name or title
-    #[arg(long, value_name = "ID|NAME", conflicts_with = "display")]
+    /// A window’s ID, or a part of its app name or title. “record” runs the command first if it isn’t open
+    /// yet, and starts when it appears
+    // Linux では、渡すと、できないことを伝えて断る。
+    #[arg(long, value_name = "ID|NAME", conflicts_with = "display", hide = cfg!(target_os = "linux"))]
     window: Option<String>,
     /// A display’s ID
     #[arg(long, value_name = "ID")]
     display: Option<u32>,
-    /// Only this part of the window or display, in points from its top-left corner
+    /// Only this part of the target, in points from its top-left corner
     #[arg(long, value_name = "X,Y,WIDTH,HEIGHT", value_parser = region)]
     region: Option<Region>,
     /// Also save it to this file, replacing any file with the same name
@@ -110,7 +117,6 @@ impl From<String> for Failure {
 }
 
 /// 引数を読んで実行する。`socket` は、起動中の ShoClip の受付。
-#[must_use]
 pub fn run(socket: &Path) -> ExitCode {
     let done = match Cli::parse().command {
         Command::List { json } => list(socket, json),

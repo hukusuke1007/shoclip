@@ -20,6 +20,33 @@ jobs:
         if: github.ref_type == 'tag'
         run: grep -Fqx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
 
+  linux:
+    needs: version
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    environment: release
+    timeout-minutes: 45
+    steps:
+      # 鍵を扱うので、GitHub 公式以外の Action とキャッシュは使わない。
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: scripts/ci-linux.sh
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: scripts/dist-linux.sh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.runner }}
+          path: target/dist/upload/*
+          if-no-files-found: error
+
   macos:
     needs: version
     # 手元と同じ世代の SDK でビルドする。古い SDK では、窓やメニューの見た目が変わる。
@@ -56,23 +83,24 @@ jobs:
 
   release:
     if: github.ref_type == 'tag'
-    needs: macos
+    needs: [linux, macos]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: macos
           path: upload
+          merge-multiple: true
+      - run: scripts/gather.sh upload "${GITHUB_REF_NAME#v}"
       - name: 下書きを作る
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           cd upload
-          sha256sum -c SHA256SUMS
           case "$GITHUB_REF_NAME" in *-*) set -- --prerelease ;; esac
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes \
             --title "ShoClip ${GITHUB_REF_NAME#v}" "$@" -- *

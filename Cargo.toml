@@ -14,6 +14,7 @@ license = "MIT"
 [workspace.dependencies]
 shoclip-cli = { path = "crates/shoclip-cli" }
 shoclip-core = { path = "crates/shoclip-core" }
+shoclip-linux = { path = "crates/shoclip-linux" }
 shoclip-mcp = { path = "crates/shoclip-mcp" }
 shoclip-mac = { path = "crates/shoclip-mac" }
 shoclip-service = { path = "crates/shoclip-service" }
@@ -22,6 +23,7 @@ gif = "0.14"
 jiff = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+signal-hook = { version = "0.4", default-features = false, features = ["iterator"] }
 tempfile = "3"
 block2 = "0.6"
 dispatch2 = "0.3"
@@ -38,6 +40,14 @@ objc2-quartz-core = "0.3"
 objc2-screen-capture-kit = "0.3"
 objc2-service-management = "0.3"
 
+# Linux の部品。Tauri が使う GTK の版に合わせる。
+gstreamer = "0.25"
+gstreamer-app = "0.25"
+gstreamer-video = "0.25"
+gdkx11 = "0.19"
+gtk = "0.19"
+pangocairo = "0.22"
+
 [workspace.lints.clippy]
 # 上限は clippy の初期値（行数100、複雑さ25）。超えたら分ける。
 cognitive_complexity = "warn"
@@ -46,6 +56,10 @@ too_many_lines = "warn"
 # macOS では、デバッグ情報を付けると中間ファイル（.o）がビルドのたびに target へ残る。
 [profile.dev]
 debug = false
+
+# 画素を1つずつ変えるので、最適化しないと録画が追いつかない。
+[profile.dev.package.shoclip-linux]
+opt-level = 3
 
 [profile.release]
 codegen-units = 1

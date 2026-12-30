@@ -1,0 +1,30 @@
+{
+  "folders": {
+    "movies": "Vídeos"
+  },
+  "menu": {
+    "showImage": "Mostrar Última Imagem na Pasta",
+    "showVideo": "Mostrar Último Vídeo na Pasta"
+  },
+  "screen": {
+    "cancel": "Clique com o botão direito para cancelar",
+    "carry": "Arraste para mover a área gravada"
+  },
+  "notice": {
+    "show": "Mostrar na Pasta"
+  },
+  "trouble": {
+    "noPicture": "A área de trabalho não enviou nenhuma imagem"
+  },
+  "settings": {
+    "pressKeys": "Escolher teclas…"
+  },
+  "refusal": {
+    "login": "Não foi possível alterar o ajuste"
+  },
+  "permission": {
+    "ask": "Permita o compartilhamento de tela",
+    "askText": "Na próxima janela, escolha a sua tela e compartilhe-a com o ShoClip.\nNada do que você captura é enviado para fora.",
+    "open": "Continuar"
+  }
+}

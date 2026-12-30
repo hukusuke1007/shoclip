@@ -6,6 +6,8 @@ import { Permission } from "./permission/Permission";
 import { type Pane, paneOf } from "./settings/Panes";
 import { SettingsForm } from "./settings/SettingsForm";
 import { textsOf } from "./languages";
+import { linuxTexts } from "./linux";
+import { IS_LINUX } from "./os";
 import { TextsProvider } from "./texts";
 import { Tutorial } from "./tutorial/Tutorial";
 
@@ -26,10 +28,12 @@ export function App() {
   useEventListener("focus", () => void refetch());
   if (!settings) return null;
 
+  const language = settings.shownLanguage;
+  const texts = textsOf(language);
   return (
     // 漢字の形は、言語によって違う。
-    <div lang={settings.shownLanguage}>
-      <TextsProvider value={textsOf(settings.shownLanguage)}>
+    <div lang={language}>
+      <TextsProvider value={IS_LINUX ? linuxTexts(texts, language) : texts}>
         {page === "#permission" || page === "#reopen" ? (
           <Permission asked={page === "#reopen"} />
         ) : page === "#tutorial" ? (

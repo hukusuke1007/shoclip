@@ -4,11 +4,11 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use shoclip_core::geometry::{Point, Rect, Side};
-use shoclip_mac::capture::Recording;
-use shoclip_mac::overlay::{Frame, Hud, Screen, Spot};
-use shoclip_mac::thumbnail::Thumbnail;
 
 use crate::notice::Cut;
+use crate::os::capture::Recording;
+use crate::os::overlay::{Frame, Hud, Screen, Spot};
+use crate::os::thumbnail::Thumbnail;
 use crate::store::Job;
 
 #[derive(Default)]
@@ -120,6 +120,9 @@ impl Stage {
                 region.bottom() - from.bottom(),
             );
             hud.carry(spot, Point { x, y });
+            // macOS では、撮るときに除ける。
+            #[cfg(target_os = "linux")]
+            hud.keep_off(screen, *region);
         }
     }
 

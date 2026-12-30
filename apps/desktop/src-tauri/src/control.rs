@@ -13,9 +13,6 @@ use std::sync::mpsc::Sender;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use dispatch2::{DispatchQueue, DispatchTime};
-use objc2::MainThreadMarker;
-use objc2_app_kit::NSWorkspace;
 use shoclip_core::geometry::{Rect, frame, still};
 use shoclip_core::limits::{SPARE_BYTES, longest};
 use shoclip_core::motion::{FRAMES, Motion};
@@ -23,17 +20,17 @@ use shoclip_core::name;
 use shoclip_core::session::{Action, Event, Id, Kind, Phase, Session};
 use shoclip_core::settings::Format;
 use shoclip_core::trouble::Trouble;
-use shoclip_mac::capture::{self, Shot};
-use shoclip_mac::overlay::{Choice, Content, Frame, Hud, Press, Screen, Selection};
-use shoclip_mac::sound::Sound;
-use shoclip_mac::thumbnail::Thumbnail;
-use shoclip_mac::{disk, permission, typing};
 use shoclip_service::{Service, System};
 use tauri::AppHandle;
 
 use crate::agent::{self, Owner, Take, Taken, Wish};
 use crate::leave;
 use crate::notice::{Cut, Note, Notice};
+use crate::os::capture::{self, Shot};
+use crate::os::overlay::{Choice, Content, Frame, Hud, Press, Screen, Selection};
+use crate::os::sound::Sound;
+use crate::os::thumbnail::Thumbnail;
+use crate::os::{self, MainThreadMarker, desktop, disk, keys, permission, typing};
 use crate::stage::{Reel, Stage};
 use crate::store::{self, Clip, Job, Moved, Stored, Unsaved};
 use crate::system::{self, Desktop};
@@ -85,6 +82,10 @@ pub enum Signal {
     /// 載せているマウスで決まるキーを、受け取り続けるかを見直す
     Watch,
     /// ショートカットを登録し直した。`waits` は、設定の窓で新しいキーを待っているか
+    #[cfg_attr(
+        target_os = "linux",
+        expect(dead_code, reason = "キーは、デスクトップの設定で変える")
+    )]
     Keys {
         waits: bool,
     },
@@ -96,8 +97,8 @@ pub enum Signal {
     Show(fn(&AppHandle)),
     /// 撮っているものがなくなったら、開き直す
     Restart,
-    /// エージェントが画像を撮り始めた、または撮り終えた
-    AgentShoots(bool),
+    /// 画像を撮り始めた、または撮り終えた
+    Shoots(bool),
     AgentRecords(Wish),
     AgentStops(u64, Owner, Sender<Taken>),
     /// 録画を頼んだ相手がいなくなった。`None` なら、受付をやめたので全員
@@ -150,13 +151,11 @@ pub fn start(app: &AppHandle, service: Arc<Service>) {
 
 /// いつも後で処理する。画面の部品を片付けている途中で、別のことを始めない。
 pub fn post(signal: Signal) {
-    DispatchQueue::main().exec_async(move || run(signal));
+    os::post(move || run(signal));
 }
 
 fn post_after(wait: Duration, signal: Signal) {
-    if let Ok(when) = DispatchTime::try_from(wait) {
-        let _ = DispatchQueue::main().after(when, move || run(signal));
-    }
+    os::after(wait, move || run(signal));
 }
 
 fn run(signal: Signal) {
@@ -217,7 +216,7 @@ struct Control {
     /// 設定の窓で、新しいキーを待っている
     waits_keys: bool,
     unsaved: Vec<Unsaved>,
-    /// エージェントが頼んで、撮っている途中の画像の数
+    /// 撮っている途中の画像の数
     shooting: u32,
     /// 処理中のカニの動き
     motion: Option<Motion>,
@@ -276,7 +275,7 @@ impl Control {
                 }
             }
             Signal::Trashed(id, is_done) => self.trashed(id, is_done, mtm),
-            Signal::Reveal(file) => system::reveal(&file),
+            Signal::Reveal(file) => desktop::reveal(&file),
             Signal::Tick(id) => self.tick(id, mtm),
             Signal::Move => self.animate(),
             Signal::Expired(id, notice) => self.expired(id, notice),
@@ -317,8 +316,8 @@ impl Control {
             Signal::Refresh => self.refresh(),
             Signal::Show(show) => show(&self.app),
             Signal::Restart => self.restarts = true,
-            Signal::AgentShoots(true) => self.shooting += 1,
-            Signal::AgentShoots(false) => self.shooting -= 1,
+            Signal::Shoots(true) => self.shooting += 1,
+            Signal::Shoots(false) => self.shooting -= 1,
             Signal::AgentRecords(wish) => self.agent_records(wish, mtm),
             Signal::AgentStops(door, owner, done) => self.agent_stops(door, owner, done, mtm),
             Signal::AgentLeaves(owner) => self.agent_leaves(owner, mtm),
@@ -366,9 +365,25 @@ impl Control {
         let (works, now) = (self.is_working(), Instant::now());
         if let Some(motion) = &mut self.motion {
             motion.set(works, now);
-        } else if works && moves() {
+        } else if works && !os::reduces_motion() {
             self.motion = Some(Motion::start(now));
             post_after(Motion::wait(), Signal::Move);
+        }
+        #[cfg(target_os = "linux")]
+        self.step_aside();
+    }
+
+    /// 画像を撮る間だけ、自分の窓を隠す。macOS では、撮るときに除ける。
+    #[cfg(target_os = "linux")]
+    fn step_aside(&self) {
+        let is_aside = self.shooting > 0;
+        for stage in self.stages.values() {
+            if let Some(hud) = &stage.hud {
+                hud.step_aside(is_aside);
+            }
+            if let Some(reel) = &stage.reel {
+                reel.frame.step_aside(is_aside);
+            }
         }
     }
 
@@ -380,16 +395,16 @@ impl Control {
             return;
         }
         if next.escape {
-            system::catch(&self.app, ESCAPE, |is_down| {
+            keys::catch(&self.app, ESCAPE, |is_down| {
                 is_down.then_some(Signal::Escape)
             });
         } else {
-            system::release(&self.app, ESCAPE);
+            keys::release(&self.app, ESCAPE);
         }
         if next.space {
-            system::catch(&self.app, SPACE, |is_down| Some(Signal::Space(is_down)));
+            keys::catch(&self.app, SPACE, |is_down| Some(Signal::Space(is_down)));
         } else {
-            system::release(&self.app, SPACE);
+            keys::release(&self.app, SPACE);
         }
         if let Some(old) = self
             .caught
@@ -397,10 +412,10 @@ impl Control {
             .as_ref()
             .filter(|_| self.caught.trash != next.trash)
         {
-            system::release(&self.app, old);
+            keys::release(&self.app, old);
         }
         if let Some(key) = &next.trash {
-            system::catch(&self.app, key, |is_down| {
+            keys::catch(&self.app, key, |is_down| {
                 is_down.then_some(Signal::TrashKey)
             });
         }
@@ -469,7 +484,14 @@ impl Control {
                     Kind::Image => &texts.shoot,
                 };
                 let choose = |choice| post(Signal::Chosen(choice));
-                self.selection = Some(Selection::show(&[hint, &texts.cancel], choose, mtm));
+                let selection = Selection::show(&[hint, &texts.cancel], choose, mtm);
+                #[cfg(target_os = "linux")]
+                for stage in self.stages.values().filter(|stage| stage.reel.is_some()) {
+                    if let Some((screen, region)) = stage.place {
+                        selection.spare(screen, region);
+                    }
+                }
+                self.selection = Some(selection);
             }
             Some(Action::HideSelection) => self.selection = None,
             Some(Action::ShowTime(id)) => {
@@ -574,16 +596,18 @@ impl Control {
 
     fn shoot(&mut self, id: Id, screen: Screen, region: Rect) {
         self.stages.insert(id, Stage::at(Some((screen, region))));
+        self.shooting += 1;
         let service = self.service.clone();
         thread::spawn(move || {
+            thread::sleep(os::SETTLE);
             let frame = still(region, screen.scale);
             let stem = name::stem(jiff::ZonedDateTime::now().datetime());
-            post(
-                match store::shoot(&service, screen.display, frame, stem, id) {
-                    Ok(stored) => Signal::Stored(id, stored),
-                    Err(reason) => Signal::NotShot(id, reason),
-                },
-            );
+            let shot = store::shoot(&service, screen.display, frame, stem, id);
+            post(Signal::Shoots(false));
+            post(match shot {
+                Ok(stored) => Signal::Stored(id, stored),
+                Err(reason) => Signal::NotShot(id, reason),
+            });
         });
     }
 
@@ -956,7 +980,7 @@ impl Control {
     fn save_elsewhere(&mut self, from: Option<Id>, mtm: MainThreadMarker) {
         if self.is_picking {
             // 選ぶ画面が、ほかの窓の後ろに隠れている。
-            system::activate(mtm);
+            desktop::activate(mtm);
         }
         if self.unsaved.is_empty() || self.is_picking || self.is_moving {
             return;
@@ -1189,7 +1213,7 @@ impl Control {
     /// 終わるのをやめる。残ったものを知らせるために続ける。
     fn stay(&mut self, mtm: MainThreadMarker) {
         self.quits = None;
-        leave::stay(mtm);
+        leave::stay(&self.app, mtm);
     }
 
     /// 保存を待たずに終わる。撮ったものは、キャッシュのフォルダに残る。
@@ -1208,11 +1232,6 @@ impl Control {
             leave::leave(&self.app, mtm);
         }
     }
-}
-
-/// 動きを減らす設定なら、動かさない。
-fn moves() -> bool {
-    !NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceMotion()
 }
 
 fn is_full(shot: &Shot) -> bool {

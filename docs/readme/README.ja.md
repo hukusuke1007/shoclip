@@ -9,17 +9,20 @@
   <a href="https://github.com/hukusuke1007/shoclip/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/hukusuke1007/shoclip/ci.yml?branch=main&label=CI" alt="CI"></a>
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="license: MIT"></a>
   <a href="#動かす"><img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS: 14 or later"></a>
+  <a href="#ubuntu-で使う"><img src="https://img.shields.io/badge/Ubuntu-26.04%2B-blue" alt="Ubuntu: 26.04 or later"></a>
 </p>
 
 <p align="center"><a href="../../README.md">English</a> | 日本語</p>
 
-画面で起きていることを、言葉で説明する代わりに、そのままエージェントに見せられます。ShoClip は macOS のメニューバーに常駐し、ドラッグした範囲を画像か動画にします。撮ったものは、Claude Code、Codex、T3 Code、cmux に、すぐ貼り付けるかドラッグで渡せます。
+画面で起きていることを、言葉で説明する代わりに、そのままエージェントに見せられます。ShoClip は macOS のメニューバー（[Ubuntu](#ubuntu-で使う) では上のバー）に常駐し、ドラッグした範囲を画像か動画にします。撮ったものは、Claude Code、Codex、T3 Code、cmux に、すぐ貼り付けるかドラッグで渡せます。
 
 - **自分で撮って見せる。** 気になる所をドラッグし、⌘V で貼る。MCP で受け取らせることもできる。動画は、画面が変わった瞬間の画像で渡るので、動画を見られないエージェントにも動きが伝わる。
 - **エージェントが自分で見る。** [MCP](#エージェントが自分で撮る) か [`shoclip` コマンド](#ターミナルから撮る)で、エージェントが窓を撮影・録画して、作ったものを自分で確かめられる。
 - **人にもそのまま渡せる。** 同じものを、Slack、X、GitHub の PR にも貼れる。
 
 ## 使い方
+
+Mac での使い方です。Ubuntu で違うところは、[Ubuntu で使う](#ubuntu-で使う)にまとめています。
 
 1. ⌘⇧7 を押し、撮りたい範囲をドラッグする。指を離すと録画が始まる。
 2. 範囲のそばの「停止」か、メニューバーのカニを押す。
@@ -158,6 +161,30 @@ pnpm run app
 ```
 
 `target/quick/bundle/macos/ShoClip.app` ができて、起動します。初めて録画するときに、macOS の「画面収録」の許可が要ります。
+
+## Ubuntu で使う
+
+Ubuntu 26.04 以降の、標準のデスクトップで動きます。使い方は Mac と同じで、次のところが違います。
+
+- ショートカットは、画像が Ctrl+Shift+6、動画が Ctrl+Shift+7 です。変えるのは Ubuntu の設定で、ShoClip の設定にあるショートカットのボタンから開けます。
+- 初めて撮る前に、Ubuntu が画面の共有を確かめます。ディスプレイを選び、「この選択を記憶する」をオンのままにすると、ディスプレイを足すまで聞かれません。
+- 選んでいる途中でやめるには、右クリックします。撮った後の知らせでは、Esc、スペース、ゴミ箱のショートカットは使えません。ボタンを押してください。
+- 録画中に範囲を動かすには、時間の左の矢印をドラッグします。
+- 範囲の外に置く場所がないと、停止ボタンは隠れます。上のバーのカニから止めてください。
+- 動画は MP4 だけで、中身は VP9 です。ブラウザーで再生できますが、X のように H.264 を求めるサービスもあります。投稿する前に変換してください。
+- エージェントと `shoclip` コマンドが撮れるのは、画面とその一部です。窓は指定できません。
+- エージェントが撮ったものは `~/.cache/app.product.shoclip/frames/`、保存できなかったものは `~/.cache/app.product.shoclip/recordings/` に残ります。ソケットは `~/.config/app.product.shoclip/agent.sock` です。
+
+Ubuntu 版の配布も、まだ始めていません。[Rust](https://rustup.rs/)、Node.js 24、pnpm を入れてから、パッケージを作って入れます。
+
+```sh
+scripts/ci-linux.sh    # ビルドに要るライブラリを apt で入れる
+pnpm install
+pnpm --filter desktop tauri build --bundles deb
+sudo apt install ./target/release/bundle/deb/shoclip_*.deb
+```
+
+アプリの一覧から ShoClip を開きます。`shoclip` コマンドも一緒に入ります。エージェントの設定ファイルに書く場所は `/usr/bin/shoclip` です。
 
 ## 困ったとき
 

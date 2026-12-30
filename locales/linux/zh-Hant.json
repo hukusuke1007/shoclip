@@ -1,0 +1,30 @@
+{
+  "folders": {
+    "movies": "影片"
+  },
+  "menu": {
+    "showImage": "在檔案夾中顯示上次的影像",
+    "showVideo": "在檔案夾中顯示上次的影片"
+  },
+  "screen": {
+    "cancel": "按滑鼠右鍵取消",
+    "carry": "拖移以移動錄製區域"
+  },
+  "notice": {
+    "show": "在檔案夾中顯示"
+  },
+  "trouble": {
+    "noPicture": "未收到來自桌面的影像"
+  },
+  "settings": {
+    "pressKeys": "選擇按鍵⋯"
+  },
+  "refusal": {
+    "login": "無法更改設定"
+  },
+  "permission": {
+    "ask": "請允許分享螢幕",
+    "askText": "在接下來的視窗中，選擇要擷取的顯示器並分享給 ShoClip。\n擷取的內容絕不會傳送到外部。",
+    "open": "繼續"
+  }
+}

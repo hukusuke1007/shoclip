@@ -14,6 +14,14 @@ use serde::Deserialize;
 
 use crate::wire::{Ask, Region, Target, ask};
 
+#[cfg(target_os = "linux")]
+const INSTRUCTIONS: &str = "ShoClip captures this computer’s screen. Use take_screenshot to check how \
+something looks, and start_recording / stop_recording to check how it moves. When the user \
+mentions something they just captured, use get_last_capture. On Linux it can’t see windows: \
+list_targets returns displays only, and the window argument is refused. To capture less than a whole \
+display, take a screenshot of the display first, and then pass the region you need.";
+
+#[cfg(not(target_os = "linux"))]
 const INSTRUCTIONS: &str = "ShoClip captures this Mac’s screen. Use take_screenshot to check how \
 something looks, and start_recording / stop_recording to check how it moves. When the user \
 mentions something they just captured, use get_last_capture. For a screenshot, prefer a window \

@@ -35,7 +35,12 @@ interface CargoNode {
 }
 
 /** 配布する OS。どれか1つでも使っていれば載せる */
-const TARGETS = ["aarch64-apple-darwin", "x86_64-apple-darwin"];
+const TARGETS = [
+  "aarch64-apple-darwin",
+  "x86_64-apple-darwin",
+  "aarch64-unknown-linux-gnu",
+  "x86_64-unknown-linux-gnu",
+];
 const APPS = new Set(["shoclip"]);
 const MIT = "Permission is hereby granted, free of charge";
 

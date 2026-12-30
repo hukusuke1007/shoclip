@@ -3,6 +3,7 @@ import { useState } from "react";
 import icon from "../../app-icon.svg?no-inline";
 import { askPermission, fitWindow } from "../api";
 import { useEventListener } from "../effects/useEventListener";
+import { IS_LINUX } from "../os";
 import { useTexts } from "../texts";
 
 interface Props {
@@ -15,7 +16,8 @@ export function Permission({ asked }: Props) {
   const [hasAsked, setHasAsked] = useState(asked);
   const { mutate } = useMutation({ mutationFn: askPermission });
   const goOn = () => {
-    setHasAsked(true);
+    // Linux では、許可がすぐに効き、この窓は Rust 側が閉じる。
+    setHasAsked(!IS_LINUX);
     mutate({ type: hasAsked ? "reopen" : "ask-permission" });
   };
   const later = () => mutate({ type: "later" });

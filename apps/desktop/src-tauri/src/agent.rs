@@ -24,13 +24,13 @@ use shoclip_core::places::{Display, Window, find, part, shown_on};
 use shoclip_core::session::{Event, Id};
 use shoclip_core::settings::Format;
 use shoclip_core::trouble::Trouble;
-use shoclip_mac::{permission, still, targets, thumbnail};
 use shoclip_mcp::{Answer, Ask, Region, Target, answer, hears_stop, say};
 use shoclip_service::Service;
 use shoclip_service::texts::Texts;
 
 use crate::control::{Signal, post};
 use crate::notice::reason;
+use crate::os::{self, permission, still, targets, thumbnail};
 use crate::store::is_image;
 use crate::{store, system};
 
@@ -50,11 +50,9 @@ pub const CLOSED: &str = "The user turned off capturing via MCP and commands in 
 /// 受付の場所。`shoclip` コマンドは、アプリの窓口を使わずに同じ場所を求める。
 pub fn socket() -> PathBuf {
     let config = system::root().map(|root| root.join("config"));
-    let config = config.unwrap_or_else(|| {
-        let home = std::env::home_dir().unwrap_or_default();
-        home.join("Library/Application Support/app.product.shoclip")
-    });
-    config.join("agent.sock")
+    config
+        .unwrap_or_else(os::desktop::config)
+        .join("agent.sock")
 }
 
 /// 受付を始める。
@@ -201,19 +199,20 @@ fn work(service: &Service, door: u64, ask: Ask, stream: &UnixStream) -> Answer {
         return Answer::new(service.folders());
     }
     if !permission::is_allowed() {
-        return Answer::refusal(
-            "ShoClip doesn’t have the Screen Recording permission. Ask the user to allow ShoClip in \
-             System Settings > Privacy & Security > Screen & System Audio Recording.",
-        );
+        return Answer::refusal(os::desktop::NO_PERMISSION);
+    }
+    if !os::SEES_WINDOWS && wants_window(&ask) {
+        return Answer::refusal(NO_WINDOWS);
     }
     let done = match ask {
         Ask::List | Ask::Folders => list(),
         Ask::Find { name, host } => look_for(&name, host.as_deref()),
         Ask::Shoot { target, only_file } => {
             // 撮られたことが分かるように、メニューバーのカニを動かす。
-            post(Signal::AgentShoots(true));
+            post(Signal::Shoots(true));
+            thread::sleep(os::SETTLE);
             let shot = shoot(service, target, only_file);
-            post(Signal::AgentShoots(false));
+            post(Signal::Shoots(false));
             shot
         }
         Ask::Start {
@@ -226,6 +225,16 @@ fn work(service: &Service, door: u64, ask: Ask, stream: &UnixStream) -> Answer {
         Ask::Last { only_file } => last(service, only_file),
     };
     done.unwrap_or_else(Answer::refusal)
+}
+
+const fn wants_window(ask: &Ask) -> bool {
+    match ask {
+        Ask::Find { .. } => true,
+        Ask::Shoot { target, .. } | Ask::Start { target, .. } | Ask::Record { target } => {
+            target.window.is_some()
+        }
+        Ask::List | Ask::Folders | Ask::Stop { .. } | Ask::Last { .. } => false,
+    }
 }
 
 fn list() -> Result<Answer, String> {
@@ -262,6 +271,8 @@ fn main_of(displays: &[Display]) -> Option<&Display> {
     displays.iter().find(at_origin).or(displays.first())
 }
 
+const NO_WINDOWS: &str = "ShoClip can’t capture a single window on Linux. Capture a display, or pass a \
+                          region of it.";
 const NO_WINDOW: &str = "There’s no open window with that ID. List the windows again.";
 const NO_DISPLAY: &str = "There’s no display with that ID. List the displays again.";
 const NO_REGION: &str = "The region is outside the target, or smaller than 16 points on a side.";

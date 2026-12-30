@@ -11,6 +11,17 @@ use shoclip_core::settings::Appearance;
 use shoclip_core::shortcut::{Purpose, Shortcut};
 use shoclip_service::{Failure, Files, Offer, Service, System};
 
+/// 初めのショートカットと同じ組み合わせの書き方。
+#[must_use]
+pub fn usual(key: &str) -> String {
+    let marks = if cfg!(target_os = "linux") {
+        "Ctrl+Shift+"
+    } else {
+        "⇧⌘"
+    };
+    format!("{marks}{key}")
+}
+
 /// 起きたことと、これから起きること。
 #[derive(Debug, Default)]
 pub struct State {
@@ -89,7 +100,7 @@ impl Fake {
         Ok(Arc::new_cyclic(|me| Self {
             root: root.into(),
             state: Mutex::new(State {
-                system_keys: ["⇧⌘3", "⇧⌘4", "⇧⌘5"].map(Into::into).into(),
+                system_keys: ["3", "4", "5"].map(usual).into(),
                 ..State::default()
             }),
             me: me.clone(),

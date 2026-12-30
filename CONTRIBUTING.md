@@ -12,6 +12,8 @@ pnpm dev
 
 `pnpm dev` は 1430 と 1431、公式サイトの `pnpm lp` は 1432 のポートを使います。画面収録の許可は、起動したターミナルに対して求められます。
 
+Linux 版は、Ubuntu 26.04 以降で作って動かします。Xcode の代わりに `scripts/ci-linux.sh` で要るものを入れます。Mac で開発しているなら、仮想マシンを使えます。手順は [Linux 版の「確かめ方」](docs/LINUX.md#確かめ方)にあります。
+
 ## 検査
 
 | コマンド | 内容 |
@@ -25,15 +27,18 @@ pnpm dev
 | `pnpm --filter desktop icons` | SVG からアイコンを作り直す |
 | `scripts/test-install.sh` | `install.sh` を、偽の配布元と一時フォルダで試す。`pnpm check` にも入っている |
 | `pnpm dist`、`pnpm release` | 配るファイルを作る、版を付けて出す。[配布の手順](docs/RELEASE.md) |
+| `scripts/dist-linux.sh` | Ubuntu で、配る `.deb` を作る |
 
 CI は、公開するまで手動で動かします（`gh workflow run CI`）。プッシュの前に、手元で `pnpm check` を通してください。
+
+`pnpm check` は、動かしている OS のコードだけを調べます。共通のコードか `shoclip-linux` を変えたら、Ubuntu でも `cargo clippy --workspace --all-targets -- -D warnings` と `cargo test --workspace` を通してください。
 
 E2E テストは、設定と許可の窓を、偽の OS をつないだ本物の `Service` で動かします。`shoclip` コマンドは、偽の ShoClip につないで動かします（`crates/shoclip-e2e/tests/cli.rs`）。録画は本物の画面が要るので、[設計の「確かめ方」](docs/DESIGN.md#確かめ方)の手順で確かめます。
 
 ## 決まり
 
-- 判断は `shoclip-core` に書き、テストを付ける。macOS に触るコードは `shoclip-mac` に閉じる。
+- 判断は `shoclip-core` に書き、テストを付ける。macOS に触るコードは `shoclip-mac`、Linux に触るコードは `shoclip-linux` に閉じる。片方だけに機能を足したら、もう片方では「できない」と答える同じ名前のものを置く。
 - React の effect は `src/effects/` の中だけで使う。
-- 画面に出す文は `locales/` に置き、9つの言語をすべて揃える。README を変えたら、日本語版（`docs/readme/README.ja.md`）も揃える。公式サイトの文は `apps/lp/src/copy/` にあり、機能を変えたら見直す。
+- 画面に出す文は `locales/` に置き、9つの言語をすべて揃える。Linux で言い方が変わる文は、`locales/linux/` にも置く。README を変えたら、日本語版（`docs/readme/README.ja.md`）も揃える。公式サイトの文は `apps/lp/src/copy/` にあり、機能を変えたら見直す。
 - コメントには、コードから読めない理由だけを書く。検査をコメントで止めない。
 - 録画の試し撮りには自分の画面が映る。リポジトリや Issue に入れない。

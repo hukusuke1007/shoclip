@@ -124,6 +124,10 @@ button.main:hover {
   border: 0;
   background: var(--side);
 }
+/* 窓を閉じるボタンは、デスクトップのタイトルバーにある。 */
+.linux .panes {
+  padding-top: 10px;
+}
 .panes label {
   position: relative;
   display: flex;
@@ -730,6 +734,9 @@ summary span {
   display: grid;
   grid-template-rows: auto auto 1fr auto;
   gap: 12px;
+}
+.linux .tutorial {
+  padding-top: 24px;
 }
 .stage {
   display: block;

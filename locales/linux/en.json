@@ -1,0 +1,30 @@
+{
+  "folders": {
+    "movies": "Videos"
+  },
+  "menu": {
+    "showImage": "Show Last Image in Folder",
+    "showVideo": "Show Last Video in Folder"
+  },
+  "screen": {
+    "cancel": "Right-click to cancel",
+    "carry": "Drag to move the recorded area"
+  },
+  "notice": {
+    "show": "Show in Folder"
+  },
+  "trouble": {
+    "noPicture": "No picture came from the desktop"
+  },
+  "settings": {
+    "pressKeys": "Choose Keys…"
+  },
+  "refusal": {
+    "login": "Couldn’t change the setting"
+  },
+  "permission": {
+    "ask": "Allow screen sharing",
+    "askText": "In the next window, choose your display and share it with ShoClip.\nNothing you capture is ever sent anywhere.",
+    "open": "Continue"
+  }
+}
