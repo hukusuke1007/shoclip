@@ -38,7 +38,7 @@ T3 Code receives the files as attachments. Terminals such as cmux and Ghostty re
 
 #### Attaching without pasting
 
-ShoClip can press ⌘V for you. In Settings > Agents, turn on Attach to the focused input, then allow ShoClip:
+ShoClip can paste for you. In Settings > Agents, turn on Attach to the focused input, then allow ShoClip:
 
 1. Click Open System Settings. System & App Protection Override opens.
 2. Click +, and choose ShoClip.

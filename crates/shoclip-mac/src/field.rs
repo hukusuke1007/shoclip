@@ -1,4 +1,4 @@
-//! 使っているアプリの入力欄を見分け、そこに ⌘V を送る。
+//! 使っているアプリの入力欄を見分け、そこに貼り付ける。
 //!
 //! 読むのは部品の種類とクラス名だけで、入力した中身は読まない。`AXManualAccessibility` も立てない。
 //! 立てると、VS Code がスクリーンリーダー用の案内を出す。
@@ -107,11 +107,7 @@ pub fn takes(target: Target) -> bool {
 /// フォーカスのある部品。答えなければ `None`。
 #[must_use]
 pub fn focused(pid: i32) -> Option<Field> {
-    // SAFETY: どの番号でも作れる。もう動いていないアプリなら、聞いたときに失敗する。
-    let app = unsafe { AXUIElement::new_application(pid) };
-    // SAFETY: 待つ秒数を決めるだけ。
-    unsafe { app.set_messaging_timeout(LIMIT) };
-    let element = element(&app, "AXFocusedUIElement")?;
+    let element = element(&application(pid), "AXFocusedUIElement")?;
     let mut classes = Vec::new();
     let mut next = Some(element.clone());
     for _ in 0..DEEPEST {
@@ -125,6 +121,15 @@ pub fn focused(pid: i32) -> Option<Field> {
         can_write: can_write(&element),
         classes,
     })
+}
+
+fn application(pid: i32) -> CFRetained<AXUIElement> {
+    // SAFETY: 全体の部品に決めた秒数は、このプロセスが聞くすべての部品に効く。アプリの部品は、どの番号でも
+    // 作れて、もう動いていなければ、聞いたときに失敗する。
+    unsafe {
+        AXUIElement::new_system_wide().set_messaging_timeout(LIMIT);
+        AXUIElement::new_application(pid)
+    }
 }
 
 fn read(element: &AXUIElement, name: &'static str) -> Option<CFRetained<CFType>> {
@@ -150,15 +155,25 @@ fn string(element: &AXUIElement, name: &'static str) -> String {
     value.map(|value| value.to_string()).unwrap_or_default()
 }
 
-fn names(element: &AXUIElement) -> Vec<String> {
-    let list = read(element, "AXDOMClassList").and_then(|value| value.downcast::<CFArray>().ok());
+fn list(element: &AXUIElement, name: &'static str) -> Vec<CFRetained<CFType>> {
+    let list = read(element, name).and_then(|value| value.downcast::<CFArray>().ok());
     let Some(list) = list else { return Vec::new() };
-    // SAFETY: どの要素も CoreFoundation の値で、文字列かどうかは取り出すときに確かめる。
-    let list = unsafe { list.cast_unchecked::<CFType>() };
-    list.iter()
+    // SAFETY: どの要素も CoreFoundation の値で、種類は取り出した側が確かめる。
+    unsafe { list.cast_unchecked::<CFType>() }.iter().collect()
+}
+
+fn names(element: &AXUIElement) -> Vec<String> {
+    list(element, "AXDOMClassList")
+        .into_iter()
         .filter_map(|name| name.downcast::<CFString>().ok())
         .map(|name| name.to_string())
         .collect()
+}
+
+fn children(element: &AXUIElement) -> impl Iterator<Item = CFRetained<AXUIElement>> + use<> {
+    list(element, "AXChildren")
+        .into_iter()
+        .filter_map(|child| child.downcast().ok())
 }
 
 fn can_write(element: &AXUIElement) -> bool {
@@ -173,8 +188,30 @@ fn can_write(element: &AXUIElement) -> bool {
     done == AXError::Success && can_write != 0
 }
 
-/// ⌘V を送る。送った後に手前のアプリが替わっても、ほかのアプリには届かない。
+/// 貼り付ける。途中で手前のアプリが替わっても、ほかのアプリには貼らない。
+///
+/// メニューの「ペースト」を実行する。T3 Code は、送った ⌘V が届いても貼らない。見つからなければ ⌘V を送る。
 pub fn paste(pid: i32) {
+    let done = paste_item(pid).map(|item| {
+        // SAFETY: メニューの項目を選ぶだけ。もう無ければ失敗する。
+        unsafe { item.perform_action(&CFString::from_static_str("AXPress")) }
+    });
+    // 答えが遅いだけなら、もう貼っていることがある。重ねて貼らない。
+    if !matches!(done, Some(AXError::Success | AXError::CannotComplete)) {
+        press_v(pid);
+    }
+}
+
+/// メニューの「ペースト」。言葉はアプリの言語で変わるので、動きの名前で探す。
+fn paste_item(pid: i32) -> Option<CFRetained<AXUIElement>> {
+    let bar = element(&application(pid), "AXMenuBar")?;
+    let mut items = children(&bar)
+        .flat_map(|title| children(&title))
+        .flat_map(|menu| children(&menu));
+    items.find(|item| string(item, "AXIdentifier") == "paste:")
+}
+
+fn press_v(pid: i32) {
     let letter = [u16::from(b'v')];
     for is_down in [true, false] {
         let event = CGEvent::new_keyboard_event(None, V, is_down);
