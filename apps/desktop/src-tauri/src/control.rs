@@ -64,8 +64,9 @@ pub enum Signal {
     /// メニューバーのアイコンにマウスが載った
     Pointed,
     Refresh,
-    #[cfg(feature = "drive")]
     Show(fn(&AppHandle)),
+    /// 撮っているものがなくなったら、開き直す
+    Restart,
     Quit,
     /// 終了を頼まれてから、待つ限りの時間がたった
     GiveUp,
@@ -115,6 +116,7 @@ pub fn start(app: &AppHandle, service: Arc<Service>) {
         is_moving: false,
         has_last: false,
         quits: None,
+        restarts: false,
     };
     CONTROL.set(Some(control));
     post(Signal::Pointed);
@@ -180,6 +182,8 @@ struct Control {
     has_last: bool,
     /// 保存が終わったら終了する。頼まれた時刻
     quits: Option<Instant>,
+    /// 撮っているものがなくなったら、開き直す
+    restarts: bool,
 }
 
 impl Control {
@@ -226,12 +230,15 @@ impl Control {
             Signal::RevealLast => self.look(Some(Use::Reveal)),
             Signal::Pointed => self.look(None),
             Signal::Refresh => self.refresh(),
-            #[cfg(feature = "drive")]
             Signal::Show(show) => show(&self.app),
+            Signal::Restart => self.restarts = true,
             Signal::Quit => self.quit(mtm),
             Signal::GiveUp => self.give_up(mtm),
         }
         leave::set_busy(self.is_busy());
+        if self.restarts && self.session.state() == State::Idle && !self.is_busy() {
+            self.app.request_restart();
+        }
         let (works, now) = (self.is_working(), Instant::now());
         if let Some(motion) = &mut self.motion {
             motion.set(works, now);

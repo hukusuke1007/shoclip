@@ -13,6 +13,10 @@ interface Happened {
   asked: number;
   reopened: number;
   closed: number;
+  /** 入れ替えた版 */
+  installed: string[];
+  /** 開いたページ */
+  opened: string[];
 }
 
 /** これから起きること */
@@ -20,6 +24,10 @@ interface Fate {
   picked?: string;
   taken?: string;
   refusesLogin?: boolean;
+  /** 配布元にある、新しい版 */
+  offer?: string;
+  isOffline?: boolean;
+  isBusy?: boolean;
 }
 
 interface App {

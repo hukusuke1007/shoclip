@@ -20,7 +20,9 @@
     "about": "Sobre o ShoClip",
     "hide": "Ocultar ShoClip",
     "hideOthers": "Ocultar Outros",
-    "file": "Arquivo"
+    "file": "Arquivo",
+    "update": "Atualizar para {version} e reiniciar",
+    "checkUpdate": "Buscar Atualizações"
   },
   "screen": {
     "shoot": "Arraste e solte para capturar",
@@ -68,6 +70,7 @@
     "title": "Ajustes do ShoClip",
     "capture": "Captura",
     "general": "Geral",
+    "about": "Sobre",
     "image": "Imagem",
     "video": "Vídeo",
     "shortcut": "Atalho",
@@ -100,5 +103,25 @@
     "later": "Mais Tarde",
     "open": "Abrir Ajustes do Sistema",
     "reopenButton": "Reabrir"
+  },
+  "update": {
+    "title": "Atualizações",
+    "version": "Versão {version}",
+    "latest": "Atualizado",
+    "found": "{version} está disponível",
+    "check": "Verificar agora",
+    "checking": "Verificando…",
+    "install": "Atualizar e reiniciar",
+    "installing": "Atualizando…",
+    "auto": "Verificar novas versões automaticamente",
+    "checkFailed": "Não foi possível verificar se há uma nova versão",
+    "failed": "Não foi possível atualizar",
+    "misplaced": "Mova o app para a pasta Aplicativos e tente novamente",
+    "busy": "Tente novamente depois que a gravação for salva"
+  },
+  "about": {
+    "x": "Desenvolvedor no X",
+    "license": "Licença",
+    "libraries": "Bibliotecas de código aberto"
   }
 }

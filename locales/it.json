@@ -20,7 +20,9 @@
     "about": "Informazioni su ShoClip",
     "hide": "Nascondi ShoClip",
     "hideOthers": "Nascondi altre",
-    "file": "File"
+    "file": "File",
+    "update": "Aggiorna a {version} e riavvia",
+    "checkUpdate": "Verifica aggiornamenti"
   },
   "screen": {
     "shoot": "Trascina e rilascia per acquisire",
@@ -68,6 +70,7 @@
     "title": "Impostazioni di ShoClip",
     "capture": "Acquisizione",
     "general": "Generali",
+    "about": "Informazioni",
     "image": "Immagine",
     "video": "Video",
     "shortcut": "Scorciatoia",
@@ -100,5 +103,25 @@
     "later": "Più tardi",
     "open": "Apri Impostazioni di Sistema",
     "reopenButton": "Riapri"
+  },
+  "update": {
+    "title": "Aggiornamenti",
+    "version": "Versione {version}",
+    "latest": "Aggiornata",
+    "found": "{version} è disponibile",
+    "check": "Controlla ora",
+    "checking": "Controllo in corso…",
+    "install": "Aggiorna e riavvia",
+    "installing": "Aggiornamento in corso…",
+    "auto": "Cerca automaticamente le nuove versioni",
+    "checkFailed": "Impossibile cercare una nuova versione",
+    "failed": "Impossibile aggiornare",
+    "misplaced": "Sposta l’app nella cartella Applicazioni e riprova",
+    "busy": "Riprova dopo il salvataggio della registrazione"
+  },
+  "about": {
+    "x": "Sviluppatore su X",
+    "license": "Licenza",
+    "libraries": "Librerie open source"
   }
 }

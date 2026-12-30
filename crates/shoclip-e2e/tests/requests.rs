@@ -5,7 +5,7 @@ use std::fs;
 use serde_json::{Value, json};
 use shoclip_core::session::Kind;
 use shoclip_e2e::Fake;
-use shoclip_service::{Refusal, Service};
+use shoclip_service::{Failure, Refusal, Service};
 
 fn ask(service: &Service, request: Value) -> Result<Value, Refusal> {
     service.handle(serde_json::from_value(request).unwrap())
@@ -31,6 +31,7 @@ fn the_first_settings_are_the_ones_we_promised() {
             "shortcut": "⇧⌘7", "hasShortcut": true,
             "imageShortcut": "⇧⌘6", "hasImageShortcut": true, "opensAtLogin": false,
             "language": null, "shownLanguage": "en",
+            "checksUpdates": true, "version": "0.1.0",
         })
     );
 }
@@ -50,6 +51,7 @@ fn settings_survive_a_restart() {
         keys("KeyR"),
         json!({"type": "set-login", "opens": true}),
         json!({"type": "set-language", "language": "zh-Hant"}),
+        json!({"type": "set-check-updates", "checks": false}),
     ] {
         ask(&service, request).unwrap();
     }
@@ -64,6 +66,7 @@ fn settings_survive_a_restart() {
             "shortcut": "⇧⌘R", "hasShortcut": true,
             "imageShortcut": "⇧⌘6", "hasImageShortcut": true, "opensAtLogin": true,
             "language": "zh-Hant", "shownLanguage": "zh-Hant",
+            "checksUpdates": false, "version": "0.1.0",
         })
     );
     assert_eq!(fake.state().shortcuts, ["⇧⌘R", "⇧⌘6"]);
@@ -202,4 +205,89 @@ fn each_shortcut_is_changed_on_its_own() {
         (&json!("⇧⌘7"), &json!("⇧⌘S"))
     );
     assert_eq!(fake.state().shortcuts, ["⇧⌘7", "⇧⌘S"]);
+}
+
+#[test]
+fn an_update_is_found_and_put_in_place_once() {
+    let root = tempfile::tempdir().unwrap();
+    let fake = Fake::new(root.path()).unwrap();
+    let service = fake.service().unwrap();
+    let update = |request: &str| ask(&service, json!({"type": request})).unwrap();
+
+    assert_eq!(update("check-update")["isLatest"], true);
+    fake.state().offer = Some("0.2.0".into());
+    let found = update("check-update");
+    assert_eq!(
+        (&found["offer"], &found["isLatest"]),
+        (&json!("0.2.0"), &json!(false))
+    );
+
+    // 録画中に入れ替えると、開き直すときに録画を失う。
+    fake.state().is_busy = true;
+    assert_eq!(update("install-update")["failure"], "busy");
+    assert!(fake.state().installed.is_empty());
+    assert_eq!(fake.state().reopened, 0);
+
+    fake.state().is_busy = false;
+    let done = update("install-update");
+    assert_eq!(
+        (&done["phase"], &done["failure"]),
+        (&json!("installing"), &Value::Null)
+    );
+    update("install-update");
+    assert_eq!(fake.state().installed, ["0.2.0"]);
+    assert_eq!(fake.state().reopened, 1);
+}
+
+#[test]
+fn a_failed_update_can_be_tried_again() {
+    let root = tempfile::tempdir().unwrap();
+    let fake = Fake::new(root.path()).unwrap();
+    let service = fake.service().unwrap();
+    fake.state().offer = Some("0.2.0".into());
+    fake.state().refuses_update = Some(Failure::Misplaced);
+    ask(&service, json!({"type": "check-update"})).unwrap();
+
+    let failed = ask(&service, json!({"type": "install-update"})).unwrap();
+    assert_eq!(
+        (&failed["failure"], &failed["offer"]),
+        (&json!("misplaced"), &json!("0.2.0"))
+    );
+
+    fake.state().refuses_update = None;
+    assert_eq!(service.install_update(), Ok(()));
+    assert_eq!(fake.state().installed, ["0.2.0"]);
+}
+
+/// 自動の確認は、設定がオフなら通信せず、つながらなくても何も言わない。
+#[test]
+fn the_quiet_check_stays_quiet() {
+    let root = tempfile::tempdir().unwrap();
+    let fake = Fake::new(root.path()).unwrap();
+    let service = fake.service().unwrap();
+    fake.state().is_offline = true;
+    service.check_update_quietly();
+    assert_eq!(
+        ask(&service, json!({"type": "update"})).unwrap()["failure"],
+        Value::Null
+    );
+    let asked = ask(&service, json!({"type": "check-update"})).unwrap();
+    assert_eq!(asked["failure"], "check-failed");
+
+    fake.state().is_offline = false;
+    fake.state().offer = Some("0.2.0".into());
+    ask(
+        &service,
+        json!({"type": "set-check-updates", "checks": false}),
+    )
+    .unwrap();
+    service.check_update_quietly();
+    assert_eq!(service.offer(), None);
+    ask(
+        &service,
+        json!({"type": "set-check-updates", "checks": true}),
+    )
+    .unwrap();
+    service.check_update_quietly();
+    assert_eq!(service.offer().as_deref(), Some("0.2.0"));
 }

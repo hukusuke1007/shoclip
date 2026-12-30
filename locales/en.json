@@ -20,7 +20,9 @@
     "about": "About ShoClip",
     "hide": "Hide ShoClip",
     "hideOthers": "Hide Others",
-    "file": "File"
+    "file": "File",
+    "update": "Update to {version} and restart",
+    "checkUpdate": "Check for Updates"
   },
   "screen": {
     "shoot": "Drag and release to capture",
@@ -68,6 +70,7 @@
     "title": "ShoClip Settings",
     "capture": "Capture",
     "general": "General",
+    "about": "About",
     "image": "Image",
     "video": "Video",
     "shortcut": "Shortcut",
@@ -100,5 +103,25 @@
     "later": "Later",
     "open": "Open System Settings",
     "reopenButton": "Reopen"
+  },
+  "update": {
+    "title": "Updates",
+    "version": "Version {version}",
+    "latest": "Up to date",
+    "found": "{version} is available",
+    "check": "Check now",
+    "checking": "Checking…",
+    "install": "Update and restart",
+    "installing": "Updating…",
+    "auto": "Check for new versions automatically",
+    "checkFailed": "Couldn’t check for a new version",
+    "failed": "Couldn’t update",
+    "misplaced": "Move the app to the Applications folder and try again",
+    "busy": "Try again after the recording is saved"
+  },
+  "about": {
+    "x": "Developer on X",
+    "license": "License",
+    "libraries": "Open source libraries"
   }
 }

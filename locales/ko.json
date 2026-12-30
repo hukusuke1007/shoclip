@@ -20,7 +20,9 @@
     "about": "ShoClip에 관하여",
     "hide": "ShoClip 가리기",
     "hideOthers": "기타 가리기",
-    "file": "파일"
+    "file": "파일",
+    "update": "{version}(으)로 업데이트하고 재시작",
+    "checkUpdate": "업데이트 확인"
   },
   "screen": {
     "shoot": "드래그했다가 놓으면 캡처합니다",
@@ -68,6 +70,7 @@
     "title": "ShoClip 설정",
     "capture": "캡처",
     "general": "일반",
+    "about": "앱 정보",
     "image": "이미지",
     "video": "비디오",
     "shortcut": "단축키",
@@ -100,5 +103,25 @@
     "later": "나중에",
     "open": "시스템 설정 열기",
     "reopenButton": "다시 열기"
+  },
+  "update": {
+    "title": "업데이트",
+    "version": "버전 {version}",
+    "latest": "최신 버전입니다",
+    "found": "{version} 버전이 있습니다",
+    "check": "지금 확인",
+    "checking": "확인하는 중…",
+    "install": "업데이트하고 재시작",
+    "installing": "업데이트하는 중…",
+    "auto": "새 버전 자동 확인",
+    "checkFailed": "새 버전을 확인하지 못했습니다",
+    "failed": "업데이트하지 못했습니다",
+    "misplaced": "앱을 응용 프로그램 폴더로 옮긴 다음 다시 시도하세요",
+    "busy": "녹화가 저장된 후 다시 시도하세요"
+  },
+  "about": {
+    "x": "개발자 X",
+    "license": "라이선스",
+    "libraries": "오픈 소스 라이브러리"
   }
 }

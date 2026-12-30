@@ -15,17 +15,17 @@ const ALL = { en, fr, pt, it, es, ja, ko, "zh-Hans": zhHans, "zh-Hant": zhHant }
 
 export type Language = keyof typeof ALL;
 
-/** 設定に並べる、それぞれの言語での名前 */
+/** 設定に並べる、国旗と、それぞれの言語での名前 */
 export const LANGUAGES: { value: Language; text: string }[] = [
-  { value: "en", text: "English" },
-  { value: "fr", text: "Français" },
-  { value: "pt", text: "Português" },
-  { value: "it", text: "Italiano" },
-  { value: "es", text: "Español" },
-  { value: "ja", text: "日本語" },
-  { value: "ko", text: "한국어" },
-  { value: "zh-Hans", text: "简体中文" },
-  { value: "zh-Hant", text: "繁體中文" },
+  { value: "en", text: "🇺🇸 English" },
+  { value: "fr", text: "🇫🇷 Français" },
+  { value: "pt", text: "🇧🇷 Português" },
+  { value: "it", text: "🇮🇹 Italiano" },
+  { value: "es", text: "🇪🇸 Español" },
+  { value: "ja", text: "🇯🇵 日本語" },
+  { value: "ko", text: "🇰🇷 한국어" },
+  { value: "zh-Hans", text: "🇨🇳 简体中文" },
+  { value: "zh-Hant", text: "🇹🇼 繁體中文" },
 ];
 
 export const textsOf = (language: Language): Texts => ALL[language];

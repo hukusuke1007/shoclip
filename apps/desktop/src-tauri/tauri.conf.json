@@ -34,5 +34,12 @@
       }
     },
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns"]
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/hukusuke1007/shoclip/releases/latest/download/latest.json"],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEYwQjIyMkY2MTExNjVGRkEKUldUNlh4WVI5aUt5OEppSUxDNjZvMmR1RlZxcFpKMUF3blM0dkUweWVER0VmZGtaT0tyMkN3QWEK",
+      "requireSignedVersion": true
+    }
   }
 }

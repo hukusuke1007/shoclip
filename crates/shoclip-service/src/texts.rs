@@ -6,7 +6,7 @@ use serde::Deserialize;
 use shoclip_core::language::Language;
 use shoclip_core::settings::Folder;
 
-/// Rust 側で使う文。React だけが使う `settings`、`refusal`、`permission` は読まない。
+/// Rust 側で使う文。React だけが使うものは読まない。
 #[derive(Debug, Deserialize)]
 pub struct Texts {
     /// 保存先の名前
@@ -51,6 +51,8 @@ pub struct Menu {
     pub hide: String,
     pub hide_others: String,
     pub file: String,
+    pub update: String,
+    pub check_update: String,
 }
 
 #[derive(Debug, Deserialize)]

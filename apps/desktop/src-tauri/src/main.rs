@@ -8,6 +8,7 @@ mod notice;
 mod store;
 mod system;
 mod tray;
+mod update;
 mod windows;
 
 use std::error::Error;
@@ -28,7 +29,8 @@ async fn call(
     request: Request,
 ) -> Result<Value, Refusal> {
     let changes_language = matches!(request, Request::SetLanguage { .. });
-    let changes_menu = changes_language || matches!(request, Request::SetShortcut { .. });
+    let changes_menu =
+        changes_language || matches!(request, Request::SetShortcut { .. } | Request::CheckUpdate);
     let service = service.inner().clone();
     // フォルダを選び終わるのを待つ間に、ほかの頼みごとを止めない。
     let work = tauri::async_runtime::spawn_blocking(move || service.handle(request));
@@ -56,6 +58,7 @@ fn main() {
         // 起動しただけで、使っているアプリからフォーカスを奪わない。窓を出すときは、自分で前に出る。
         .activate_ignoring_other_apps(false)
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .on_window_event(|window, event| {
             if matches!(event, WindowEvent::Destroyed) {
                 window.state::<Arc<Service>>().stop_waiting();
@@ -97,6 +100,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn Error>> {
     if drive::start() {
         return Ok(());
     }
+    update::keep_checking(service.clone());
     let has_shortcuts = service.use_shortcuts();
     // メニューバーに出ただけでは、起動したことも、使うキーも分からない。
     if is_first {

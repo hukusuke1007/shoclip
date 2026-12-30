@@ -11,6 +11,7 @@ use crate::files::{Files, NotPlaced, Record, place};
 use crate::request::{Failure, FolderChoice, Refusal, Request};
 use crate::system::System;
 use crate::texts::Texts;
+use crate::update::Updates;
 
 const KINDS: [Kind; 2] = [Kind::Video, Kind::Image];
 
@@ -18,6 +19,7 @@ pub struct Service {
     files: Files,
     system: Arc<dyn System>,
     state: Mutex<Known>,
+    updates: Updates,
 }
 
 struct Known {
@@ -44,6 +46,7 @@ impl Service {
                 waits: false,
                 has_last,
             }),
+            updates: Updates::default(),
         }
     }
 
@@ -211,6 +214,24 @@ impl Service {
                 settings.language = language;
                 Ok(())
             })?,
+            Request::Update => return Ok(self.update()),
+            Request::CheckUpdate => {
+                self.updates.check(&*self.system, true);
+                return Ok(self.update());
+            }
+            Request::InstallUpdate => {
+                // できなかった理由は、様子の中に入っている。
+                let _ = self.install_update();
+                return Ok(self.update());
+            }
+            Request::SetCheckUpdates { checks } => self.change(|settings| {
+                settings.check_updates = checks;
+                Ok(())
+            })?,
+            Request::OpenLink { link } => {
+                self.system.open_page(link.url());
+                return Ok(Value::Null);
+            }
             Request::AskPermission => {
                 self.system.ask_permission();
                 return Ok(Value::Null);
@@ -225,6 +246,31 @@ impl Service {
             }
         }
         Ok(self.view())
+    }
+
+    /// 設定がオンなら、新しい版を調べる。調べ終わるまで待つ。
+    pub fn check_update_quietly(&self) {
+        if self.settings().check_updates && self.system.can_update() {
+            self.updates.check(&*self.system, false);
+        }
+    }
+
+    /// 見つけてある、新しい版。
+    #[must_use]
+    pub fn offer(&self) -> Option<String> {
+        self.updates.offer()
+    }
+
+    /// 見つけた版に入れ替えて、開き直す。
+    ///
+    /// # Errors
+    /// 入れ替えられなかったとき。今の版で動き続ける。
+    pub fn install_update(&self) -> Result<(), Failure> {
+        self.updates.install(&*self.system)
+    }
+
+    fn update(&self) -> Value {
+        json!(self.updates.view(self.system.can_update()))
     }
 
     fn view(&self) -> Value {
@@ -250,6 +296,8 @@ impl Service {
             "opensAtLogin": opens_at_login,
             "language": settings.language,
             "shownLanguage": shown,
+            "checksUpdates": settings.check_updates,
+            "version": self.system.version(),
         })
     }
 

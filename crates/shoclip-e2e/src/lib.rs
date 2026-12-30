@@ -4,12 +4,12 @@ use std::collections::HashSet;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use shoclip_core::language::Language;
 use shoclip_core::session::Kind;
 use shoclip_core::shortcut::Shortcut;
-use shoclip_service::{Files, Service, System};
+use shoclip_service::{Failure, Files, Offer, Service, System};
 
 /// 起きたことと、これから起きること。
 #[derive(Debug, Default)]
@@ -27,11 +27,41 @@ pub struct State {
     pub asked: u32,
     pub reopened: u32,
     pub closed: u32,
+    /// 配布元にある、新しい版
+    pub offer: Option<String>,
+    /// 配布元につながらない
+    pub is_offline: bool,
+    /// 入れ替えられない理由
+    pub refuses_update: Option<Failure>,
+    pub is_busy: bool,
+    pub installed: Vec<String>,
+    /// 開いたページ
+    pub opened: Vec<&'static str>,
+}
+
+struct FakeOffer {
+    version: String,
+    fake: Arc<Fake>,
+}
+
+impl Offer for FakeOffer {
+    fn version(&self) -> &str {
+        &self.version
+    }
+    fn install(&self) -> Result<(), Failure> {
+        let mut state = self.fake.state();
+        if let Some(reason) = state.refuses_update {
+            return Err(reason);
+        }
+        state.installed.push(self.version.clone());
+        Ok(())
+    }
 }
 
 pub struct Fake {
     pub root: PathBuf,
     state: Mutex<State>,
+    me: Weak<Self>,
 }
 
 impl Fake {
@@ -41,9 +71,10 @@ impl Fake {
         for folder in ["desktop", "movies", "downloads", "clips"] {
             fs::create_dir_all(root.join(folder))?;
         }
-        Ok(Arc::new(Self {
+        Ok(Arc::new_cyclic(|me| Self {
             root: root.into(),
             state: Mutex::default(),
+            me: me.clone(),
         }))
     }
 
@@ -113,5 +144,25 @@ impl System for Fake {
     }
     fn close_permission(&self) {
         self.state().closed += 1;
+    }
+    fn is_busy(&self) -> bool {
+        self.state().is_busy
+    }
+    fn version(&self) -> String {
+        "0.1.0".into()
+    }
+    fn can_update(&self) -> bool {
+        true
+    }
+    fn find_update(&self) -> Result<Option<Arc<dyn Offer>>, Failure> {
+        let state = self.state();
+        if state.is_offline {
+            return Err(Failure::CheckFailed);
+        }
+        let found = state.offer.clone().zip(self.me.upgrade());
+        Ok(found.map(|(version, fake)| Arc::new(FakeOffer { version, fake }) as Arc<dyn Offer>))
+    }
+    fn open_page(&self, url: &'static str) {
+        self.state().opened.push(url);
     }
 }

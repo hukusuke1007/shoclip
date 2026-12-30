@@ -11,9 +11,11 @@ import {
   type Shortcut,
 } from "../api";
 import { LANGUAGES, type Language, useTexts } from "../texts";
+import { About } from "./About";
 import { type Choice, Popup } from "./Popup";
 import { ShortcutField } from "./ShortcutField";
 import { type Keys, refusalText } from "./text";
+import { Updates } from "./Updates";
 
 type Type = SettingsRequest["type"];
 type FolderChoice = Folder | "pick";
@@ -27,14 +29,26 @@ const IMAGE_FORMATS: Choice<Settings["imageFormat"]>[] = [
   { value: "jpeg", text: "JPEG" },
 ];
 
-export function SettingsForm({ settings }: { settings: Settings }) {
+const PANES = ["capture", "general", "about"] as const;
+export type Pane = (typeof PANES)[number];
+
+/** URL の `#` の後から決める。 */
+export const paneOf = (hash: string): Pane =>
+  PANES.find((pane) => hash === `#${pane}`) ?? "capture";
+
+interface Props {
+  settings: Settings;
+  pane: Pane;
+  onPane: (pane: Pane) => void;
+}
+
+export function SettingsForm({ settings, pane, onPane }: Props) {
   const texts = useTexts();
   const client = useQueryClient();
   // 続けて変えると、`useMutation` は最後の頼みの結果しか持たない。先の頼みが断られたことも見せる。
   const [refused, setRefused] = useState<{ request: SettingsRequest; refusal: Refusal } | null>(
     null,
   );
-  const [pane, setPane] = useState<"capture" | "general">("capture");
   const handlers = {
     mutationFn: askSettings,
     onSuccess: (next: Settings) => client.setQueryData(["settings"], next),
@@ -131,14 +145,14 @@ export function SettingsForm({ settings }: { settings: Settings }) {
   return (
     <main className="form" ref={fitWindow}>
       <fieldset className="panes">
-        {(["capture", "general"] as const).map((one) => (
+        {PANES.map((one) => (
           <label key={one}>
-            <input type="radio" name="pane" checked={pane === one} onChange={() => setPane(one)} />
+            <input type="radio" name="pane" checked={pane === one} onChange={() => onPane(one)} />
             {texts.settings[one]}
           </label>
         ))}
       </fieldset>
-      {pane === "capture" ? (
+      {pane === "capture" && (
         <>
           <section aria-labelledby="image-title">
             <h2 id="image-title">{texts.settings.image}</h2>
@@ -176,30 +190,40 @@ export function SettingsForm({ settings }: { settings: Settings }) {
             {folder("video")}
           </section>
         </>
-      ) : (
-        <section>
-          <label htmlFor="language">{texts.settings.language}</label>
-          <Popup
-            id="language"
-            value={settings.language ?? "auto"}
-            choices={languages}
-            onChange={(chosen) =>
-              send({ type: "set-language", language: chosen === "auto" ? null : chosen })
-            }
-          />
-          {note("set-language")}
-
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={login ? login.opens : settings.opensAtLogin}
-              onChange={(event) => send({ type: "set-login", opens: event.target.checked })}
-            />
-            {texts.settings.login}
-          </label>
-          {note("set-login")}
-        </section>
       )}
+      {pane === "general" && (
+        <>
+          <section>
+            <label htmlFor="language">{texts.settings.language}</label>
+            <Popup
+              id="language"
+              value={settings.language ?? "auto"}
+              choices={languages}
+              onChange={(chosen) =>
+                send({ type: "set-language", language: chosen === "auto" ? null : chosen })
+              }
+            />
+            {note("set-language")}
+
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={login ? login.opens : settings.opensAtLogin}
+                onChange={(event) => send({ type: "set-login", opens: event.target.checked })}
+              />
+              {texts.settings.login}
+            </label>
+            {note("set-login")}
+          </section>
+          <Updates
+            version={settings.version}
+            checks={settings.checksUpdates}
+            onChange={(checks) => send({ type: "set-check-updates", checks })}
+          />
+          {note("set-check-updates")}
+        </>
+      )}
+      {pane === "about" && <About version={settings.version} />}
     </main>
   );
 }

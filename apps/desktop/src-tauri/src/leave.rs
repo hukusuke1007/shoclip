@@ -22,6 +22,10 @@ pub fn set_busy(is_busy: bool) {
     IS_BUSY.store(is_busy, Ordering::Relaxed);
 }
 
+pub fn is_busy() -> bool {
+    IS_BUSY.load(Ordering::Relaxed)
+}
+
 pub fn listen(mtm: MainThreadMarker) {
     let Some(delegate) = NSApplication::sharedApplication(mtm).delegate() else {
         return;
@@ -48,7 +52,7 @@ unsafe extern "C-unwind" fn should_leave(
     _: Sel,
     _: &AnyObject,
 ) -> NSApplicationTerminateReply {
-    if !IS_BUSY.load(Ordering::Relaxed) {
+    if !is_busy() {
         return NSApplicationTerminateReply::TerminateNow;
     }
     IS_ASKED.store(true, Ordering::Relaxed);

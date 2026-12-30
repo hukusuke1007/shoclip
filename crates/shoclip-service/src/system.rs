@@ -1,8 +1,12 @@
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use shoclip_core::language::Language;
 use shoclip_core::session::Kind;
 use shoclip_core::shortcut::Shortcut;
+
+use crate::request::Failure;
+use crate::update::Offer;
 
 /// OS に頼むこと。テストでは偽物に替える。
 pub trait System: Send + Sync {
@@ -29,8 +33,26 @@ pub trait System: Send + Sync {
 
     /// 画面収録の許可を macOS に頼み、システム設定を開く。
     fn ask_permission(&self);
-    /// アプリを開き直す。許可は、開き直した後から効く。
+    /// アプリを開き直す。撮っている途中なら、保存が終わるのを待つ。
+    ///
+    /// 許可と更新は、開き直した後から効く。
     fn reopen(&self);
     /// 許可の窓を閉じる。
     fn close_permission(&self);
+
+    /// 今終わると、撮ったものを失うか。
+    fn is_busy(&self) -> bool;
+
+    /// 動いている版。
+    fn version(&self) -> String;
+    /// 自分を入れ替えられる形で動いているか。開発中の実行ファイルは入れ替えられない。
+    fn can_update(&self) -> bool;
+    /// 今より新しい版を調べる。
+    ///
+    /// # Errors
+    /// 配布元につながらないとき。
+    fn find_update(&self) -> Result<Option<Arc<dyn Offer>>, Failure>;
+
+    /// 既定のブラウザーで開く。
+    fn open_page(&self, url: &'static str);
 }

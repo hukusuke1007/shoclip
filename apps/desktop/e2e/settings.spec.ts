@@ -188,7 +188,7 @@ test("返事を待つ間に押し直した項目は、最後に押したとお�
     await route.continue();
   });
   await open(page, "一般");
-  const login = page.getByRole("checkbox");
+  const login = page.getByRole("checkbox", { name: "ログイン時に開く" });
   await login.click();
   await expect(login).toBeChecked();
   await login.click();
@@ -205,7 +205,7 @@ test("先に変えた設定が断られたことは、続けて別の設定を�
     await route.continue();
   });
   await open(page, "一般");
-  await page.getByRole("checkbox").click();
+  await page.getByRole("checkbox", { name: "ログイン時に開く" }).click();
   await open(page, "撮影");
   await format(page).selectOption("gif");
 
@@ -230,6 +230,8 @@ test("表示言語を変えると、その場で変わり、開き直しても�
   await expect(page.locator("[lang=fr]").getByRole("main")).toBeVisible();
   await page.reload();
 
+  await expect(popup(page, "Langue")).toHaveValue("fr");
+  await open(page, "Capture");
   await expect(page.getByRole("heading")).toHaveText(["Image", "Vidéo"]);
   await open(page, "Général");
   await popup(page, "Langue").selectOption("auto");
@@ -241,7 +243,7 @@ test("撮影と一般の設定は、キーでも切り替えられる", async ({
   await page.getByRole("radio", { name: "撮影" }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(popup(page, "表示言語")).toBeVisible();
-  await expect(page.getByRole("heading")).toHaveCount(0);
+  await expect(format(page)).toHaveCount(0);
   await page.keyboard.press("ArrowLeft");
 
   await expect(format(page)).toBeVisible();

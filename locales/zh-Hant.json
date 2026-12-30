@@ -20,7 +20,9 @@
     "about": "關於 ShoClip",
     "hide": "隱藏 ShoClip",
     "hideOthers": "隱藏其他",
-    "file": "檔案"
+    "file": "檔案",
+    "update": "更新到 {version} 並重新啟動",
+    "checkUpdate": "檢查更新"
   },
   "screen": {
     "shoot": "拖移後放開即可擷取",
@@ -68,6 +70,7 @@
     "title": "ShoClip 設定",
     "capture": "擷取",
     "general": "一般",
+    "about": "關於",
     "image": "影像",
     "video": "影片",
     "shortcut": "快速鍵",
@@ -100,5 +103,25 @@
     "later": "稍後",
     "open": "打開系統設定",
     "reopenButton": "重新打開"
+  },
+  "update": {
+    "title": "更新",
+    "version": "版本 {version}",
+    "latest": "已是最新版本",
+    "found": "有新版本 {version}",
+    "check": "立即檢查",
+    "checking": "正在檢查…",
+    "install": "更新並重新啟動",
+    "installing": "正在更新…",
+    "auto": "自動檢查新版本",
+    "checkFailed": "無法檢查新版本",
+    "failed": "無法更新",
+    "misplaced": "請將 App 移到「應用程式」檔案夾後再試一次",
+    "busy": "請在錄製儲存後再試一次"
+  },
+  "about": {
+    "x": "開發者的 X",
+    "license": "授權條款",
+    "libraries": "開放原始碼函式庫"
   }
 }

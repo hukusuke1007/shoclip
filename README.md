@@ -45,12 +45,13 @@ Choose Settings from the menu bar icon.
 | Image shortcut, video shortcut | Two or more modifier keys with a letter, a number, or F1–F12 |
 | Language | English, French, Portuguese, Italian, Spanish, Japanese, Korean, and Chinese (Simplified and Traditional). Follows macOS at first, or English if your language isn’t supported |
 | Open at login | Off at first |
+| Check for new versions automatically | On at first |
 
 Choose JPEG for smaller files. PNG keeps small text sharper.
 
 If another app uses the same shortcut, both apps respond. Change one of them.
 
-ShoClip has no audio, camera, editing, or upload features. It never sends your captures anywhere.
+ShoClip has no audio, camera, editing, or upload features. It never sends your captures anywhere. The only thing it goes online for is updates: it asks GitHub whether there’s a new version, and installs one only when you tell it to.
 
 ## Running it
 

@@ -1,11 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { askSettings } from "./api";
+import { useEventListener } from "./effects/useEventListener";
 import { Permission } from "./permission/Permission";
-import { SettingsForm } from "./settings/SettingsForm";
+import { type Pane, paneOf, SettingsForm } from "./settings/SettingsForm";
 import { TextsProvider, textsOf } from "./texts";
 
-/** `page` は、開く窓。設定か、許可（`#permission`、頼んだ後なら `#reopen`） */
-export function App({ page }: { page: string }) {
+/** 窓と、設定のどこを出すかは、URL の `#` の後で決まる。アプリのメニューからも変わる。 */
+export function App() {
+  const [page, setPage] = useState(location.hash);
+  useEventListener("hashchange", () => setPage(location.hash));
+  // `hashchange` は遅れて届く。待つと、押した選択肢がいったん元に戻る。
+  const show = (pane: Pane) => {
+    setPage(`#${pane}`);
+    location.hash = pane;
+  };
   const { data: settings } = useQuery({
     queryKey: ["settings"],
     queryFn: () => askSettings({ type: "settings" }),
@@ -16,10 +25,10 @@ export function App({ page }: { page: string }) {
     // 漢字の形は、言語によって違う。
     <div lang={settings.shownLanguage}>
       <TextsProvider value={textsOf(settings.shownLanguage)}>
-        {page === "#settings" || page === "" ? (
-          <SettingsForm settings={settings} />
-        ) : (
+        {page === "#permission" || page === "#reopen" ? (
           <Permission asked={page === "#reopen"} />
+        ) : (
+          <SettingsForm settings={settings} pane={paneOf(page)} onPane={show} />
         )}
       </TextsProvider>
     </div>

@@ -68,6 +68,7 @@ pub fn start() -> bool {
                 "agent" => Signal::Press(Press::CopyForAgent),
                 "copy" => Signal::CopyLast,
                 "settings" => Signal::Show(windows::show_settings),
+                "about" => Signal::Show(windows::show_about),
                 "permission" => Signal::Show(windows::show_permission),
                 "hide" => Signal::Show(|app| {
                     let _ = app.hide();

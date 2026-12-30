@@ -25,7 +25,26 @@ export interface Settings {
   language: Language | null;
   /** 今出している言語 */
   shownLanguage: Language;
+  /** 新しい版を自動で確認するか */
+  checksUpdates: boolean;
+  version: string;
 }
+
+/** アプリの更新の様子 */
+export interface Update {
+  /** 自分を入れ替えられる形で動いているか */
+  isSupported: boolean;
+  phase: "idle" | "checking" | "installing";
+  /** 見つけた、新しい版 */
+  offer: string | null;
+  /** 確認して、新しい版がなかった */
+  isLatest: boolean;
+  failure: "check-failed" | "update-failed" | "misplaced" | "busy" | null;
+}
+
+export type UpdateRequest = { type: "update" | "check-update" | "install-update" };
+
+export type Link = "github" | "x" | "license";
 
 /** 撮るもの */
 export type Kind = "video" | "image";
@@ -49,7 +68,8 @@ export type SettingsRequest =
   | { type: "set-shortcut"; kind: Kind; shortcut: Shortcut }
   | { type: "wait-for-keys"; waits: boolean }
   | { type: "set-login"; opens: boolean }
-  | { type: "set-language"; language: Language | null };
+  | { type: "set-language"; language: Language | null }
+  | { type: "set-check-updates"; checks: boolean };
 
 type PermissionRequest = { type: "ask-permission" | "reopen" | "later" };
 
@@ -69,6 +89,10 @@ export interface Refusal {
 
 export const askSettings = (request: SettingsRequest) => invoke<Settings>("call", { request });
 export const askPermission = (request: PermissionRequest) => invoke<null>("call", { request });
+
+export const askUpdate = (request: UpdateRequest) => invoke<Update>("call", { request });
+export const openLink = (link: Link) =>
+  invoke<null>("call", { request: { type: "open-link", link } });
 
 /** 窓の高さを、中身に合わせる。`ref` に渡す。 */
 export function fitWindow(element: HTMLElement | null) {

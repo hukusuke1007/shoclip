@@ -169,12 +169,23 @@ impl App {
         if let Some(refuses) = body["refusesLogin"].as_bool() {
             state.refuses_login = refuses;
         }
+        if body["offer"].is_string() {
+            state.offer = text("offer");
+        }
+        if let Some(is_offline) = body["isOffline"].as_bool() {
+            state.is_offline = is_offline;
+        }
+        if let Some(is_busy) = body["isBusy"].as_bool() {
+            state.is_busy = is_busy;
+        }
         json!({
             "shortcuts": state.shortcuts,
             "opensAtLogin": state.opens_at_login,
             "asked": state.asked,
             "reopened": state.reopened,
             "closed": state.closed,
+            "installed": state.installed,
+            "opened": state.opened,
         })
     }
 

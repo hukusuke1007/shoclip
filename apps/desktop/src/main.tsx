@@ -17,7 +17,7 @@ if (!root) throw new Error("index.html に #root がない");
 createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={requests}>
-      <App page={location.hash} />
+      <App />
     </QueryClientProvider>
   </StrictMode>,
 );

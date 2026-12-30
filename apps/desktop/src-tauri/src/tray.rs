@@ -1,6 +1,7 @@
 //! メニューバーのアイコンとメニュー。
 
 use std::sync::Arc;
+use std::thread;
 
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
@@ -8,15 +9,16 @@ use objc2_app_kit::{NSFont, NSImage, NSStatusBarButton};
 use shoclip_core::session::{Event, Kind};
 use shoclip_core::shortcut::Shortcut;
 use shoclip_mac::menu_bar;
-use shoclip_service::Service;
+use shoclip_service::texts::fill;
+use shoclip_service::{Request, Service};
 use tauri::image::Image;
-use tauri::menu::{AboutMetadata, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::menu::{IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Wry, include_image};
 
 use crate::control::{Signal, post};
 use crate::store::is_image;
-use crate::windows;
+use crate::{update, windows};
 
 const TRAY: &str = "tray";
 const CLIP: Image<'_> = include_image!("icons/tray-clip.png");
@@ -158,8 +160,12 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     }
     let clips: Vec<&dyn IsMenuItem<Wry>> = clips.iter().map(|one| one as _).collect();
     menu.append_items(&clips)?;
+    menu.append(&line()?)?;
+    if let Some(version) = service.offer() {
+        let text = fill(&texts.update, &[("version", &version)]);
+        menu.append(&item("update", &text, None)?)?;
+    }
     menu.append_items(&[
-        &line()?,
         &item("settings", &texts.settings, Some("Command+,"))?,
         &item("quit", &texts.quit, Some("Command+Q"))?,
     ])?;
@@ -169,27 +175,23 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 /// 設定か許可の窓を使っている間、画面の左上に出すメニュー。
 pub fn app_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let texts = &app.state::<Arc<Service>>().texts().menu;
-    let info = app.package_info();
-    let about = AboutMetadata {
-        name: Some(info.name.clone()),
-        version: Some(info.version.to_string()),
-        ..AboutMetadata::default()
-    };
-    let item = |id: &str, text: &str, key| MenuItem::with_id(app, id, text, true, Some(key));
+    let item =
+        |id: &str, text: &str, key: Option<&str>| MenuItem::with_id(app, id, text, true, key);
     let line = || PredefinedMenuItem::separator(app);
     let own = Submenu::with_items(
         app,
-        &info.name,
+        &app.package_info().name,
         true,
         &[
-            &PredefinedMenuItem::about(app, Some(&texts.about), Some(about))?,
+            &item("about", &texts.about, None)?,
+            &item("check", &texts.check_update, None)?,
             &line()?,
-            &item("settings", &texts.settings, "Command+,")?,
+            &item("settings", &texts.settings, Some("Command+,"))?,
             &line()?,
             &PredefinedMenuItem::hide(app, Some(&texts.hide))?,
             &PredefinedMenuItem::hide_others(app, Some(&texts.hide_others))?,
             &line()?,
-            &item("quit", &texts.quit, "Command+Q")?,
+            &item("quit", &texts.quit, Some("Command+Q"))?,
         ],
     )?;
     let close = PredefinedMenuItem::close_window(app, Some(&texts.close))?;
@@ -206,6 +208,16 @@ pub fn pressed(app: &AppHandle, id: &str) {
         "agent" => post(Signal::CopyLastForAgent),
         "reveal" => post(Signal::RevealLast),
         "settings" => windows::show_settings(app),
+        "about" => windows::show_about(app),
+        "check" => {
+            windows::show_general(app);
+            let service = app.state::<Arc<Service>>().inner().clone();
+            thread::spawn(move || {
+                let _ = service.handle(Request::CheckUpdate);
+                refresh();
+            });
+        }
+        "update" => update::install(app),
         "quit" => post(Signal::Quit),
         _ => {}
     }

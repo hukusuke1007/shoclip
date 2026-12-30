@@ -103,6 +103,9 @@ pub struct Settings {
     /// 画面の言語。`None` なら OS に合わせる
     #[serde(deserialize_with = "or_empty")]
     pub language: Option<Language>,
+    /// 新しい版を自動で調べるか
+    #[serde(deserialize_with = "or_empty")]
+    pub check_updates: bool,
 }
 
 fn or_empty<'de, D, T>(from: D) -> Result<T, D::Error>
@@ -125,6 +128,7 @@ impl Default for Settings {
             shortcut: Shortcut::video(),
             image_shortcut: Shortcut::image(),
             language: None,
+            check_updates: true,
         }
     }
 }

@@ -46,6 +46,16 @@ pub enum Request {
     SetLanguage {
         language: Option<Language>,
     },
+    /// 更新の様子を見る
+    Update,
+    CheckUpdate,
+    InstallUpdate,
+    SetCheckUpdates {
+        checks: bool,
+    },
+    OpenLink {
+        link: Link,
+    },
     AskPermission,
     Reopen,
     /// 許可の窓を閉じる
@@ -58,6 +68,25 @@ pub enum FolderChoice {
     Desktop,
     Movies,
     Downloads,
+}
+
+/// 開けるページ。画面から URL は受け取らない。
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Link {
+    Github,
+    X,
+    License,
+}
+
+impl Link {
+    pub(crate) const fn url(self) -> &'static str {
+        match self {
+            Self::Github => "https://github.com/hukusuke1007/shoclip",
+            Self::X => "https://x.com/hobbydevelop",
+            Self::License => "https://github.com/hukusuke1007/shoclip/blob/main/LICENSE",
+        }
+    }
 }
 
 /// できなかった理由と、試したキー。文は画面が決める。
@@ -93,6 +122,13 @@ pub enum Failure {
     NotSaved,
     /// macOS が、ログイン時に開く設定を断った
     LoginRefused,
+    /// 新しい版を調べられない
+    CheckFailed,
+    UpdateFailed,
+    /// ディスクイメージなど、書き換えられない場所で動いている
+    Misplaced,
+    /// 録画や保存の途中
+    Busy,
 }
 
 impl From<Unusable> for Failure {

@@ -18,15 +18,14 @@ use shoclip_core::language::Language;
 use shoclip_core::session::{Event, Kind};
 use shoclip_core::shortcut::Shortcut;
 use shoclip_mac::clipboard::{self, Picture};
-use shoclip_service::{Service, System};
+use shoclip_service::{Failure, Offer, Service, System};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{
     GlobalShortcutExt, Shortcut as Keys, ShortcutEvent, ShortcutState,
 };
 
-use crate::control::{Signal, post};
-use crate::tray;
-use crate::windows;
+use crate::control::{Signal, has_unsaved, post};
+use crate::{leave, tray, update, windows};
 
 const PRIVACY: &str =
     "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture";
@@ -158,17 +157,35 @@ impl System for Desktop {
     fn ask_permission(&self) {
         HAS_ASKED.store(true, Ordering::Relaxed);
         shoclip_mac::permission::ask();
-        if let Some(url) = NSURL::URLWithString(&NSString::from_str(PRIVACY)) {
-            NSWorkspace::sharedWorkspace().openURL(&url);
-        }
+        open(PRIVACY);
     }
 
     fn reopen(&self) {
-        self.app.request_restart();
+        post(Signal::Restart);
     }
 
     fn close_permission(&self) {
         windows::close_permission(&self.app);
+    }
+
+    fn is_busy(&self) -> bool {
+        leave::is_busy() || has_unsaved()
+    }
+
+    fn version(&self) -> String {
+        self.app.package_info().version.to_string()
+    }
+
+    fn can_update(&self) -> bool {
+        update::is_supported()
+    }
+
+    fn find_update(&self) -> Result<Option<Arc<dyn Offer>>, Failure> {
+        update::find(&self.app)
+    }
+
+    fn open_page(&self, url: &'static str) {
+        open(url);
     }
 }
 
@@ -176,6 +193,12 @@ impl System for Desktop {
 pub fn activate(mtm: MainThreadMarker) {
     #[allow(deprecated)]
     NSApplication::sharedApplication(mtm).activateIgnoringOtherApps(true);
+}
+
+fn open(url: &str) {
+    if let Some(url) = NSURL::URLWithString(&NSString::from_str(url)) {
+        NSWorkspace::sharedWorkspace().openURL(&url);
+    }
 }
 
 pub fn reveal(file: &Path) {
