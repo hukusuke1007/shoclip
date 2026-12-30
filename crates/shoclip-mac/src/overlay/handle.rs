@@ -315,10 +315,10 @@ impl Net {
     fn paint(&self) {
         let CGSize { width, height } = self.bounds().size;
         let area = Rect::new(3.0, 3.0, width - 6.0, height - 6.0);
-        let path = NSBezierPath::bezierPathWithRoundedRect_xRadius_yRadius(rect(area), 16.0, 16.0);
+        let path = NSBezierPath::bezierPathWithRoundedRect_xRadius_yRadius(rect(area), 26.0, 26.0);
         Color::RIM.fade(0.16).setFill();
         path.fill();
-        for (color, width) in [(Color::DARK, 6.0), (Color::WHITE, 3.5)] {
+        for (color, width) in [(Color::DARK, 4.0), (Color::WHITE, 2.0)] {
             color.ns().setStroke();
             path.setLineWidth(width);
             path.stroke();
@@ -430,9 +430,6 @@ impl Handle {
     fn let_go(&self, is_gone: bool) {
         self.offer().photo.setHidden(is_gone);
         self.offer().crab.open(is_gone);
-        if let Some(window) = self.window() {
-            window.invalidateShadow();
-        }
     }
 
     /// `at` は、つかんだ所。

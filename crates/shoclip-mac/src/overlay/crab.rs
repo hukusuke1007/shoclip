@@ -5,7 +5,7 @@ use std::f64::consts::PI;
 
 use objc2::rc::Retained;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
-use objc2_app_kit::{NSBezierPath, NSLineCapStyle, NSLineJoinStyle, NSView};
+use objc2_app_kit::{NSBezierPath, NSLineCapStyle, NSLineJoinStyle, NSShadow, NSView};
 use objc2_core_foundation::{CGPoint, CGSize};
 use objc2_foundation::{NSPoint, NSRect};
 use shoclip_core::geometry::Rect;
@@ -66,7 +66,15 @@ impl Crab {
         let side = CRAB + SPARE * 2.0;
         let place = Rect::new(x - SPARE, y - SPARE, side, side);
         // SAFETY: `NSView` の決まった初期化を呼ぶだけ。
-        unsafe { msg_send![super(this), initWithFrame: rect(place)] }
+        let crab: Retained<Self> = unsafe { msg_send![super(this), initWithFrame: rect(place)] };
+        // 写真とガラスより手前にいることが分かるように、薄い影を落とす。
+        crab.setWantsLayer(true);
+        let shadow = NSShadow::new();
+        shadow.setShadowColor(Some(&Color::DARK.fade(0.3)));
+        shadow.setShadowBlurRadius(4.0);
+        shadow.setShadowOffset(CGSize::new(0.0, -1.0));
+        crab.setShadow(Some(&shadow));
+        crab
     }
 
     /// 同じ大きさと表情の、もう1匹。
@@ -102,8 +110,8 @@ impl Crab {
             body.fill();
         };
         // どの背景でも見えるように、暗い縁を付ける。
-        paint(Color::DARK, 2.1, 3.6);
-        stroke(&body, 1.2);
+        paint(Color::DARK, 1.62, 3.12);
+        stroke(&body, 0.72);
         paint(Color::WHITE, 0.9, 2.4);
 
         Color::DARK.ns().set();

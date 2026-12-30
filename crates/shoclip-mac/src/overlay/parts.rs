@@ -20,8 +20,6 @@ use objc2_foundation::{NSAttributedString, NSDictionary, NSRect, NSString};
 use shoclip_core::geometry::{Point, Rect, Side};
 
 pub(super) const RADIUS: f64 = 6.0;
-/// 白い面に付ける、暗い縁の太さ。
-pub(super) const EDGE: f64 = 1.5;
 
 /// 0xRRGGBB
 #[derive(Clone, Copy)]
@@ -32,10 +30,7 @@ impl Color {
     pub const INK: Self = Self(0xf6_f6f7);
     pub const WHITE: Self = Self(0xff_ffff);
     pub const BAD: Self = Self(0x9c_2a12);
-    pub const TRACK: Self = Self(0xc9_cdd3);
     pub const SUB: Self = Self(0xbc_bcc3);
-    /// 白いボタンに、マウスを載せたとき
-    pub const WHITE_HOVER: Self = Self(0xda_dadf);
     /// 暗い面の縁
     pub const RIM: Self = Self(0x6a_6a70);
     pub const STOP: Self = Self(0xd4_2a1e);
@@ -93,9 +88,9 @@ pub(super) fn fill(view: &NSView, color: &NSColor, radius: f64) {
 }
 
 /// 面の内側に縁を付ける。`fill` の後に呼ぶ。
-pub(super) fn edge(view: &NSView, color: Color, width: f64) {
+pub(super) fn edge(view: &NSView, color: &NSColor, width: f64) {
     if let Some(layer) = view.layer() {
-        layer.setBorderColor(Some(&color.ns().CGColor()));
+        layer.setBorderColor(Some(&color.CGColor()));
         layer.setBorderWidth(width);
     }
 }
@@ -173,10 +168,19 @@ impl Panel {
     }
 }
 
+/// ボタンの見た目。
+pub(super) struct Paint {
+    pub face: Retained<NSColor>,
+    /// マウスを載せたときの面
+    pub hover: Retained<NSColor>,
+    /// 文字
+    pub ink: Color,
+    pub radius: f64,
+}
+
 pub(super) struct ButtonState {
     press: Box<dyn Fn()>,
-    color: Color,
-    hover: Color,
+    paint: Paint,
 }
 
 define_class!(
@@ -203,33 +207,36 @@ define_class!(
 
         #[unsafe(method(mouseEntered:))]
         fn entered(&self, _event: &NSEvent) {
-            fill(self, &self.ivars().hover.ns(), RADIUS);
+            let Paint { hover, radius, .. } = &self.ivars().paint;
+            fill(self, hover, *radius);
         }
 
         #[unsafe(method(mouseExited:))]
         fn exited(&self, _event: &NSEvent) {
-            fill(self, &self.ivars().color.ns(), RADIUS);
+            let Paint { face, radius, .. } = &self.ivars().paint;
+            fill(self, face, *radius);
         }
     }
 );
 
 impl Button {
-    /// 色は、面、マウスを載せたときの面、文字の順。
     pub fn new(
         title: &str,
-        (color, hover, ink): (Color, Color, Color),
+        paint: Paint,
         press: impl Fn() + 'static,
         mtm: MainThreadMarker,
     ) -> Retained<Self> {
         let this = Self::alloc(mtm).set_ivars(ButtonState {
             press: Box::new(press),
-            color,
-            hover,
+            paint,
         });
         let button: Retained<Self> =
             // SAFETY: `NSButton` の決まった初期化を呼ぶだけ。
             unsafe { msg_send![super(this), initWithFrame: rect(Rect::new(0.0, 0.0, 0.0, 0.0))] };
         button.setBordered(false);
+        let Paint {
+            face, ink, radius, ..
+        } = &button.ivars().paint;
         // SAFETY: 値は、キーが求める型に合わせてある。
         let style = unsafe {
             NSDictionary::from_slices(
@@ -243,7 +250,7 @@ impl Button {
         // SAFETY: 属性は、上で決めた2つだけ。
         let title = unsafe { NSAttributedString::new_with_attributes(&text(title), &style) };
         button.setAttributedTitle(&title);
-        fill(&button, &color.ns(), RADIUS);
+        fill(&button, face, *radius);
         // SAFETY: 押したときに呼ぶのは、自分の `press:`。
         unsafe {
             button.setTarget(Some(&button));

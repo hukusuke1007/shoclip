@@ -19,7 +19,9 @@ use super::card::card;
 use super::crab::Crab;
 use super::grip::{Grip, Moves, within};
 use super::handle::is_dragged;
-use super::parts::{Boxed, Button, Color, Panel, edge, fill, label, png, rect, text};
+use super::parts::{
+    Boxed, Button, Color, Paint, Panel, RADIUS, edge, fill, label, png, rect, text,
+};
 use super::player::{Film, Player};
 use super::screen::Screen;
 
@@ -137,7 +139,7 @@ pub(super) struct Made {
 pub(super) struct Shape {
     /// 写真の大きさ
     pub photo: Size,
-    /// 縁の、両側を合わせた幅。写真を大きくしても変わらない
+    /// 写真のまわりのガラスの、両側を合わせた幅。写真を大きくしても変わらない
     pub around: f64,
     /// 写真の上と下にあるものの高さ
     pub rest: f64,
@@ -206,10 +208,10 @@ impl Hud {
             place.origin = CGPoint::new(x, y);
         }
         let panel = Panel::new(place, NSPopUpMenuWindowLevel, false, mtm);
-        panel.setHasShadow(true);
-        // 知らせの透明な所では、下のアプリを操作できる。
+        // 知らせの透明な所では、下のアプリを操作できる。窓の影は、カニの影のまわりに線を引くので付けない。
         if matches!(content, Content::Recording { .. }) {
             panel.catch_mouse();
+            panel.setHasShadow(true);
         }
         panel.setContentView(Some(&view));
         panel.orderFrontRegardless();
@@ -288,7 +290,6 @@ impl Hud {
         CATransaction::setDisableActions(true);
         self.panel.setFrame_display(frame, true);
         CATransaction::commit();
-        self.panel.invalidateShadow();
         // 縮小画像のままでは、大きくするとぼやける。
         if let Some(player) = &self.player {
             player.load();
@@ -367,14 +368,6 @@ pub fn draw(content: &Content<'_>, mtm: MainThreadMarker) -> Option<Vec<u8>> {
     png(&make(content, Rc::new(|_| ()), mtm).view)
 }
 
-/// 写真の幅を `width` にして描く。見た目の確認に使う。
-#[must_use]
-pub fn draw_sized(content: &Content<'_>, width: f64, mtm: MainThreadMarker) -> Option<Vec<u8>> {
-    let Made { view, shape, .. } = make(content, Rc::new(|_| ()), mtm);
-    view.setFrameSize(shape?.size(width, CGSize::new(2000.0, 2000.0)));
-    png(&view)
-}
-
 /// `x` と `y`（左上から）を押すと受け取る部品の、クラス名。見た目の確認に使う。
 #[must_use]
 pub fn part_at(content: &Content<'_>, x: f64, y: f64, mtm: MainThreadMarker) -> String {
@@ -429,7 +422,12 @@ fn bar(
 
     let stop = Button::new(
         stop,
-        (Color::STOP, Color::STOP_HOVER, Color::INK),
+        Paint {
+            face: Color::STOP.ns(),
+            hover: Color::STOP_HOVER.ns(),
+            ink: Color::INK,
+            radius: RADIUS,
+        },
         move || press(Press::Stop),
         mtm,
     );
@@ -440,7 +438,7 @@ fn bar(
 
     view.setFrameSize(CGSize::new(x, BAR));
     fill(&view, &Color::DARK.ns(), PADDING);
-    edge(&view, Color::RIM, 1.0);
+    edge(&view, &Color::RIM.ns(), 1.0);
     Made {
         view,
         time: Some(clock),

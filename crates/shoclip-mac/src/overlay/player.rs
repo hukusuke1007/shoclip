@@ -9,8 +9,8 @@ use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, NSObjectProtocol};
 use objc2::{AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::{
-    NSBezierPath, NSCellImagePosition, NSEvent, NSFont, NSImage, NSImageScaling, NSImageView,
-    NSTextField, NSView,
+    NSBezierPath, NSCellImagePosition, NSColor, NSEvent, NSFont, NSImage, NSImageScaling,
+    NSImageView, NSTextField, NSView,
 };
 use objc2_av_foundation::{AVPlayer, AVPlayerLayer, AVPlayerTimeControlStatus};
 use objc2_core_foundation::CGSize;
@@ -19,14 +19,13 @@ use objc2_foundation::NSRect;
 use objc2_quartz_core::CAAutoresizingMask;
 use shoclip_core::geometry::Rect;
 
+use super::glass::{Tone, chip, pane};
 use super::hud::Press;
-use super::parts::{
-    Boxed, Button, Color, EDGE, RADIUS, bends, edge, fill, label, name, rect, text,
-};
+use super::parts::{Boxed, Button, bends, label, name, rect, text};
 use crate::clipboard::url;
 
-pub(super) const BAR: f64 = 32.0;
-const PAD: f64 = 8.0;
+pub(super) const BAR: f64 = 34.0;
+const PAD: f64 = 11.0;
 const KNOB: f64 = 10.0;
 /// 終わりとみなす、残りの秒数。最後の1枚の時刻は、長さより少し前になる。
 const REST: f64 = 0.05;
@@ -230,12 +229,12 @@ pub(super) fn player(
     file: PathBuf,
     (photo, stage): (&NSView, Retained<Boxed>),
     (view, place): (&NSView, Rect),
-    press: &Rc<dyn Fn(Press)>,
+    (tone, press): (Tone, &Rc<dyn Fn(Press)>),
     mtm: MainThreadMarker,
 ) -> Player {
-    let mark = mark(photo, mtm);
+    let mark = mark(photo, tone, mtm);
     let bar = film.seconds.map(|seconds| {
-        let (bar, all) = bar(film, seconds, place, press, mtm);
+        let (bar, all) = bar(film, seconds, place, (tone, press), mtm);
         view.addSubview(&all);
         bar
     });
@@ -243,7 +242,7 @@ pub(super) fn player(
 }
 
 /// 写真の真ん中の印。押すのは写真が受けるので、これは絵だけ。カニのハサミを避けて、少し上に置く。
-fn mark(photo: &NSView, mtm: MainThreadMarker) -> Retained<Boxed> {
+fn mark(photo: &NSView, tone: Tone, mtm: MainThreadMarker) -> Retained<Boxed> {
     const SIDE: f64 = 36.0;
     let CGSize { width, height } = photo.frame().size;
     let height = height - 32.0;
@@ -251,12 +250,10 @@ fn mark(photo: &NSView, mtm: MainThreadMarker) -> Retained<Boxed> {
     bends::fill(&above);
     photo.addSubview(&above);
     let place = Rect::new((width - SIDE) / 2.0, (height - SIDE) / 2.0, SIDE, SIDE);
-    let mark = Boxed::new(place, mtm);
-    fill(&mark, &Color::WHITE.ns(), SIDE / 2.0);
-    edge(&mark, Color::DARK, EDGE);
+    let mark = chip(place, SIDE / 2.0, tone, mtm);
     if let Some(image) = symbol(false) {
         let image = NSImageView::imageViewWithImage(&image, mtm);
-        image.setContentTintColor(Some(&Color::DARK.ns()));
+        image.setContentTintColor(Some(&tone.ink().ns()));
         // 三角形は、真ん中に置くと左に寄って見える。
         image.setFrame(rect(Rect::new(11.0, 10.0, 16.0, 16.0)));
         mark.addSubview(&image);
@@ -270,34 +267,32 @@ fn bar(
     film: Film<'_>,
     seconds: f64,
     place: Rect,
-    press: &Rc<dyn Fn(Press)>,
+    (tone, press): (Tone, &Rc<dyn Fn(Press)>),
     mtm: MainThreadMarker,
 ) -> (Bar, Retained<Boxed>) {
     let seconds = seconds.max(REST);
-    let all = Boxed::new(place, mtm);
+    let all = pane(place, BAR / 2.0, tone, mtm);
     bends::along_bottom(&all);
-    fill(&all, &Color::WHITE.ns(), RADIUS);
-    edge(&all, Color::DARK, EDGE);
 
     let tell = press.clone();
-    let colors = (Color::WHITE, Color::WHITE_HOVER, Color::DARK);
-    let button = Button::new("", colors, move || tell(Press::Play), mtm);
+    let side = BAR - 8.0;
+    let button = Button::new("", tone.button(side / 2.0), move || tell(Press::Play), mtm);
     button.setImagePosition(NSCellImagePosition::ImageOnly);
-    button.setContentTintColor(Some(&Color::DARK.ns()));
-    button.setFrame(rect(Rect::new(4.0, 4.0, 24.0, BAR - 8.0)));
+    button.setContentTintColor(Some(&tone.ink().ns()));
+    button.setFrame(rect(Rect::new(4.0, 4.0, side, side)));
     all.addSubview(&button);
 
     let font = NSFont::monospacedDigitSystemFontOfSize_weight(11.0, 0.0);
-    let time = label(&times(seconds, seconds), &font, Color::DARK, mtm);
+    let time = label(&times(seconds, seconds), &font, tone.ink(), mtm);
     let CGSize { width, height } = time.frame().size;
     let right = place.width - PAD - width;
     time.setFrame(rect(Rect::new(right, (BAR - height) / 2.0, width, height)));
     bends::right(&time);
     all.addSubview(&time);
 
-    let left = 28.0 + PAD - KNOB / 2.0;
+    let left = 4.0 + side + 5.0 - KNOB / 2.0;
     let place = Rect::new(left, 0.0, right - PAD + KNOB / 2.0 - left, BAR);
-    let slider = Slider::new(place, press.clone(), mtm);
+    let slider = Slider::new(place, tone, press.clone(), mtm);
     bends::across(&slider);
     all.addSubview(&slider);
     let bar = Bar {
@@ -339,6 +334,7 @@ fn clock(seconds: f64) -> String {
 
 pub(super) struct SliderState {
     value: Cell<f64>,
+    tone: Tone,
     press: Rc<dyn Fn(Press)>,
 }
 
@@ -378,9 +374,15 @@ define_class!(
 );
 
 impl Slider {
-    fn new(place: Rect, press: Rc<dyn Fn(Press)>, mtm: MainThreadMarker) -> Retained<Self> {
+    fn new(
+        place: Rect,
+        tone: Tone,
+        press: Rc<dyn Fn(Press)>,
+        mtm: MainThreadMarker,
+    ) -> Retained<Self> {
         let this = Self::alloc(mtm).set_ivars(SliderState {
             value: Cell::new(0.0),
+            tone,
             press,
         });
         // SAFETY: `NSView` の決まった初期化を呼ぶだけ。
@@ -401,15 +403,16 @@ impl Slider {
 
     fn paint(&self) {
         let CGSize { width, height } = self.bounds().size;
-        let line = |color: Color, long: f64| {
-            color.ns().setFill();
+        let line = |color: &NSColor, long: f64| {
+            color.setFill();
             let place = rect(Rect::new(KNOB / 2.0, height / 2.0 - 2.0, long, 4.0));
             NSBezierPath::bezierPathWithRoundedRect_xRadius_yRadius(place, 2.0, 2.0).fill();
         };
         let long = width - KNOB;
-        let done = long * self.ivars().value.get();
-        line(Color::TRACK, long);
-        line(Color::DARK, done);
+        let SliderState { value, tone, .. } = self.ivars();
+        let done = long * value.get();
+        line(&tone.track(), long);
+        line(&tone.ink().ns(), done);
         let knob = Rect::new(done, (height - KNOB) / 2.0, KNOB, KNOB);
         NSBezierPath::bezierPathWithOvalInRect(rect(knob)).fill();
     }

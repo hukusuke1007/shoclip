@@ -34,7 +34,7 @@
   },
   "notice": {
     "stopped": "Arrêté à {minutes} min",
-    "stoppedFull": "Arrêté : disque presque plein",
+    "stoppedFull": "Arrêté : disque plein",
     "fellBack": "Enregistré en MP4",
     "converting": "Conversion en GIF",
     "joining": "Traitement de la vidéo",
