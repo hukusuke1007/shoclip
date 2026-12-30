@@ -27,7 +27,6 @@ fn main() {
 
     let recording = Content::Recording {
         time: "0:07",
-        shortcut: "⇧⌘7",
         stop: &screen.stop,
         carry: &screen.carry,
     };

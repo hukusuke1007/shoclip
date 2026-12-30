@@ -38,15 +38,14 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let tray = TrayIconBuilder::with_id(TRAY)
         .icon_templated(CLIP)
         .tooltip("ShoClip")
-        .menu(&menu(app)?)
+        .menu(&menu(app, Face::Rest)?)
         .show_menu_on_left_click(true)
         .on_tray_icon_event(|_, event| match event {
-            // 録画中はメニューがなく、クリックで止まる。録画していないときの Stop は捨てられる。
             TrayIconEvent::Click {
                 button: MouseButton::Left | MouseButton::Right,
                 button_state: MouseButtonState::Down,
                 ..
-            } => post(Signal::Session(Event::Stop)),
+            } => post(Signal::Clicked),
             // 前回の動画を消したかもしれないので、開く前に見直す。
             TrayIconEvent::Enter { .. } => post(Signal::Pointed),
             _ => {}
@@ -72,16 +71,33 @@ fn with_button(
     })
 }
 
-/// 録画中の形にする。`time` は経過時間。
-pub fn show_recording(app: &AppHandle, time: &str) {
-    if let Some(tray) = app.tray_by_id(TRAY) {
-        let _ = tray.set_title(Some(time));
+/// メニューバーの形。録画の数で変わる。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Face {
+    Rest,
+    /// メニューを外し、クリックで止める
+    One,
+    /// どれを止めるか分からないので、メニューを出す
+    Many,
+}
+
+impl Face {
+    pub const fn of(recordings: usize) -> Self {
+        match recordings {
+            0 => Self::Rest,
+            1 => Self::One,
+            _ => Self::Many,
+        }
     }
 }
 
-pub fn start_recording(app: &AppHandle) {
+pub fn set_face(app: &AppHandle, face: Face) {
+    refresh_menu(app, face);
     change(app, |tray| {
-        tray.set_menu(None::<Menu<Wry>>)?;
+        if face == Face::Rest {
+            tray.set_title(None::<&str>)?;
+            return tray.set_icon_templated(Some(CLIP));
+        }
         with_button(tray, |button| {
             if let Some(image) = menu_bar::recording(CRAB) {
                 button.setImage(Some(&image));
@@ -90,12 +106,11 @@ pub fn start_recording(app: &AppHandle) {
     });
 }
 
-pub fn stop_recording(app: &AppHandle) {
-    change(app, |tray| {
-        tray.set_title(None::<&str>)?;
-        tray.set_icon_templated(Some(CLIP))?;
-        tray.set_menu(Some(menu(app)?))
-    });
+/// 録画の経過時間を、カニの隣に出す。
+pub fn show_time(app: &AppHandle, time: &str) {
+    if let Some(tray) = app.tray_by_id(TRAY) {
+        let _ = tray.set_title(Some(time));
+    }
 }
 
 /// 処理中の `frame` 番目の形にする。
@@ -120,8 +135,11 @@ pub fn refresh() {
     post(Signal::Refresh);
 }
 
-pub fn set_menu(app: &AppHandle) {
-    change(app, |tray| tray.set_menu(Some(menu(app)?)));
+pub fn refresh_menu(app: &AppHandle, face: Face) {
+    change(app, |tray| match face {
+        Face::One => tray.set_menu(None::<Menu<Wry>>),
+        Face::Rest | Face::Many => tray.set_menu(Some(menu(app, face)?)),
+    });
 }
 
 fn change(app: &AppHandle, change: impl FnOnce(&TrayIcon) -> tauri::Result<()>) {
@@ -130,7 +148,7 @@ fn change(app: &AppHandle, change: impl FnOnce(&TrayIcon) -> tauri::Result<()>) 
     }
 }
 
-fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
+fn menu(app: &AppHandle, face: Face) -> tauri::Result<Menu<Wry>> {
     let service = app.state::<Arc<Service>>();
     let texts = &service.texts().menu;
     let item = |id: &str, text: &str, key: Option<&str>| {
@@ -145,7 +163,11 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let key = accelerator(&settings.shortcut);
     let record = item("record", &texts.record, Some(&key))?;
 
-    let menu = Menu::with_items(app, &[&shoot, &record, &line()?])?;
+    let menu = Menu::new(app)?;
+    if face == Face::Many {
+        menu.append_items(&[&item("stop", &texts.stop_all, None)?, &line()?])?;
+    }
+    menu.append_items(&[&shoot, &record, &line()?])?;
     let mut clips: Vec<IconMenuItem<Wry>> = Vec::new();
     if crate::control::has_unsaved() {
         clips.push(item("save", &texts.save_unsaved, None)?);
@@ -180,6 +202,7 @@ fn mark(id: &str) -> Option<Image<'static>> {
     let mark = match id {
         "shoot" => Mark::Symbol("camera.viewfinder"),
         "record" => Mark::Symbol("record.circle"),
+        "stop" => Mark::Symbol("stop.circle"),
         "save" => Mark::Symbol("square.and.arrow.down"),
         "agent" => Mark::Agent,
         "reveal" => Mark::Symbol("folder"),
@@ -224,6 +247,7 @@ pub fn pressed(app: &AppHandle, id: &str) {
     match id {
         "record" => post(Signal::Session(Event::Shortcut(Kind::Video))),
         "shoot" => post(Signal::Session(Event::Shortcut(Kind::Image))),
+        "stop" => post(Signal::StopAll),
         "save" => post(Signal::SaveElsewhere),
         "agent" => post(Signal::CopyLastForAgent),
         "reveal" => post(Signal::RevealLast),
@@ -283,7 +307,8 @@ mod tests {
     #[test]
     fn every_item_has_a_visible_mark() {
         for id in [
-            "shoot", "record", "save", "agent", "reveal", NOTHING, "update", "settings", "quit",
+            "stop", "shoot", "record", "save", "agent", "reveal", NOTHING, "update", "settings",
+            "quit",
         ] {
             let mark = mark(id).unwrap_or_else(|| panic!("{id} の印がない"));
             let inked = mark.rgba().chunks(4).filter(|pixel| pixel[3] > 0);

@@ -7,6 +7,7 @@
   "menu": {
     "shoot": "Screenshot",
     "record": "Screen Recording",
+    "stopAll": "Stop All Recordings",
     "saveUnsaved": "Save Unsaved Items…",
     "copyForAgent": "Copy Last Video for Agent",
     "showImage": "Show Last Image in Finder",

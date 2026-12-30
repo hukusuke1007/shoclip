@@ -7,6 +7,7 @@
   "menu": {
     "shoot": "Captura de pantalla",
     "record": "Grabación de pantalla",
+    "stopAll": "Detener todas las grabaciones",
     "saveUnsaved": "Guardar elementos sin guardar…",
     "copyForAgent": "Copiar último vídeo para un agente de IA",
     "showImage": "Mostrar última imagen en el Finder",

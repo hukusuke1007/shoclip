@@ -68,15 +68,20 @@ pub fn start() -> bool {
                     let region = Rect::new(number(2), number(3), number(4), number(5));
                     Signal::Chosen(Choice::Region(*screen, region))
                 }
-                "grab" => Signal::Press(Press::Grab),
-                "carry" => Signal::Press(Press::Carry(Point {
+                "grab" => Signal::PressLast(Press::Grab),
+                "carry" => Signal::PressLast(Press::Carry(Point {
                     x: number(1),
                     y: number(2),
                 })),
-                "stop" => Signal::Press(Press::Stop),
+                "stop" => match words.get(1).and_then(|one| one.parse().ok()) {
+                    Some(id) => Signal::Press(id, Press::Stop),
+                    None => Signal::PressLast(Press::Stop),
+                },
+                "stop-all" => Signal::StopAll,
+                "click" => Signal::Clicked,
                 "agent" => Signal::CopyLastForAgent,
-                "play" => Signal::Press(Press::Play),
-                "seek" => Signal::Press(Press::Seek(number(1))),
+                "play" => Signal::PressLast(Press::Play),
+                "seek" => Signal::PressLast(Press::Seek(number(1))),
                 "escape" => Signal::Escape,
                 "settings" => Signal::Show(windows::show_settings),
                 "general" => Signal::Show(windows::show_general),

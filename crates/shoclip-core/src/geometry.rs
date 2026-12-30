@@ -157,6 +157,59 @@ pub fn beside(region: Rect, size: Size, area: Rect) -> Point {
     Point { x, y }
 }
 
+/// 並べたときの間。
+const SPACE: f64 = 12.0;
+
+/// `place` が `others` に重なるなら、重ならない所へずらす。横を先に、近い順に探す。`area` に空きがなければ
+/// 動かさない。
+#[must_use]
+pub fn apart(place: Rect, others: &[Rect], area: Rect) -> Point {
+    let is_clear = |at: Rect| {
+        others.iter().all(|other| {
+            at.x >= other.right()
+                || at.right() <= other.x
+                || at.y >= other.bottom()
+                || at.bottom() <= other.y
+        })
+    };
+    let from = Point {
+        x: place.x,
+        y: place.y,
+    };
+    if is_clear(place) {
+        return from;
+    }
+    let near = |at: f64, side: f64, start: fn(&Rect) -> f64, end: fn(&Rect) -> f64| {
+        let next = others
+            .iter()
+            .flat_map(move |other| [end(other) + SPACE, start(other) - SPACE - side]);
+        std::iter::once(at).chain(next).collect::<Vec<_>>()
+    };
+    let xs = near(place.x, place.width, |one| one.x, |one| one.right());
+    let ys = near(place.y, place.height, |one| one.y, |one| one.bottom());
+    let far = |at: &Rect| ((at.y - from.y).abs(), (at.x - from.x).abs());
+    ys.iter()
+        .flat_map(|y| {
+            xs.iter().map(|x| Rect {
+                x: *x,
+                y: *y,
+                ..place
+            })
+        })
+        .filter(|at| {
+            let is_inside = at.x >= area.x
+                && at.right() <= area.right()
+                && at.y >= area.y
+                && at.bottom() <= area.bottom();
+            is_inside && is_clear(*at)
+        })
+        .min_by(|one, other| {
+            let ((y, x), (other_y, other_x)) = (far(one), far(other));
+            y.total_cmp(&other_y).then(x.total_cmp(&other_x))
+        })
+        .map_or(from, |at| Point { x: at.x, y: at.y })
+}
+
 /// 十字の右下に置く。画面の端では、反対側へ移す。
 #[must_use]
 pub fn near_pointer(pointer: Point, size: Size, screen: Size) -> Point {
@@ -176,6 +229,41 @@ pub fn near_pointer(pointer: Point, size: Size, screen: Size) -> Point {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cards_line_up_side_by_side() {
+        let area = Rect::new(0.0, 30.0, 1000.0, 570.0);
+        let card = |x, y| Rect::new(x, y, 200.0, 180.0);
+        let put = |place, others: &[Rect]| {
+            let Point { x, y } = apart(place, others, area);
+            (x, y)
+        };
+
+        assert_eq!(
+            put(card(400.0, 300.0), &[card(100.0, 300.0)]),
+            (400.0, 300.0)
+        );
+        assert_eq!(
+            put(card(400.0, 300.0), &[card(400.0, 300.0)]),
+            (612.0, 300.0)
+        );
+        // 右に空きがなければ左、その左にもあれば、さらに左。
+        assert_eq!(
+            put(card(790.0, 300.0), &[card(790.0, 300.0)]),
+            (578.0, 300.0)
+        );
+        assert_eq!(
+            put(
+                card(790.0, 300.0),
+                &[card(790.0, 300.0), card(578.0, 300.0)]
+            ),
+            (366.0, 300.0)
+        );
+        // 横がいっぱいなら、上下にずらす。画面に入らなければ、重ねる。
+        let wide = Rect::new(0.0, 300.0, 1000.0, 180.0);
+        assert_eq!(put(card(400.0, 300.0), &[wide]), (400.0, 108.0));
+        assert_eq!(put(card(400.0, 300.0), &[area]), (400.0, 300.0));
+    }
 
     #[test]
     fn an_image_keeps_every_pixel() {

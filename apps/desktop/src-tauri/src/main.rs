@@ -6,6 +6,7 @@ mod control;
 mod drive;
 mod leave;
 mod notice;
+mod stage;
 mod store;
 mod system;
 mod tray;

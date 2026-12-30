@@ -7,6 +7,7 @@
   "menu": {
     "shoot": "스크린샷",
     "record": "화면 기록",
+    "stopAll": "모든 화면 기록 중단",
     "saveUnsaved": "저장하지 못한 항목 저장…",
     "copyForAgent": "에이전트용으로 마지막 비디오 복사",
     "showImage": "Finder에서 마지막 이미지 보기",

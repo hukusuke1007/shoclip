@@ -15,10 +15,12 @@ Show an agent what’s on your screen instead of describing it. ShoClip lives in
 ## Usage
 
 1. Press ⌘⇧7 and drag over the area. Recording starts when you let go.
-2. Press ⌘⇧7 again, or click Stop next to the area.
+2. Click Stop next to the area, or the crab in the menu bar.
 3. Press ⌘V where you want the video. It’s also saved to your desktop.
 
 For an image, press ⌘⇧6 and drag. It’s taken when you let go, and goes to the clipboard and the desktop in the same way.
+
+You can take images and start more recordings while one is running. Each recording has its own Stop button. With two or more running, click the crab and choose Stop All Recordings to end them together. Captures line up side by side when they’re done.
 
 Press Esc to cancel while you’re selecting. The frame and the Stop button don’t appear in the video.
 
@@ -30,7 +32,7 @@ The crab in the menu bar moves its claws while ShoClip is processing a capture.
 
 ### Handing captures to an agent
 
-Paste an image with ⌘V right after you take it, or drag it out of the crab’s claws. If you change your mind, drop it back on the crab. Esc closes the message.
+Paste an image with ⌘V right after you take it, or drag it out of the crab’s claws. If you change your mind, drop it back on the crab. Esc closes every finished capture on screen.
 
 For a video, choose Copy Last Video for Agent from the menu. The clipboard then holds the video and images that show, with timestamps, the moments when the screen changed. Agents that can’t watch videos can follow along from the images.
 

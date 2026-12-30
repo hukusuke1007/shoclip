@@ -12,7 +12,7 @@ use objc2_app_kit::{
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_core_graphics::CGImage;
 use objc2_foundation::NSRect;
-use shoclip_core::geometry::{Point, Rect, Size, beside};
+use shoclip_core::geometry::{Point, Rect, Size, apart, beside};
 
 use super::card::card;
 use super::crab::Crab;
@@ -49,7 +49,6 @@ pub enum Press {
 pub enum Content<'a> {
     Recording {
         time: &'a str,
-        shortcut: &'a str,
         /// 停止ボタンの文字
         stop: &'a str,
         /// 範囲を動かす取っ手の案内
@@ -118,11 +117,13 @@ pub(super) struct Made {
 }
 
 impl Hud {
+    /// `region` のそばに出す。`spot` があればそこに、なければ `others` と重ならない所に置く。
     #[must_use]
     pub fn show(
         screen: &Screen,
         region: Rect,
         spot: Option<Spot>,
+        others: &[&Self],
         content: &Content<'_>,
         press: Rc<dyn Fn(Press)>,
         mtm: MainThreadMarker,
@@ -152,6 +153,10 @@ impl Hud {
             place.origin.x = frame.origin.x + frame.size.width - place.size.width;
             place.origin.y = frame.origin.y + frame.size.height - place.size.height;
             place.origin = within(place, area);
+        } else {
+            let others: Vec<_> = others.iter().map(|one| flat(one.panel.frame())).collect();
+            let Point { x, y } = apart(flat(place), &others, flat(screen.place(screen.area)));
+            place.origin = CGPoint::new(x, y);
         }
         let panel = Panel::new(place, NSPopUpMenuWindowLevel, false, mtm);
         panel.setHasShadow(true);
@@ -245,6 +250,12 @@ impl Hud {
     }
 }
 
+/// 重なりを調べるための形。上下の向きは変えない。
+const fn flat(frame: CGRect) -> Rect {
+    let CGRect { origin, size } = frame;
+    Rect::new(origin.x, origin.y, size.width, size.height)
+}
+
 impl Drop for Hud {
     fn drop(&mut self) {
         self.panel.orderOut(None);
@@ -269,19 +280,13 @@ pub fn part_at(content: &Content<'_>, x: f64, y: f64, mtm: MainThreadMarker) -> 
 
 fn make(content: &Content<'_>, press: Rc<dyn Fn(Press)>, mtm: MainThreadMarker) -> Made {
     match content {
-        Content::Recording {
-            time,
-            shortcut,
-            stop,
-            carry,
-        } => bar(time, shortcut, (stop, carry), press, mtm),
+        Content::Recording { time, stop, carry } => bar(time, (stop, carry), press, mtm),
         Content::Message(message) => card(message, &press, mtm),
     }
 }
 
 fn bar(
     time: &str,
-    shortcut: &str,
     (stop, carry): (&str, &str),
     press: Rc<dyn Fn(Press)>,
     mtm: MainThreadMarker,
@@ -314,9 +319,6 @@ fn bar(
     let size = clock.frame().size;
     clock.setStringValue(&text(time));
     put(&clock, size.width, size.height, PADDING);
-    let hint = label(shortcut, &NSFont::systemFontOfSize(13.0), Color::SUB, mtm);
-    let size = hint.frame().size;
-    put(&hint, size.width, size.height, PADDING);
 
     let stop = Button::new(
         stop,

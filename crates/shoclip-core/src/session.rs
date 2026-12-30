@@ -1,6 +1,9 @@
 //! 録画と撮影の状態の遷移。`specs/Recording.tla` と対応させる。
 //!
-//! 撮り始めと書き終わりは遅れて届く。番号（`Id`）で、どの録画の知らせかを見分ける。
+//! 範囲を選ぶのは1つずつ。撮り始めた後は、いくつでも並んで進む。撮り始めと書き終わりは遅れて届くので、
+//! 番号（`Id`）で、どの撮影の知らせかを見分ける。
+
+use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
@@ -14,30 +17,18 @@ pub enum Kind {
     Image,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum State {
-    #[default]
-    Idle,
-    /// 範囲を選んでいる
-    Selecting {
-        kind: Kind,
-    },
+/// 1回の撮影の状態。保存が終わったら忘れる。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Phase {
     /// 撮り始めを待っている。`stops` なら、始まったらすぐ止める
     Starting {
-        id: Id,
         stops: bool,
     },
-    Recording {
-        id: Id,
-    },
+    Recording,
     /// 書き終わりを待っている
-    Stopping {
-        id: Id,
-    },
+    Stopping,
     /// 画像を撮る、変換、保存、クリップボードへのコピーをしている
-    Storing {
-        id: Id,
-    },
+    Storing,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,8 +41,8 @@ pub enum Event {
     Selected,
     /// エージェントが、範囲を決めて録画を頼んだ
     Asked,
-    /// 停止ボタン、メニューバーのクリック、長さの上限
-    Stop,
+    /// 停止ボタン、メニューバー、長さの上限
+    Stop(Id),
     /// 最初の1枚が撮れた
     Started(Id),
     /// 録画のファイルが閉じた。頼んで止めたときも、途中で止まったときも届く
@@ -75,87 +66,101 @@ pub enum Action {
 
 #[derive(Debug, Default)]
 pub struct Session {
-    state: State,
+    /// 範囲を選んでいるなら、撮るもの
+    selecting: Option<Kind>,
+    takes: BTreeMap<Id, Phase>,
     last: Id,
 }
 
 impl Session {
     #[must_use]
-    pub const fn state(&self) -> State {
-        self.state
+    pub const fn is_selecting(&self) -> bool {
+        self.selecting.is_some()
     }
 
-    /// 録画の枠を出している間か。
     #[must_use]
-    pub const fn is_recording(&self) -> bool {
-        matches!(self.state, State::Starting { .. } | State::Recording { .. })
+    pub fn phase(&self, id: Id) -> Option<Phase> {
+        self.takes.get(&id).copied()
+    }
+
+    /// 撮っているものも、保存しているものもないか。
+    #[must_use]
+    pub fn is_idle(&self) -> bool {
+        self.takes.is_empty()
+    }
+
+    #[must_use]
+    pub fn is_storing(&self) -> bool {
+        self.takes.values().any(|phase| *phase == Phase::Storing)
     }
 
     /// `id` の録画が、撮っている途中か。
     #[must_use]
     pub fn is_taking(&self, id: Id) -> bool {
-        let (State::Starting { id: now, .. }
-        | State::Recording { id: now }
-        | State::Stopping { id: now }) = self.state
-        else {
-            return false;
-        };
-        now == id
+        self.phase(id).is_some_and(|phase| phase != Phase::Storing)
+    }
+
+    /// ほかと重ならない番号。
+    pub const fn fresh(&mut self) -> Id {
+        self.last += 1;
+        self.last
     }
 
     /// 起きたことを受けて、次にすることを返す。今の状態と関係のない知らせは捨てる。
     pub fn on(&mut self, event: Event) -> Option<Action> {
-        use State::{Idle, Recording, Selecting, Starting, Stopping, Storing};
-
-        let (next, action) = match (self.state, event) {
-            (Idle, Event::Shortcut(kind)) => (Selecting { kind }, Action::ShowSelection(kind)),
+        match event {
+            Event::Shortcut(kind) if self.selecting == Some(kind) => {
+                self.selecting = None;
+                Some(Action::HideSelection)
+            }
             // もう片方のショートカットなら、撮るものを替えて選び直す。
-            (Selecting { kind: now }, Event::Shortcut(kind)) if kind != now => {
-                (Selecting { kind }, Action::ShowSelection(kind))
+            Event::Shortcut(kind) => {
+                self.selecting = Some(kind);
+                Some(Action::ShowSelection(kind))
             }
-            (Selecting { .. }, Event::Shortcut(_) | Event::Cancel) => (Idle, Action::HideSelection),
-            (Selecting { kind: Kind::Image }, Event::Selected) => {
-                self.last += 1;
-                (Storing { id: self.last }, Action::Shoot(self.last))
+            Event::Cancel => self.selecting.take().map(|_| Action::HideSelection),
+            Event::Selected => Some(match self.selecting.take()? {
+                Kind::Video => Action::Start(self.begin(Phase::Starting { stops: false })),
+                Kind::Image => Action::Shoot(self.begin(Phase::Storing)),
+            }),
+            // 選んでいる途中には、割り込ませない。
+            Event::Asked if self.is_selecting() => None,
+            Event::Asked => Some(Action::Start(self.begin(Phase::Starting { stops: false }))),
+            Event::Stop(id) | Event::Started(id) | Event::Ended(id) | Event::Stored(id) => {
+                self.advance(id, event)
             }
-            (Selecting { kind: Kind::Video }, Event::Selected) | (Idle, Event::Asked) => {
-                self.last += 1;
-                (
-                    Starting {
-                        id: self.last,
-                        stops: false,
-                    },
-                    Action::Start(self.last),
-                )
-            }
+        }
+    }
 
-            (Starting { id, .. }, Event::Shortcut(Kind::Video) | Event::Stop) => {
-                self.state = Starting { id, stops: true };
-                return None;
-            }
-            (Starting { id, stops: false }, Event::Started(of)) if of == id => {
-                (Recording { id }, Action::ShowTime(id))
-            }
-            (Starting { id, stops: true }, Event::Started(of)) if of == id => {
-                (Stopping { id }, Action::Stop(id))
-            }
-            (Recording { id }, Event::Shortcut(Kind::Video) | Event::Stop) => {
-                (Stopping { id }, Action::Stop(id))
-            }
+    fn begin(&mut self, phase: Phase) -> Id {
+        let id = self.fresh();
+        self.takes.insert(id, phase);
+        id
+    }
 
-            (Starting { id, .. } | Recording { id } | Stopping { id }, Event::Ended(of))
-                if of == id =>
-            {
-                (Storing { id }, Action::Store(id))
+    fn advance(&mut self, id: Id, event: Event) -> Option<Action> {
+        use Phase::{Recording, Starting, Stopping, Storing};
+
+        let phase = self.takes.get_mut(&id)?;
+        let (next, action) = match (*phase, event) {
+            (Starting { .. }, Event::Stop(_)) => (Starting { stops: true }, None),
+            (Starting { stops: false }, Event::Started(_)) => {
+                (Recording, Some(Action::ShowTime(id)))
             }
-            (Storing { id }, Event::Stored(of)) if of == id => {
-                self.state = Idle;
+            (Starting { stops: true }, Event::Started(_)) | (Recording, Event::Stop(_)) => {
+                (Stopping, Some(Action::Stop(id)))
+            }
+            (Starting { .. } | Recording | Stopping, Event::Ended(_)) => {
+                (Storing, Some(Action::Store(id)))
+            }
+            (Storing, Event::Stored(_)) => {
+                self.takes.remove(&id);
                 return None;
             }
             _ => return None,
         };
-        self.state = next;
-        Some(action)
+        *phase = next;
+        action
     }
 }
 
@@ -167,20 +172,24 @@ mod tests {
     const VIDEO: Event = Event::Shortcut(Kind::Video);
     const IMAGE: Event = Event::Shortcut(Kind::Image);
 
-    fn run(events: &[Event]) -> (State, Vec<Action>) {
+    fn run(events: &[Event]) -> (Session, Vec<Action>) {
         let mut session = Session::default();
         let actions = events
             .iter()
             .filter_map(|event| session.on(*event))
             .collect();
-        (session.state(), actions)
+        (session, actions)
+    }
+
+    fn count(actions: &[Action], wanted: Action) -> usize {
+        actions.iter().filter(|one| **one == wanted).count()
     }
 
     #[test]
     fn drag_then_stop_stores_one_clip() {
-        let (state, actions) = run(&[VIDEO, Selected, Started(1), VIDEO, Ended(1), Stored(1)]);
+        let (session, actions) = run(&[VIDEO, Selected, Started(1), Stop(1), Ended(1), Stored(1)]);
 
-        assert_eq!(state, State::Idle);
+        assert!(session.is_idle());
         assert_eq!(
             actions,
             [
@@ -193,27 +202,59 @@ mod tests {
         );
     }
 
-    /// 利用者が選んでいる途中や撮っている途中に、割り込ませない。
     #[test]
-    fn an_agent_can_only_start_when_nothing_is_going_on() {
-        let (state, actions) = run(&[Event::Asked, Started(1), VIDEO]);
-        assert_eq!(state, State::Stopping { id: 1 });
-        assert_eq!(
-            actions,
-            [Action::Start(1), Action::ShowTime(1), Action::Stop(1)]
-        );
-        for before in [&[VIDEO][..], &[VIDEO, Selected], &[IMAGE, Selected]] {
-            let (expected, _) = run(before);
-            let (state, _) = run(&[before, &[Event::Asked]].concat());
-            assert_eq!(state, expected);
-        }
+    fn the_shortcuts_start_another_while_recording() {
+        let (session, actions) = run(&[
+            VIDEO,
+            Selected,
+            Started(1),
+            VIDEO,
+            Selected,
+            Started(2),
+            IMAGE,
+            Selected,
+        ]);
+
+        assert_eq!(session.phase(1), Some(Phase::Recording));
+        assert_eq!(session.phase(2), Some(Phase::Recording));
+        assert_eq!(session.phase(3), Some(Phase::Storing));
+        assert_eq!(actions.last(), Some(&Action::Shoot(3)));
+    }
+
+    #[test]
+    fn each_recording_stops_on_its_own() {
+        let two = [VIDEO, Selected, Started(1), VIDEO, Selected, Started(2)];
+        let (session, actions) = run(&[&two[..], &[Stop(1), Ended(1), Stored(1)]].concat());
+
+        assert_eq!(session.phase(1), None);
+        assert_eq!(session.phase(2), Some(Phase::Recording));
+        assert_eq!(count(&actions, Action::Stop(2)), 0);
+    }
+
+    /// 保存に時間がかかっても、次を待たせない。
+    #[test]
+    fn a_new_selection_does_not_wait_for_the_last_clip() {
+        let (session, _) = run(&[VIDEO, Selected, Started(1), Stop(1), Ended(1), VIDEO]);
+
+        assert_eq!(session.phase(1), Some(Phase::Storing));
+        assert!(session.is_selecting());
+    }
+
+    #[test]
+    fn an_agent_does_not_interrupt_the_selection() {
+        let (session, actions) = run(&[VIDEO, Event::Asked]);
+        assert!(session.is_selecting() && session.is_idle());
+        assert_eq!(actions, [Action::ShowSelection(Kind::Video)]);
+
+        let (_, actions) = run(&[VIDEO, Selected, Event::Asked]);
+        assert_eq!(actions.last(), Some(&Action::Start(2)));
     }
 
     #[test]
     fn escape_and_the_shortcut_both_leave_the_selection() {
         for leave in [Cancel, VIDEO] {
-            let (state, actions) = run(&[VIDEO, leave]);
-            assert_eq!(state, State::Idle);
+            let (session, actions) = run(&[VIDEO, leave]);
+            assert!(!session.is_selecting());
             assert_eq!(
                 actions,
                 [Action::ShowSelection(Kind::Video), Action::HideSelection]
@@ -224,96 +265,65 @@ mod tests {
     /// 撮り始めを待つ間に止めても、押したことを忘れない。
     #[test]
     fn a_stop_before_the_first_frame_is_remembered() {
-        let (state, actions) = run(&[VIDEO, Selected, Stop, Started(1)]);
+        let (session, actions) = run(&[VIDEO, Selected, Stop(1), Started(1)]);
 
-        assert_eq!(state, State::Stopping { id: 1 });
+        assert_eq!(session.phase(1), Some(Phase::Stopping));
         assert_eq!(actions.last(), Some(&Action::Stop(1)));
     }
 
     /// ディスプレイを抜いた、macOS のメニューから共有を止めたなど。
     #[test]
     fn a_recording_that_ends_by_itself_is_stored_once() {
-        let (state, actions) = run(&[
+        let (session, actions) = run(&[
             VIDEO,
             Selected,
             Started(1),
             Ended(1),
-            Stop,
+            Stop(1),
             Ended(1),
             Stored(1),
         ]);
 
-        assert_eq!(state, State::Idle);
-        assert_eq!(
-            actions
-                .iter()
-                .filter(|one| **one == Action::Store(1))
-                .count(),
-            1
-        );
-        assert!(!actions.contains(&Action::Stop(1)));
+        assert!(session.is_idle());
+        assert_eq!(count(&actions, Action::Store(1)), 1);
+        assert_eq!(count(&actions, Action::Stop(1)), 0);
     }
 
     #[test]
     fn pressing_stop_twice_stops_once() {
-        let (_, actions) = run(&[VIDEO, Selected, Started(1), Stop, Stop, VIDEO]);
+        let (_, actions) = run(&[VIDEO, Selected, Started(1), Stop(1), Stop(1)]);
 
-        assert_eq!(
-            actions
-                .iter()
-                .filter(|one| **one == Action::Stop(1))
-                .count(),
-            1
-        );
+        assert_eq!(count(&actions, Action::Stop(1)), 1);
     }
 
     #[test]
     fn a_late_notice_from_the_last_recording_is_ignored() {
         let first = [VIDEO, Selected, Started(1), Ended(1), Stored(1)];
         let late = [VIDEO, Selected, Started(1), Ended(1), Stored(1)];
-        let (state, _) = run(&[first, late].concat());
+        let (session, _) = run(&[first, late].concat());
 
-        assert_eq!(
-            state,
-            State::Starting {
-                id: 2,
-                stops: false
-            }
-        );
-    }
-
-    #[test]
-    fn a_new_selection_waits_until_the_clip_is_stored() {
-        let (state, _) = run(&[VIDEO, Selected, Started(1), Stop, Ended(1), VIDEO]);
-
-        assert_eq!(state, State::Storing { id: 1 });
+        assert_eq!(session.phase(2), Some(Phase::Starting { stops: false }));
+        assert_eq!(session.phase(1), None);
     }
 
     #[test]
     fn an_image_is_taken_and_stored_at_once() {
-        let (state, actions) = run(&[IMAGE, Selected]);
-        assert_eq!(state, State::Storing { id: 1 });
+        let (session, actions) = run(&[IMAGE, Selected]);
+        assert_eq!(session.phase(1), Some(Phase::Storing));
         assert_eq!(
             actions,
             [Action::ShowSelection(Kind::Image), Action::Shoot(1)]
         );
 
-        let (state, _) = run(&[IMAGE, Selected, Stored(1)]);
-        assert_eq!(state, State::Idle);
+        let (session, _) = run(&[IMAGE, Selected, Stored(1)]);
+        assert!(session.is_idle());
     }
 
     #[test]
     fn the_other_shortcut_changes_what_is_taken() {
-        let (state, actions) = run(&[VIDEO, IMAGE]);
+        let (session, actions) = run(&[VIDEO, IMAGE]);
 
-        assert_eq!(state, State::Selecting { kind: Kind::Image });
+        assert!(session.is_selecting());
         assert_eq!(actions.last(), Some(&Action::ShowSelection(Kind::Image)));
-    }
-
-    #[test]
-    fn the_image_shortcut_does_not_stop_a_recording() {
-        let (state, _) = run(&[VIDEO, Selected, Started(1), IMAGE]);
-
-        assert_eq!(state, State::Recording { id: 1 });
     }
 }

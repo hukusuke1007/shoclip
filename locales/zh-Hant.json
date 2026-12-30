@@ -7,6 +7,7 @@
   "menu": {
     "shoot": "截圖",
     "record": "螢幕錄影",
+    "stopAll": "停止所有錄製",
     "saveUnsaved": "儲存未能儲存的項目⋯",
     "copyForAgent": "為 AI 代理拷貝上次的影片",
     "showImage": "在 Finder 中顯示上次的影像",

@@ -7,6 +7,7 @@
   "menu": {
     "shoot": "截屏",
     "record": "录屏",
+    "stopAll": "停止所有录制",
     "saveUnsaved": "保存未能保存的项目…",
     "copyForAgent": "为智能体拷贝上次的视频",
     "showImage": "在访达中显示上次的图像",

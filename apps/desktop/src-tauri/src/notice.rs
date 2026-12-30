@@ -110,7 +110,7 @@ impl Notice<'_> {
     }
 
     /// 写真をドラッグしたときに渡すもの。
-    fn files(&self) -> &[PathBuf] {
+    pub fn files(&self) -> &[PathBuf] {
         match self {
             Self::Saved { file, .. } | Self::Unsaved { file } => std::slice::from_ref(*file),
             Self::ForAgent { files } => files,

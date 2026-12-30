@@ -7,6 +7,7 @@
   "menu": {
     "shoot": "Captura de Tela",
     "record": "Gravação de Tela",
+    "stopAll": "Parar todas as gravações",
     "saveUnsaved": "Salvar Itens Não Salvos…",
     "copyForAgent": "Copiar Último Vídeo para Agente de IA",
     "showImage": "Mostrar Última Imagem no Finder",

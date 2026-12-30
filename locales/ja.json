@@ -7,6 +7,7 @@
   "menu": {
     "shoot": "スクリーンショット",
     "record": "画面収録",
+    "stopAll": "すべての画面収録を停止",
     "saveUnsaved": "保存できなかったものを保存…",
     "copyForAgent": "前回の動画をエージェント用にコピー",
     "showImage": "前回の画像を Finder に表示",

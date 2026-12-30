@@ -3,6 +3,7 @@
 //! 画面の部品はメインスレッドでしか使えないので、起きたことはすべて [`post`] で集め、順に処理する。
 
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -15,15 +16,15 @@ use std::time::{Duration, Instant};
 use dispatch2::{DispatchQueue, DispatchTime};
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSWorkspace;
-use shoclip_core::geometry::{Point, Rect, frame, still};
+use shoclip_core::geometry::{Rect, frame, still};
 use shoclip_core::limits::{SPARE_BYTES, longest};
 use shoclip_core::motion::{FRAMES, Motion};
 use shoclip_core::name;
-use shoclip_core::session::{Action, Event, Id, Kind, Session, State};
+use shoclip_core::session::{Action, Event, Id, Kind, Phase, Session};
 use shoclip_core::settings::Format;
 use shoclip_core::trouble::Trouble;
-use shoclip_mac::capture::{self, Recording, Shot};
-use shoclip_mac::overlay::{Choice, Content, Frame, Hud, Press, Screen, Selection, Spot};
+use shoclip_mac::capture::{self, Shot};
+use shoclip_mac::overlay::{Choice, Content, Frame, Hud, Press, Screen, Selection};
 use shoclip_mac::thumbnail::Thumbnail;
 use shoclip_mac::{disk, permission};
 use shoclip_service::{Service, System};
@@ -32,9 +33,11 @@ use tauri::AppHandle;
 use crate::agent::{self, Take, Taken, Wish};
 use crate::leave;
 use crate::notice::{Cut, Note, Notice};
+use crate::stage::{Reel, Stage};
 use crate::store::{self, Clip, Job, Moved, Stored, Unsaved};
 use crate::system::{self, Desktop};
-use crate::{tray, windows};
+use crate::tray::{self, Face};
+use crate::windows;
 
 /// 起きたこと。
 pub enum Signal {
@@ -52,15 +55,25 @@ pub enum Signal {
     Looked {
         is_there: bool,
     },
-    /// 前回のものを使う用意ができた
-    Opened(Clip, Use),
-    /// エージェント用のコマの画像ができた。番号は、頼んだときのもの。貼る先があれば、そこに貼る
-    Framed(u64, Clip, Vec<PathBuf>),
+    /// エージェント用のコピーのために、前回の動画を開いた。番号は、頼んだときの `copying`
+    Opened(u64, Clip),
+    /// エージェント用のコマの画像ができた。番号は、頼んだときの `copying`
+    Framed(Id, u64, Clip, Vec<PathBuf>),
+    /// Finder で見せる
+    Reveal(PathBuf),
     Tick(Id),
     /// 処理中のカニを、次の形にする
     Move,
-    Expired(u64),
-    Press(Press),
+    Expired(Id, u64),
+    /// 停止ボタンや知らせの部品が押された
+    Press(Id, Press),
+    /// 最後に出した停止ボタンか知らせを押す
+    #[cfg(feature = "drive")]
+    PressLast(Press),
+    /// 録画を、すべて止める
+    StopAll,
+    /// メニューバーのアイコンが押された
+    Clicked,
     /// 知らせを出している間に、Esc が押された
     Escape,
     SaveElsewhere,
@@ -88,13 +101,6 @@ pub enum Signal {
 /// 終了を頼まれてから、保存を待つ長さ。保存先が応答しないと、いつまでも終われない。
 const LEAVE_LIMIT: Duration = Duration::from_secs(60);
 
-/// 前回のものですること。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Use {
-    CopyForAgent,
-    Reveal,
-}
-
 thread_local! {
     static CONTROL: RefCell<Option<Control>> = const { RefCell::new(None) };
 }
@@ -107,21 +113,16 @@ pub fn start(app: &AppHandle, service: Arc<Service>) {
         service,
         session: Session::default(),
         selection: None,
-        frame: None,
-        hud: None,
-        notice: 0,
-        can_escape: false,
-        place: None,
-        spot: None,
-        grabbed: None,
-        job: None,
-        recording: None,
-        began: None,
-        cut: None,
+        stages: BTreeMap::new(),
+        notices: 0,
+        face: Face::Rest,
+        is_carrying: false,
+        catches_escape: false,
         copying: 0,
         unsaved: Vec::new(),
         framing: 0,
         motion: None,
+        moves_at: None,
         is_picking: false,
         is_moving: false,
         has_last: false,
@@ -163,30 +164,25 @@ struct Control {
     service: Arc<Service>,
     session: Session,
     selection: Option<Selection>,
-    frame: Option<Frame>,
-    hud: Option<Hud>,
-    /// 今の知らせの番号。前の知らせのための時間切れで、今の知らせを消さない
-    notice: u64,
-    /// 今の知らせを、Esc で閉じられるか
-    can_escape: bool,
-    /// 知らせを出す場所
-    place: Option<(Screen, Rect)>,
-    /// 利用者が、停止ボタンか知らせを動かした先。次に撮るまで使う
-    spot: Option<Spot>,
-    /// 撮影範囲をつかんだときの、範囲と停止ボタンの場所
-    grabbed: Option<(Rect, Spot)>,
-    job: Option<Job>,
-    recording: Option<Recording>,
-    began: Option<Instant>,
-    /// 頼まれる前に止めた理由
-    cut: Option<Cut>,
-    /// 今作っているエージェント用のコピーの番号。後からほかのものをコピーしたら、古いほうは入れない
+    /// 撮影ごとの、画面に出しているもの。撮影でない知らせにも、番号を付けて入れる
+    stages: BTreeMap<Id, Stage>,
+    /// 知らせに付けた番号の、最後のもの
+    notices: u64,
+    /// メニューバーの、今の形
+    face: Face,
+    /// 知らせの写真を運んでいる
+    is_carrying: bool,
+    /// Esc を受け取っている
+    catches_escape: bool,
+    /// クリップボードに入れるものの番号。後からほかのものを入れたら、古いほうは入れない
     copying: u64,
     unsaved: Vec<Unsaved>,
     /// 作っている途中の、エージェント用のコピーの数
     framing: u32,
     /// 処理中のカニの動き
     motion: Option<Motion>,
+    /// 別の保存先へ移した結果を出す場所
+    moves_at: Option<Stage>,
     /// 別の保存先を選んでもらっている
     is_picking: bool,
     /// 別の保存先へ写している
@@ -197,8 +193,8 @@ struct Control {
     quits: Option<Instant>,
     /// 撮っているものがなくなったら、開き直す
     restarts: bool,
-    /// エージェントが頼んだ録画
-    take: Option<Take>,
+    /// エージェントが頼んだ録画。1つずつ
+    take: Option<(Id, Take)>,
 }
 
 impl Control {
@@ -207,9 +203,12 @@ impl Control {
             Signal::Session(event) => self.step(event, mtm),
             Signal::Chosen(Choice::Cancel) => self.step(Event::Cancel, mtm),
             Signal::Chosen(Choice::Region(screen, region)) => {
-                self.place = Some((screen, region));
-                self.spot = None;
-                self.step(Event::Selected, mtm);
+                self.selection = None;
+                match self.session.on(Event::Selected) {
+                    Some(Action::Start(id)) => self.record(id, screen, region, mtm),
+                    Some(Action::Shoot(id)) => self.shoot(id, screen, region),
+                    _ => {}
+                }
             }
             Signal::Ended(id, Ok(())) => self.step(Event::Ended(id), mtm),
             Signal::Ended(id, Err(reason)) => {
@@ -219,9 +218,7 @@ impl Control {
             }
             Signal::NotShot(id, reason) => self.failed(id, &reason, mtm),
             Signal::Progress(id, value) => {
-                if self.session.state() == (State::Storing { id })
-                    && let Some(hud) = &self.hud
-                {
+                if let Some(hud) = self.hud(id) {
                     hud.set_progress(value);
                 }
             }
@@ -233,21 +230,44 @@ impl Control {
                     self.refresh();
                 }
             }
-            Signal::Opened(clip, wanted) => self.opened(clip, wanted, mtm),
-            Signal::Framed(copying, clip, frames) => self.framed(copying, &clip, &frames, mtm),
-            Signal::Tick(id) => self.tick(id, mtm),
-            Signal::Move => self.animate(),
-            Signal::Expired(notice) => self.expired(notice),
-            Signal::Press(press) => self.press(press, mtm),
-            Signal::Escape => {
-                if self.can_escape {
-                    self.close_notice_if_idle();
+            Signal::Opened(copying, clip) => {
+                // 待つ間にほかのものがクリップボードに入ったら、それを追い出さない。
+                if copying == self.copying {
+                    self.copy_for_agent(clip, mtm);
                 }
             }
-            Signal::SaveElsewhere => self.save_elsewhere(mtm),
-            Signal::CopyLastForAgent => self.look(Some(Use::CopyForAgent)),
-            Signal::RevealLast => self.look(Some(Use::Reveal)),
-            Signal::Pointed => self.look(None),
+            Signal::Framed(id, copying, clip, frames) => {
+                self.framed(id, copying, &clip, &frames, mtm);
+            }
+            Signal::Reveal(file) => system::reveal(&file),
+            Signal::Tick(id) => self.tick(id, mtm),
+            Signal::Move => self.animate(),
+            Signal::Expired(id, notice) => self.expired(id, notice),
+            Signal::Press(id, press) => self.press(id, press, mtm),
+            #[cfg(feature = "drive")]
+            Signal::PressLast(press) => {
+                let stops = matches!(press, Press::Stop | Press::Grab | Press::Carry(_));
+                let has = |stage: &Stage| stage.hud.is_some() && stage.reel.is_some() == stops;
+                let last = self.stages.iter().rfind(|(_, stage)| has(stage));
+                if let Some(id) = last.map(|(id, _)| *id) {
+                    self.press(id, press, mtm);
+                }
+            }
+            Signal::StopAll => self.stop_all(mtm),
+            // 2つ以上なら、メニューが開く。
+            Signal::Clicked => {
+                if self.face == Face::One {
+                    self.stop_all(mtm);
+                }
+            }
+            Signal::Escape => self.escape(),
+            Signal::SaveElsewhere => self.save_elsewhere(None, mtm),
+            Signal::CopyLastForAgent => {
+                let copying = self.copying;
+                self.look(move |file| Some(Signal::Opened(copying, Clip::open(file))));
+            }
+            Signal::RevealLast => self.look(|file| Some(Signal::Reveal(file))),
+            Signal::Pointed => self.look(|_| None),
             Signal::Refresh => self.refresh(),
             Signal::Show(show) => show(&self.app),
             Signal::Restart => self.restarts = true,
@@ -260,9 +280,32 @@ impl Control {
             Signal::Quit => self.quit(mtm),
             Signal::GiveUp => self.give_up(mtm),
         }
+        self.settle();
+    }
+
+    /// 起きたことを処理した後に、メニューバー、Esc、終了の扱いを、今の様子に合わせる。
+    fn settle(&mut self) {
         leave::set_busy(self.is_busy());
-        if self.restarts && self.session.state() == State::Idle && !self.is_busy() {
+        if self.restarts && !self.session.is_selecting() && !self.is_busy() {
             self.app.request_restart();
+        }
+        let face = Face::of(
+            self.stages
+                .values()
+                .filter(|one| one.reel.is_some())
+                .count(),
+        );
+        if self.face != face {
+            self.face = face;
+            tray::set_face(&self.app, face);
+            self.show_time();
+        }
+        // 範囲を選んでいる間の Esc は選択画面が、運んでいる間は macOS が使う。
+        let can_escape = self.stages.values().any(|stage| stage.can_escape);
+        let catches = can_escape && !self.session.is_selecting() && !self.is_carrying;
+        if self.catches_escape != catches {
+            self.catches_escape = catches;
+            system::catch_escape(&self.app, catches);
         }
         let (works, now) = (self.is_working(), Instant::now());
         if let Some(motion) = &mut self.motion {
@@ -273,22 +316,27 @@ impl Control {
         }
     }
 
+    fn hud(&self, id: Id) -> Option<&Hud> {
+        self.stages.get(&id)?.hud.as_ref()
+    }
+
     /// 撮ったものを処理しているか。録画中は、赤いカニで示すので含めない。
     fn is_working(&self) -> bool {
-        self.is_moving || self.framing > 0 || matches!(self.session.state(), State::Storing { .. })
+        self.is_moving || self.framing > 0 || self.session.is_storing()
     }
 
     /// 動き出すのはいつも、次の形の知らせを1つだけ出しているとき。
     fn animate(&mut self) {
         let Some(motion) = self.motion else { return };
         let frame = motion.frame(Instant::now());
-        // 前の動きが止まる前に、次の録画が始まった。
-        let hides = self.recording.is_some();
+        // 録画中は、赤いカニのままにする。
+        let hides = self.face != Face::Rest;
         match frame {
-            Some(_) if hides => {}
             Some(frame) => {
-                tray::show_moving(&self.app, frame);
-                if let Some(hud) = &self.hud {
+                if !hides {
+                    tray::show_moving(&self.app, frame);
+                }
+                for hud in self.stages.values().filter_map(|stage| stage.hud.as_ref()) {
                     #[allow(clippy::cast_precision_loss)]
                     hud.nip(frame as f64 / f64::from(FRAMES));
                 }
@@ -306,21 +354,23 @@ impl Control {
 
     /// 今終わると、撮ったものを失うか。
     fn is_busy(&self) -> bool {
-        self.is_moving || !matches!(self.session.state(), State::Idle | State::Selecting { .. })
+        self.is_moving || !self.session.is_idle()
     }
 
     fn step(&mut self, event: Event, mtm: MainThreadMarker) {
-        // 許可がないと、選んでも撮れない。先に許可を頼む。
-        if matches!(event, Event::Shortcut(_))
-            && self.session.state() == State::Idle
-            && !permission::is_allowed()
-        {
-            windows::show_permission(&self.app);
-            return;
+        if matches!(event, Event::Shortcut(_)) {
+            // 保存が終わるのを待って、終わるところ。
+            if self.quits.is_some() {
+                return;
+            }
+            // 許可がないと、選んでも撮れない。先に許可を頼む。
+            if !self.session.is_selecting() && !permission::is_allowed() {
+                windows::show_permission(&self.app);
+                return;
+            }
         }
         match self.session.on(event) {
             Some(Action::ShowSelection(kind)) => {
-                self.close_notice();
                 self.selection = None;
                 let texts = &self.service.texts().screen;
                 let hint = match kind {
@@ -331,32 +381,41 @@ impl Control {
                 self.selection = Some(Selection::show(&[hint, &texts.cancel], choose, mtm));
             }
             Some(Action::HideSelection) => self.selection = None,
-            Some(Action::Start(id)) => self.record(id, mtm),
-            Some(Action::Shoot(id)) => self.shoot(id),
             Some(Action::ShowTime(id)) => {
-                self.began = Some(Instant::now());
-                if let Some(take) = &mut self.take {
+                if let Some(reel) = self.reel(id) {
+                    reel.began = Some(Instant::now());
+                }
+                if let Some((_, take)) = self.take.as_mut().filter(|(of, _)| *of == id) {
                     take.begin();
                 }
                 self.tick(id, mtm);
             }
-            Some(Action::Stop(_)) => {
-                if let Some(recording) = &self.recording {
-                    recording.stop();
+            Some(Action::Stop(id)) => {
+                if let Some(reel) = self.reel(id) {
+                    reel.recording.stop();
                 }
             }
             Some(Action::Store(id)) => self.store(id, mtm),
-            None => {}
+            // 撮り始めるのは、範囲が分かっている所で行う。
+            Some(Action::Start(_) | Action::Shoot(_)) | None => {}
         }
     }
 
-    fn record(&mut self, id: Id, mtm: MainThreadMarker) {
-        self.selection = None;
-        let Some((screen, region)) = self.place else {
-            return;
-        };
+    fn reel(&mut self, id: Id) -> Option<&mut Reel> {
+        self.stages.get_mut(&id)?.reel.as_mut()
+    }
+
+    fn stop_all(&mut self, mtm: MainThreadMarker) {
+        let going = self.stages.iter().filter(|(_, stage)| stage.reel.is_some());
+        for id in going.map(|(id, _)| *id).collect::<Vec<_>>() {
+            self.step(Event::Stop(id), mtm);
+        }
+    }
+
+    fn record(&mut self, id: Id, screen: Screen, region: Rect, mtm: MainThreadMarker) {
+        self.stages.insert(id, Stage::at(Some((screen, region))));
         let settings = self.service.settings();
-        let is_agent = self.is_for_agent();
+        let is_agent = self.is_for_agent(id);
         let format = if is_agent {
             Format::Mp4
         } else {
@@ -372,45 +431,55 @@ impl Control {
             },
             file: self.service.files().recording(id, "mp4"),
         };
-        let stem = name::stem(jiff::ZonedDateTime::now().datetime());
-        self.job = Some(Job {
-            shot: shot.clone(),
-            format,
-            stem,
-        });
-        self.cut = None;
-        self.began = None;
-        if !is_agent {
-            self.copying += 1;
-        }
         if is_full(&shot) {
             return self.failed(id, &Trouble::Full, mtm);
         }
+        let job = Job {
+            shot: shot.clone(),
+            format,
+            stem: name::stem(jiff::ZonedDateTime::now().datetime()),
+        };
         // 録画から外すアプリとして見つかるように、撮り始める前に出す。
-        let press: Rc<dyn Fn(Press)> = Rc::new(press);
-        self.frame = Some(Frame::show(&screen, region, &press, mtm));
+        let press: Rc<dyn Fn(Press)> = Rc::new(press(id));
+        let frame = Frame::show(&screen, region, &press, mtm);
         let content = Content::Recording {
             time: "0:00",
-            shortcut: &settings.shortcut.to_string(),
             stop: &self.service.texts().screen.stop,
             carry: &self.service.texts().screen.carry,
         };
-        self.hud = Some(Hud::show(&screen, region, None, &content, press, mtm));
-        tray::start_recording(&self.app);
-        tray::show_recording(&self.app, "0:00");
-        self.recording = Some(capture::start(shot, move |notice| match notice {
+        let hud = Hud::show(
+            &screen,
+            region,
+            None,
+            &self.others(id),
+            &content,
+            press,
+            mtm,
+        );
+        let recording = capture::start(shot, move |notice| match notice {
             capture::Notice::Started => post(Signal::Session(Event::Started(id))),
             capture::Notice::Ended(result) => post(Signal::Ended(id, result.map(|_| ()))),
-        }));
+        });
+        if let Some(stage) = self.stages.get_mut(&id) {
+            stage.hud = Some(hud);
+            stage.reel = Some(Reel {
+                job,
+                frame,
+                recording,
+                began: None,
+                grabbed: None,
+            });
+        }
     }
 
-    fn shoot(&mut self, id: Id) {
-        self.selection = None;
-        self.copying += 1;
-        self.cut = None;
-        let Some((screen, region)) = self.place else {
-            return;
-        };
+    /// `id` のほかに、今出ているもの。
+    fn others(&self, id: Id) -> Vec<&Hud> {
+        let others = self.stages.iter().filter(|(of, _)| **of != id);
+        others.filter_map(|(_, stage)| stage.hud.as_ref()).collect()
+    }
+
+    fn shoot(&mut self, id: Id, screen: Screen, region: Rect) {
+        self.stages.insert(id, Stage::at(Some((screen, region))));
         let service = self.service.clone();
         thread::spawn(move || {
             let frame = still(region, screen.scale);
@@ -426,74 +495,60 @@ impl Control {
 
     /// 経過時間を進める。上限に届いたら止める。
     fn tick(&mut self, id: Id, mtm: MainThreadMarker) {
-        let (State::Recording { id: now }, Some(began)) = (self.session.state(), self.began) else {
+        if self.session.phase(id) != Some(Phase::Recording) {
+            return;
+        }
+        let take = self.take.as_ref().filter(|(of, _)| *of == id);
+        let limit = take.map_or(Duration::MAX, |(_, take)| take.limit);
+        let Some(stage) = self.stages.get_mut(&id) else {
             return;
         };
-        if now != id {
+        let Some((reel, began)) = stage
+            .reel
+            .as_ref()
+            .and_then(|reel| Some((reel, reel.began?)))
+        else {
             return;
+        };
+        if let Some(hud) = &stage.hud {
+            hud.set_time(&reel.time());
         }
         let elapsed = began.elapsed();
-        let time = format!("{}:{:02}", elapsed.as_secs() / 60, elapsed.as_secs() % 60);
-        if let Some(hud) = &self.hud {
-            hud.set_time(&time);
-        }
-        tray::show_recording(&self.app, &time);
-        let going = self.take.as_ref().filter(|take| take.is_going());
-        let limit = going.map_or(Duration::MAX, |take| take.limit);
-        self.cut = self.job.as_ref().and_then(|job| {
-            let longest = longest(job.format).min(limit);
-            if elapsed >= longest {
-                let minutes = longest.as_secs() / 60;
-                Some(Cut::Longest { minutes })
-            } else {
-                is_full(&job.shot).then_some(Cut::Full)
-            }
-        });
-        if self.cut.is_some() {
-            self.step(Event::Stop, mtm);
+        let longest = longest(reel.job.format).min(limit);
+        stage.cut = if elapsed >= longest {
+            let minutes = longest.as_secs() / 60;
+            Some(Cut::Longest { minutes })
+        } else {
+            is_full(&reel.job.shot).then_some(Cut::Full)
+        };
+        if stage.cut.is_some() {
+            self.step(Event::Stop(id), mtm);
             return;
         }
+        self.show_time();
         let next = Duration::from_secs(elapsed.as_secs() + 1);
         post_after(next.saturating_sub(elapsed), Signal::Tick(id));
     }
 
-    fn grab(&mut self) {
-        let spot = self.hud.as_ref().and_then(Hud::spot);
-        self.grabbed = self.place.map(|(_, region)| region).zip(spot);
-    }
-
-    /// 撮影範囲を、つかんだ所から `by` だけ動かす。停止ボタンも付いていく。
-    fn carry(&mut self, by: Point) {
-        let (Some((from, spot)), Some((screen, region))) = (self.grabbed, &mut self.place) else {
-            return;
-        };
-        let (Some(frame), Some(recording)) = (&self.frame, &self.recording) else {
-            return;
-        };
-        *region = from.moved(by, screen.size);
-        frame.move_to(screen, *region);
-        recording.move_to(region.x, region.y);
-        if let Some(hud) = &self.hud {
-            let (x, y) = (region.x - from.x, region.y - from.y);
-            hud.carry(spot, Point { x, y });
+    /// メニューバーには、いちばん先に始めた録画の経過時間を出す。
+    fn show_time(&self) {
+        if let Some(reel) = self.stages.values().find_map(|stage| stage.reel.as_ref()) {
+            tray::show_time(&self.app, &reel.time());
         }
     }
 
     /// 枠と停止ボタンを片付ける。
-    fn finish(&mut self) {
-        self.grabbed = None;
-        self.frame = None;
-        self.recording = None;
-        self.close_notice();
-        tray::stop_recording(&self.app);
+    fn finish(&mut self, id: Id) -> Option<Job> {
+        let stage = self.stages.get_mut(&id)?;
+        stage.clear();
+        stage.reel.take().map(|reel| reel.job)
     }
 
     fn store(&mut self, id: Id, mtm: MainThreadMarker) {
-        self.finish();
-        let Some(job) = self.job.take() else {
+        let Some(job) = self.finish(id) else {
             return self.step(Event::Stored(id), mtm);
         };
-        if self.is_for_agent() {
+        if self.is_for_agent(id) {
             let service = self.service.clone();
             thread::spawn(move || {
                 let taken = store::keep(&service, &job).map_err(|error| agent::why(&error));
@@ -503,7 +558,7 @@ impl Control {
         }
         if job.format == Format::Gif {
             let thumbnail = Thumbnail::of(&job.shot.file);
-            self.say(&Notice::Converting, thumbnail.as_ref(), mtm);
+            self.say(id, &Notice::Converting, thumbnail.as_ref(), mtm);
         }
         let service = self.service.clone();
         thread::spawn(move || {
@@ -522,9 +577,10 @@ impl Control {
                 let note = if saved.fell_back {
                     Some(Note::FellBack)
                 } else {
-                    self.cut.map(Note::Cut)
+                    let cut = self.stages.get(&id).and_then(|stage| stage.cut);
+                    cut.map(Note::Cut)
                 };
-                self.saved(&clip, note, mtm);
+                self.saved(id, &clip, note, mtm);
                 self.refresh();
                 self.leave_if_asked(mtm);
             }
@@ -533,47 +589,50 @@ impl Control {
                 self.stay(mtm);
                 self.unsaved.push(unsaved.clone());
                 self.unsaved_changed();
-                self.not_saved(&unsaved, mtm);
+                self.not_saved(id, &unsaved, mtm);
             }
         }
     }
 
-    fn saved(&mut self, clip: &Clip, note: Option<Note>, mtm: MainThreadMarker) {
+    fn saved(&mut self, id: Id, clip: &Clip, note: Option<Note>, mtm: MainThreadMarker) {
         let file = &clip.file;
-        self.say(&Notice::Saved { file, note }, clip.thumbnail.as_ref(), mtm);
+        let notice = Notice::Saved { file, note };
+        self.say(id, &notice, clip.thumbnail.as_ref(), mtm);
     }
 
-    fn not_saved(&mut self, unsaved: &Unsaved, mtm: MainThreadMarker) {
+    fn not_saved(&mut self, id: Id, unsaved: &Unsaved, mtm: MainThreadMarker) {
         let notice = Notice::Unsaved {
             file: &unsaved.file,
         };
-        self.say(&notice, unsaved.thumbnail.as_ref(), mtm);
+        self.say(id, &notice, unsaved.thumbnail.as_ref(), mtm);
     }
 
     /// 1枚も撮れなかった、または書けなかった。
     fn failed(&mut self, id: Id, trouble: &Trouble, mtm: MainThreadMarker) {
-        self.finish();
-        self.job = None;
+        self.finish(id);
         self.session.on(Event::Ended(id));
         self.session.on(Event::Stored(id));
-        let is_agent = self.is_for_agent();
+        let is_agent = self.is_for_agent(id);
         if is_agent {
             self.end_take(Err(agent::why(trouble)));
         }
+        if self.quits.is_none() && !is_agent && permission::is_allowed() {
+            self.say(id, &Notice::NotRecorded { trouble }, None, mtm);
+            return;
+        }
+        self.close(id);
         if self.quits.is_some() {
             self.leave_if_asked(mtm);
-        } else if is_agent {
-            // 頼んだエージェントに伝えた。
-        } else if permission::is_allowed() {
-            self.say(&Notice::NotRecorded { trouble }, None, mtm);
-        } else {
+        } else if !is_agent {
             windows::show_permission(&self.app);
         }
     }
 
-    /// 今の録画を、エージェントが頼んだか。
-    fn is_for_agent(&self) -> bool {
-        self.take.as_ref().is_some_and(Take::is_going)
+    /// `id` の録画を、エージェントが頼んだか。
+    fn is_for_agent(&self, id: Id) -> bool {
+        self.take
+            .as_ref()
+            .is_some_and(|(of, take)| *of == id && take.is_going())
     }
 
     fn agent_records(
@@ -586,14 +645,17 @@ impl Control {
         let screen = screens.iter().find(|one| one.display == wish.display);
         let refusal = if !agent::is_open(wish.door) {
             agent::CLOSED
-        } else if self.session.state() != State::Idle || self.quits.is_some() {
+        } else if self.take.as_ref().is_some_and(|(_, take)| take.is_going())
+            || self.session.is_selecting()
+            || self.quits.is_some()
+        {
             "ShoClip is busy with another capture. Try again when it’s finished."
         } else if let Some(screen) = screen {
-            self.close_notice();
-            self.place = Some((*screen, wish.region));
-            self.spot = None;
-            self.take = Some(Take::new(wish.limit, begun));
-            return self.step(Event::Asked, mtm);
+            if let Some(Action::Start(id)) = self.session.on(Event::Asked) {
+                self.take = Some((id, Take::new(wish.limit, begun)));
+                self.record(id, *screen, wish.region, mtm);
+            }
+            return;
         } else {
             "The display is no longer connected. Call list_targets again."
         };
@@ -603,20 +665,21 @@ impl Control {
     /// 受付をやめたら、次に許した相手にも、前に撮ったものを渡さない。
     fn agent_leaves(&mut self, mtm: MainThreadMarker) {
         match &mut self.take {
-            Some(take) if take.is_going() => {
+            Some((id, take)) if take.is_going() => {
                 take.leave();
-                self.step(Event::Stop, mtm);
+                let id = *id;
+                self.step(Event::Stop(id), mtm);
             }
             _ => self.take = None,
         }
     }
 
     fn agent_stops(&mut self, door: u64, done: Sender<Taken>, mtm: MainThreadMarker) {
-        if !agent::is_open(door) || self.take.as_ref().is_some_and(Take::is_left) {
+        if !agent::is_open(door) || self.take.as_ref().is_some_and(|(_, take)| take.is_left()) {
             let _ = done.send(Err(agent::CLOSED.into()));
             return;
         }
-        let Some(take) = &mut self.take else {
+        let Some((id, take)) = &mut self.take else {
             let _ = done.send(Err(
                 "Nothing to stop. Call start_recording first. If the user is recording, only they can \
                  stop it."
@@ -624,18 +687,18 @@ impl Control {
             ));
             return;
         };
-        let is_going = take.is_going();
+        let (id, is_going) = (*id, take.is_going());
         take.wait(done);
         if is_going {
-            self.step(Event::Stop, mtm);
+            self.step(Event::Stop(id), mtm);
         } else {
             self.take = None;
         }
     }
 
     fn end_take(&mut self, taken: Taken) {
-        if self.take.take_if(|take| take.is_left()).is_none() {
-            if let Some(take) = &mut self.take {
+        if self.take.take_if(|(_, take)| take.is_left()).is_none() {
+            if let Some((_, take)) = &mut self.take {
                 take.end(taken);
             }
         } else if let Ok(file) = taken {
@@ -645,65 +708,70 @@ impl Control {
 
     fn agent_stored(&mut self, id: Id, taken: Taken, mtm: MainThreadMarker) {
         self.step(Event::Stored(id), mtm);
+        self.close(id);
         self.end_take(taken);
         self.leave_if_asked(mtm);
     }
 
-    fn press(&mut self, press: Press, mtm: MainThreadMarker) {
+    fn press(&mut self, id: Id, press: Press, mtm: MainThreadMarker) {
         match press {
-            Press::Stop => self.step(Event::Stop, mtm),
-            Press::Grab => self.grab(),
-            Press::Carry(by) => self.carry(by),
+            Press::Stop => self.step(Event::Stop(id), mtm),
+            Press::Grab => {
+                if let Some(stage) = self.stages.get_mut(&id) {
+                    stage.grab();
+                }
+            }
+            Press::Carry(by) => {
+                if let Some(stage) = self.stages.get_mut(&id) {
+                    stage.carry(by);
+                }
+            }
             Press::Reveal => {
-                self.look(Some(Use::Reveal));
-                self.close_notice_if_idle();
+                if let Some(file) = self.stages.get(&id).and_then(|stage| stage.file.clone()) {
+                    thread::spawn(move || {
+                        if file.is_file() {
+                            post(Signal::Reveal(file));
+                        }
+                    });
+                }
+                self.close(id);
             }
             Press::Play => {
-                if let Some(hud) = &self.hud {
+                if let Some(hud) = self.hud(id) {
                     hud.play();
                 }
             }
             Press::Seek(to) => {
-                if let Some(hud) = &self.hud {
+                if let Some(hud) = self.hud(id) {
                     hud.seek(to);
                 }
             }
-            Press::SaveElsewhere => self.save_elsewhere(mtm),
-            Press::Given => self.close_notice_if_idle(),
-            // 運んでいる間の Esc は、macOS がドラッグの取り消しに使う。
+            Press::SaveElsewhere => self.save_elsewhere(Some(id), mtm),
             Press::Taken => {
-                if let Some(hud) = &self.hud {
+                if let Some(hud) = self.hud(id) {
                     hud.pause();
                 }
-                system::catch_escape(&self.app, false);
+                self.is_carrying = true;
             }
-            Press::Returned => system::catch_escape(&self.app, self.can_escape),
+            Press::Given => {
+                self.is_carrying = false;
+                self.close(id);
+            }
+            Press::Returned => self.is_carrying = false,
         }
     }
 
-    /// 前回のものがまだあるかを、別のスレッドで見る。
-    fn look(&self, wanted: Option<Use>) {
+    /// 前回のものがまだあるかを、別のスレッドで見る。あれば、`next` の知らせを送る。
+    fn look(&self, next: impl FnOnce(PathBuf) -> Option<Signal> + Send + 'static) {
         let service = self.service.clone();
         thread::spawn(move || {
             let last = service.look();
             let is_there = last.is_some();
             post(Signal::Looked { is_there });
-            if let (Some(file), Some(wanted)) = (last, wanted) {
-                post(Signal::Opened(Clip::open(file), wanted));
+            if let Some(signal) = last.and_then(next) {
+                post(signal);
             }
         });
-    }
-
-    fn opened(&mut self, clip: Clip, wanted: Use, mtm: MainThreadMarker) {
-        match wanted {
-            Use::Reveal => system::reveal(&clip.file),
-            // 待つ間に次のものを撮り始めたら、それをクリップボードから追い出さない。
-            _ if self.is_busy() => {}
-            Use::CopyForAgent => {
-                self.place = None;
-                self.copy_for_agent(clip, mtm);
-            }
-        }
     }
 
     fn copy(&mut self, clip: &Clip) -> bool {
@@ -713,32 +781,38 @@ impl Control {
 
     /// 動画と、代表のコマの画像を、一緒にクリップボードに入れる。
     fn copy_for_agent(&mut self, clip: Clip, mtm: MainThreadMarker) {
-        self.say(&Notice::MakingFrames, clip.thumbnail.as_ref(), mtm);
+        let id = self.session.fresh();
+        self.say(id, &Notice::MakingFrames, clip.thumbnail.as_ref(), mtm);
         self.copying += 1;
         self.framing += 1;
         let (service, copying) = (self.service.clone(), self.copying);
         thread::spawn(move || {
             let frames = store::frames(&service, &clip.file);
-            post(Signal::Framed(copying, clip, frames));
+            post(Signal::Framed(id, copying, clip, frames));
         });
     }
 
-    fn framed(&mut self, copying: u64, clip: &Clip, frames: &[PathBuf], mtm: MainThreadMarker) {
+    fn framed(
+        &mut self,
+        id: Id,
+        copying: u64,
+        clip: &Clip,
+        frames: &[PathBuf],
+        mtm: MainThreadMarker,
+    ) {
         self.framing -= 1;
         if copying != self.copying {
-            return;
+            return self.close(id);
         }
         let files: Vec<_> = std::iter::once(&clip.file).chain(frames).cloned().collect();
         self.copying += 1;
         system::copy(&files.iter().map(PathBuf::as_path).collect::<Vec<_>>());
-        if self.session.state() == State::Idle {
-            let notice = Notice::ForAgent { files: &files };
-            self.say(&notice, clip.thumbnail.as_ref(), mtm);
-        }
+        let notice = Notice::ForAgent { files: &files };
+        self.say(id, &notice, clip.thumbnail.as_ref(), mtm);
     }
 
-    /// 残っているものを、選んでもらったフォルダにすべて移す。
-    fn save_elsewhere(&mut self, mtm: MainThreadMarker) {
+    /// 残っているものを、選んでもらったフォルダにすべて移す。`from` は、頼まれた知らせ。
+    fn save_elsewhere(&mut self, from: Option<Id>, mtm: MainThreadMarker) {
         if self.is_picking {
             // 選ぶ画面が、ほかの窓の後ろに隠れている。
             system::activate(mtm);
@@ -746,7 +820,12 @@ impl Control {
         if self.unsaved.is_empty() || self.is_picking || self.is_moving {
             return;
         }
-        self.close_notice_if_idle();
+        // 移した結果は、頼まれた知らせと同じ所に出す。
+        self.moves_at = from.and_then(|id| {
+            let mut stage = self.stages.remove(&id)?;
+            stage.clear();
+            Some(stage)
+        });
         self.is_picking = true;
         let desktop = Desktop::new(&self.app);
         thread::spawn(move || {
@@ -770,15 +849,24 @@ impl Control {
         if moved.failed.is_some() {
             self.stay(mtm);
         }
-        if self.session.state() == State::Idle {
-            if let Some(clip) = &moved.last {
-                self.copy(clip);
-            }
-            match (moved.failed, &moved.last) {
-                (Some(unsaved), _) => self.not_saved(&unsaved, mtm),
-                (None, Some(clip)) => self.saved(clip, None, mtm),
-                (None, None) => self.say(&Notice::Lost, None, mtm),
-            }
+        // 移し終えたものの、「保存できませんでした」を片付ける。
+        let is_done = |stage: &Stage| {
+            stage
+                .file
+                .as_ref()
+                .is_some_and(|file| moved.done.contains(file))
+        };
+        self.stages.retain(|_, stage| !is_done(stage));
+        let id = self.session.fresh();
+        self.stages
+            .insert(id, self.moves_at.take().unwrap_or_default());
+        if let Some(clip) = &moved.last {
+            self.copy(clip);
+        }
+        match (moved.failed, &moved.last) {
+            (Some(unsaved), _) => self.not_saved(id, &unsaved, mtm),
+            (None, Some(clip)) => self.saved(id, clip, None, mtm),
+            (None, None) => self.say(id, &Notice::Lost, None, mtm),
         }
         self.leave_if_asked(mtm);
     }
@@ -788,74 +876,93 @@ impl Control {
         self.refresh();
     }
 
-    /// 撮った範囲のそばに出す。それが分からなければ、メニューバーの下に出す。
-    fn say(&mut self, notice: &Notice<'_>, thumbnail: Option<&Thumbnail>, mtm: MainThreadMarker) {
-        self.close_notice();
-        let below_menu = || {
-            let screen = Screen::all(mtm).into_iter().next()?;
-            Some((
-                screen,
-                Rect::new(screen.area.right(), screen.area.y, 0.0, 0.0),
-            ))
-        };
+    /// 撮った範囲のそばに出す。それが分からなければ、メニューバーの下に出す。ほかの知らせとは、横に並べる。
+    fn say(
+        &mut self,
+        id: Id,
+        notice: &Notice<'_>,
+        thumbnail: Option<&Thumbnail>,
+        mtm: MainThreadMarker,
+    ) {
+        let stage = self.stages.entry(id).or_default();
+        stage.clear();
+        let spot = stage.spot;
+        let screens = Screen::all(mtm);
         // 録画していたディスプレイが、抜かれていることがある。
-        let place = self.place.filter(|(screen, _)| {
-            let screens = Screen::all(mtm);
-            screens.iter().any(|one| one.display == screen.display)
-        });
+        let place = stage
+            .place
+            .filter(|(screen, _)| screens.iter().any(|one| one.display == screen.display));
+        let below_menu = || {
+            let screen = *screens.first()?;
+            let corner = Rect::new(screen.area.right(), screen.area.y, 0.0, 0.0);
+            Some((screen, corner))
+        };
         let Some((screen, region)) = place.or_else(below_menu) else {
-            return;
+            return self.close(id);
         };
         let text = notice.text(self.service.texts());
-        let message = notice.message(&text, thumbnail);
-        let content = Content::Message(message);
-        let press = Rc::new(press);
-        self.hud = Some(Hud::show(&screen, region, self.spot, &content, press, mtm));
+        let content = Content::Message(notice.message(&text, thumbnail));
+        let press = Rc::new(press(id));
+        let hud = Hud::show(
+            &screen,
+            region,
+            spot,
+            &self.others(id),
+            &content,
+            press,
+            mtm,
+        );
+        self.notices += 1;
         if let Some(seconds) = notice.seconds() {
-            post_after(Duration::from_secs(seconds), Signal::Expired(self.notice));
-            self.can_escape = true;
-            system::catch_escape(&self.app, true);
+            let expired = Signal::Expired(id, self.notices);
+            post_after(Duration::from_secs(seconds), expired);
+        }
+        if let Some(stage) = self.stages.get_mut(&id) {
+            stage.hud = Some(hud);
+            stage.notice = self.notices;
+            stage.can_escape = notice.seconds().is_some();
+            stage.file = notice.files().first().cloned();
         }
     }
 
-    fn close_notice(&mut self) {
-        self.notice += 1;
-        let spot = self.hud.as_ref().and_then(Hud::chosen_spot);
-        self.spot = spot.or(self.spot);
-        self.hud = None;
-        self.can_escape = false;
-        system::catch_escape(&self.app, false);
-    }
-
-    fn close_notice_if_idle(&mut self) {
-        if self.session.state() == State::Idle {
-            self.close_notice();
+    /// 知らせを片付ける。撮影も終わっていれば、忘れる。
+    fn close(&mut self, id: Id) {
+        if self.session.phase(id).is_none() {
+            self.stages.remove(&id);
+        } else if let Some(stage) = self.stages.get_mut(&id) {
+            stage.clear();
         }
     }
 
-    fn expired(&mut self, notice: u64) {
-        if notice != self.notice {
+    /// 撮り終えた知らせを、すべて閉じる。
+    fn escape(&mut self) {
+        if self.catches_escape {
+            self.stages.retain(|_, stage| !stage.can_escape);
+        }
+    }
+
+    fn expired(&mut self, id: Id, notice: u64) {
+        let Some(stage) = self.stages.get(&id).filter(|stage| stage.notice == notice) else {
             return;
-        }
-        if self.hud.as_ref().is_some_and(Hud::is_used) {
-            post_after(Duration::from_secs(1), Signal::Expired(notice));
+        };
+        if stage.hud.as_ref().is_some_and(Hud::is_used) {
+            post_after(Duration::from_secs(1), Signal::Expired(id, notice));
         } else {
-            self.close_notice();
+            self.close(id);
         }
     }
 
     fn refresh(&mut self) {
         self.has_last = self.service.last().is_some();
-        if !self.session.is_recording() {
-            tray::set_menu(&self.app);
-        }
+        tray::refresh_menu(&self.app, self.face);
     }
 
     /// 録画中なら、止めて保存してから終わる。
     fn quit(&mut self, mtm: MainThreadMarker) {
         self.quits = Some(Instant::now());
+        self.step(Event::Cancel, mtm);
         if self.is_busy() {
-            self.step(Event::Stop, mtm);
+            self.stop_all(mtm);
             post_after(LEAVE_LIMIT, Signal::GiveUp);
         } else {
             self.leave_if_asked(mtm);
@@ -898,6 +1005,6 @@ fn is_full(shot: &Shot) -> bool {
         .is_some_and(|bytes| bytes < SPARE_BYTES)
 }
 
-fn press(press: Press) {
-    post(Signal::Press(press));
+fn press(id: Id) -> impl Fn(Press) {
+    move |press| post(Signal::Press(id, press))
 }
