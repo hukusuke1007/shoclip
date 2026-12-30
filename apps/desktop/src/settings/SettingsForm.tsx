@@ -140,7 +140,8 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
     const isVideo = kind === "video";
     const now = isVideo ? settings.folder : settings.imageFolder;
     const name = isVideo ? settings.folderName : settings.imageFolderName;
-    const picked: Choice<FolderChoice>[] = now === "other" ? [{ value: "other", text: name }] : [];
+    const picked: Choice<FolderChoice>[] =
+      now === "other" ? [{ value: "other", text: name, isPath: true }] : [];
     const request = refused?.request;
     const isRefused =
       (request?.type === "set-folder" || request?.type === "pick-folder") && request.kind === kind;
@@ -148,34 +149,36 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
       <>
         <div className="row">
           <label htmlFor={`${kind}-folder`}>{texts.settings.folder}</label>
-          <Popup
-            id={`${kind}-folder`}
-            value={now}
-            choices={[
-              { value: "desktop", text: texts.folders.desktop },
-              { value: "movies", text: texts.folders.movies },
-              { value: "downloads", text: texts.folders.downloads },
-              ...picked,
-              { value: "pick", text: texts.settings.other, isApart: true },
-            ]}
-            onChange={(chosen) => {
-              if (chosen === "pick") send({ type: "pick-folder", kind });
-              else if (chosen !== "other") send({ type: "set-folder", kind, folder: chosen });
-            }}
-          />
-          {/* 続けて押したときに、選ぶ画面を2つ出さない。 */}
-          <button
-            type="button"
-            className="pick"
-            aria-label={texts.settings.pickFolder}
-            title={texts.settings.pickFolder}
-            disabled={pick.isPending}
-            onClick={() => send({ type: "pick-folder", kind })}
-          >
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M1.8 12.2V4.3a1 1 0 0 1 1-1h3.1l1.6 1.8h5.7a1 1 0 0 1 1 1v6.1a1 1 0 0 1-1 1H2.8a1 1 0 0 1-1-1z" />
-            </svg>
-          </button>
+          <div className="place">
+            {/* 続けて押したときに、選ぶ画面を2つ出さない。 */}
+            <button
+              type="button"
+              className="mark"
+              aria-label={texts.settings.pickFolder}
+              title={texts.settings.pickFolder}
+              disabled={pick.isPending}
+              onClick={() => send({ type: "pick-folder", kind })}
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M1.8 12.2V4.3a1 1 0 0 1 1-1h3.1l1.6 1.8h5.7a1 1 0 0 1 1 1v6.1a1 1 0 0 1-1 1H2.8a1 1 0 0 1-1-1z" />
+              </svg>
+            </button>
+            <Popup
+              id={`${kind}-folder`}
+              value={now}
+              choices={[
+                { value: "desktop", text: texts.folders.desktop },
+                { value: "movies", text: texts.folders.movies },
+                { value: "downloads", text: texts.folders.downloads },
+                ...picked,
+                { value: "pick", text: texts.settings.other, isApart: true },
+              ]}
+              onChange={(chosen) => {
+                if (chosen === "pick") send({ type: "pick-folder", kind });
+                else if (chosen !== "other") send({ type: "set-folder", kind, folder: chosen });
+              }}
+            />
+          </div>
         </div>
         {isRefused && note("set-folder", "pick-folder")}
       </>

@@ -292,19 +292,7 @@ section > .hint {
 .mark:hover {
   color: inherit;
 }
-.pick {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  padding: 0;
-}
-/* 保存先の一覧とは、行のほかの部品より近づけて、1つの組に見せる。 */
-.popup + .pick {
-  margin-left: -8px;
-}
 .mark svg,
-.pick svg,
 .run svg {
   flex: none;
   width: 14px;
@@ -371,6 +359,11 @@ label.row {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* 右から左に書く向きにすると、先頭のほうが省かれる。文字の順は変わらない（bdi）。 */
+.popup > .path {
+  direction: rtl;
+  text-align: left;
+}
 .popup select {
   position: absolute;
   inset: 0;
@@ -393,6 +386,17 @@ label.row {
 }
 .popup:hover svg {
   stroke: currentColor;
+}
+
+/* 保存先。パスが長いときは、この幅で省く。 */
+.place {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 220px;
+}
+.place .mark {
+  flex: none;
 }
 
 .shortcut {

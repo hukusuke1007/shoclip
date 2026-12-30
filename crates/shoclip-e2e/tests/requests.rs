@@ -77,7 +77,7 @@ fn settings_survive_a_restart() {
         after,
         json!({
             "format": "gif", "rate": 10, "rates": [10, 20], "imageFormat": "jpeg",
-            "folder": "other", "folderName": "clips",
+            "folder": "other", "folderName": root.path().join("clips"),
             "imageFolder": "downloads", "imageFolderName": "下載項目",
             "shortcut": "⇧⌘R", "hasShortcut": true,
             "imageShortcut": "⇧⌘6", "hasImageShortcut": true,

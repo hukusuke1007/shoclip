@@ -84,7 +84,7 @@ test("保存先に、ほかのフォルダを選べる", async ({ page, app }) =
 
   await app.control({ picked: "clips" });
   await folder(page).selectOption("pick");
-  await expect(folder(page).locator("option:checked")).toHaveText("clips");
+  await expect(folder(page).locator("option:checked")).toHaveText(/\/clips$/);
   await folder(page).selectOption("movies");
   await expect(folder(page)).toHaveValue("movies");
 });
@@ -92,23 +92,26 @@ test("保存先に、ほかのフォルダを選べる", async ({ page, app }) =
 test("保存先は、横のフォルダのボタンからも選べる", async ({ page, app }) => {
   await app.control({ picked: "clips" });
   await pickFolder(page, "画像").click();
-  await expect(imageFolder(page).locator("option:checked")).toHaveText("clips");
+  await expect(imageFolder(page).locator("option:checked")).toHaveText(/\/clips$/);
   await expect(folder(page)).toHaveValue("desktop");
+  // 一時フォルダのパスは長い。項目の名前を押しのけず、先頭を省く。
+  const place = await part(page, "画像").locator(".place").boundingBox();
+  expect(place?.width).toBeLessThanOrEqual(220);
 
   await pickFolder(page, "動画").click();
-  await expect(folder(page).locator("option:checked")).toHaveText("clips");
+  await expect(folder(page).locator("option:checked")).toHaveText(/\/clips$/);
 });
 
 test("画像と動画の保存先は、別々に変わり、開き直しても残る", async ({ page, app }) => {
   await app.control({ picked: "clips" });
   await imageFolder(page).selectOption("pick");
-  await expect(imageFolder(page).locator("option:checked")).toHaveText("clips");
+  await expect(imageFolder(page).locator("option:checked")).toHaveText(/\/clips$/);
   await expect(folder(page)).toHaveValue("desktop");
   await folder(page).selectOption("downloads");
   await expect(folder(page)).toHaveValue("downloads");
   await page.reload();
 
-  await expect(imageFolder(page).locator("option:checked")).toHaveText("clips");
+  await expect(imageFolder(page).locator("option:checked")).toHaveText(/\/clips$/);
   await expect(folder(page)).toHaveValue("downloads");
 });
 

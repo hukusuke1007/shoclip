@@ -1,5 +1,6 @@
 //! 画面に出す文。`locales/<言語>.json` を、設定と許可の窓（React）と一緒に使う。
 
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use serde::Deserialize;
@@ -116,19 +117,29 @@ impl Texts {
             .get_or_init(|| serde_json::from_str(source(language)).expect("訳のファイルを読めない"))
     }
 
-    /// 画面に出す、保存先の名前。
+    /// 画面に出す、保存先の名前。選んだフォルダは、ホームを `~` にしたパスで見せる。
     #[must_use]
     pub fn folder(&self, folder: &Folder) -> String {
         match folder {
             Folder::Desktop => self.folders.desktop.clone(),
             Folder::Movies => self.folders.movies.clone(),
             Folder::Downloads => self.folders.downloads.clone(),
-            // ディスクの一番上を選ぶと、最後の名前がない。
-            Folder::Other(folder) => folder.file_name().map_or_else(
-                || folder.display().to_string(),
-                |name| name.to_string_lossy().into_owned(),
-            ),
+            Folder::Other(folder) => {
+                let home = std::env::home_dir().unwrap_or_default();
+                short(folder, &home).display().to_string()
+            }
         }
+    }
+}
+
+fn short(folder: &Path, home: &Path) -> PathBuf {
+    match folder.strip_prefix(home) {
+        // ホームが分からないと空になり、どのパスにも当てはまる。
+        Ok(rest) if home.is_absolute() => Path::new("~")
+            .components()
+            .chain(rest.components())
+            .collect(),
+        _ => folder.into(),
     }
 }
 
@@ -199,6 +210,21 @@ mod tests {
             assert_eq!(shape(language), shape(Language::En), "{language:?}");
         }
         assert_eq!(Texts::of(Language::ZhHant).menu.close, "關閉");
+    }
+
+    #[test]
+    fn a_folder_in_the_home_starts_with_a_tilde() {
+        let home = Path::new("/Users/me");
+        for (folder, shown) in [
+            ("/Users/me/Movies/clips", "~/Movies/clips"),
+            ("/Users/me", "~"),
+            ("/Users/meg/clips", "/Users/meg/clips"),
+            ("/Volumes/disk", "/Volumes/disk"),
+        ] {
+            assert_eq!(short(Path::new(folder), home), Path::new(shown));
+        }
+        let unknown = Path::new("");
+        assert_eq!(short(Path::new("/tmp"), unknown), Path::new("/tmp"));
     }
 
     #[test]
