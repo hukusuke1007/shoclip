@@ -33,10 +33,9 @@
     "saveHere": "여기에 저장"
   },
   "notice": {
-    "copied": "복사됨",
-    "stopped": "복사됨({minutes}분에 중단)",
-    "stoppedFull": "복사됨(공간 부족으로 중단)",
-    "fellBack": "복사됨(MP4로 저장)",
+    "stopped": "{minutes}분에 중단",
+    "stoppedFull": "공간 부족으로 중단",
+    "fellBack": "MP4로 저장",
     "converting": "GIF로 변환 중",
     "show": "Finder에서 보기",
     "forAgent": "에이전트용",

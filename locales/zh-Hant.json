@@ -33,10 +33,9 @@
     "saveHere": "儲存在這裡"
   },
   "notice": {
-    "copied": "已拷貝",
-    "stopped": "已拷貝（{minutes} 分鐘時停止）",
-    "stoppedFull": "已拷貝（空間不足而停止）",
-    "fellBack": "已拷貝（存為 MP4）",
+    "stopped": "{minutes} 分鐘時停止",
+    "stoppedFull": "空間不足而停止",
+    "fellBack": "存為 MP4",
     "converting": "正在轉換為 GIF",
     "show": "顯示於 Finder",
     "forAgent": "給 AI 代理",

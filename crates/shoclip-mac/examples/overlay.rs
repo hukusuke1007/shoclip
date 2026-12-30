@@ -37,7 +37,7 @@ fn main() {
     let agent = Some((notice.for_agent.as_str(), Press::CopyForAgent));
     let elsewhere = Some((notice.save_elsewhere.as_str(), Press::SaveElsewhere));
     let show = Some(notice.show.as_str());
-    let card = |name: &str, title: &str, message: Message<'_>| {
+    let card = |name: &str, title: Option<&str>, message: Message<'_>| {
         let content = Content::Message(Message {
             title,
             tip: &screen.drag,
@@ -56,14 +56,13 @@ fn main() {
         room: &notice.for_agent,
         ..image()
     };
-    card("image.png", &notice.copied, image());
+    card("image.png", None, image());
     let done = Message {
         button: agent,
         ..video()
     };
-    card("video.png", &notice.copied, done);
+    card("video.png", None, done);
     let grabs = Content::Message(Message {
-        title: &notice.copied,
         button: agent,
         ..video()
     });
@@ -73,9 +72,9 @@ fn main() {
         ..video()
     };
     let title = fill(&notice.stopped, &[("minutes", "10")]);
-    card("stopped.png", &title, stopped);
+    card("stopped.png", Some(&title), stopped);
     let sent = fill(&notice.attached, &[("app", "T3 Code")]);
-    card("sent.png", &sent, image());
+    card("sent.png", Some(&sent), image());
     let wait = Message {
         mood: Mood::Busy,
         progress: Some(0.62),
@@ -83,19 +82,19 @@ fn main() {
         reveal: None,
         ..video()
     };
-    card("wait.png", &notice.converting, wait);
+    card("wait.png", Some(&notice.converting), wait);
     let fail = Message {
         mood: Mood::Sad,
         button: elsewhere,
         reveal: None,
         ..image()
     };
-    card("fail.png", &notice.not_saved, fail);
+    card("fail.png", Some(&notice.not_saved), fail);
     let lost = Message {
         mood: Mood::Sad,
         ..Message::default()
     };
-    card("lost.png", &texts.trouble.no_picture, lost);
+    card("lost.png", Some(&texts.trouble.no_picture), lost);
 
     let area = Screen::pretend(720.0, 450.0);
     let hint = [screen.record.as_str(), &screen.cancel];

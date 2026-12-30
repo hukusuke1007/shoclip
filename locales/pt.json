@@ -33,10 +33,9 @@
     "saveHere": "Salvar Aqui"
   },
   "notice": {
-    "copied": "Copiado",
-    "stopped": "Copiado, parou em {minutes} min",
-    "stoppedFull": "Copiado, parou: pouco espaço",
-    "fellBack": "Copiado como MP4",
+    "stopped": "Parou em {minutes} min",
+    "stoppedFull": "Parou: pouco espaço",
+    "fellBack": "Salvo como MP4",
     "converting": "Convertendo para GIF",
     "show": "Mostrar no Finder",
     "forAgent": "Para o agente",

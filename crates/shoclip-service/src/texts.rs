@@ -69,7 +69,6 @@ pub struct Screen {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Notice {
-    pub copied: String,
     pub stopped: String,
     pub stopped_full: String,
     pub fell_back: String,

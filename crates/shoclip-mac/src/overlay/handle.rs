@@ -12,8 +12,8 @@ use objc2::{
 use objc2_app_kit::{
     NSAnimationContext, NSBezierPath, NSCursor, NSDragOperation, NSDraggingContext,
     NSDraggingDestination, NSDraggingInfo, NSDraggingItem, NSDraggingSession, NSDraggingSource,
-    NSEvent, NSImage, NSPasteboardTypeFileURL, NSPopUpMenuWindowLevel, NSTrackingAreaOptions,
-    NSView,
+    NSEvent, NSImage, NSPasteboardTypeFileURL, NSPopUpMenuWindowLevel, NSScreenSaverWindowLevel,
+    NSTrackingAreaOptions, NSView,
 };
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_foundation::{NSArray, NSPoint, NSRect};
@@ -36,11 +36,14 @@ struct Held {
     _handle: Retained<Handle>,
     /// 知らせに重ねる、見えない窓。写真を戻したときに、下のアプリに落とさせない
     net: Retained<Panel>,
+    /// 運んでいる写真より手前に出すカニ。戻すときに、写真がカニの後ろへ入る
+    front: Retained<Panel>,
 }
 
 impl Drop for Held {
     fn drop(&mut self) {
         self.net.orderOut(None);
+        self.front.orderOut(None);
     }
 }
 
@@ -126,12 +129,14 @@ define_class!(
 
         #[unsafe(method(draggingSession:endedAtPoint:operation:))]
         fn ended(&self, _: &NSDraggingSession, _: CGPoint, done: NSDragOperation) {
+            self.ivars().crab.setHidden(false);
             if done == NSDragOperation::None {
                 self.let_go(false);
                 (self.ivars().tell)(Press::Returned);
             } else {
                 (self.ivars().tell)(Press::Given);
             }
+            // 知らせが先に片付いていると、ここで自分も消える。最後に呼ぶ。
             HELD.set(None);
         }
     }
@@ -239,6 +244,15 @@ fn net(notice: CGRect, crab: Retained<Crab>, mtm: MainThreadMarker) -> Retained<
     panel
 }
 
+/// 運んでいる写真は、ふつうの窓より手前に描かれる。その上にカニを出す。マウスは受け取らず、`net` に通す。
+fn front(place: CGRect, crab: &Crab, mtm: MainThreadMarker) -> Retained<Panel> {
+    let panel = Panel::new(place, NSScreenSaverWindowLevel, false, mtm);
+    panel.setIgnoresMouseEvents(true);
+    panel.setContentView(Some(crab));
+    panel.orderFrontRegardless();
+    panel
+}
+
 impl Handle {
     /// `tip` は、ドラッグできることの案内。
     pub fn new(place: Rect, offer: Offer, tip: &str, mtm: MainThreadMarker) -> Retained<Self> {
@@ -317,10 +331,16 @@ impl Handle {
         let (Some(window), false) = (self.window(), items.is_empty()) else {
             return;
         };
+        let crab = &self.ivars().crab;
+        let twin = crab.twin();
+        let place = window.convertRectToScreen(crab.convertRect_toView(crab.bounds(), None));
         HELD.set(Some(Held {
             _handle: self.retain(),
-            net: net(window.frame(), self.ivars().crab.clone(), self.mtm()),
+            net: net(window.frame(), twin.clone(), self.mtm()),
+            front: front(place, &twin, self.mtm()),
         }));
+        twin.open(true);
+        crab.setHidden(true);
         (self.ivars().tell)(Press::Taken);
         self.beginDraggingSessionWithItems_event_source(
             &NSArray::from_retained_slice(&items),

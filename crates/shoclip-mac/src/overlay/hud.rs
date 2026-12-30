@@ -64,8 +64,8 @@ pub struct Message<'a> {
     pub files: &'a [PathBuf],
     /// ドラッグできることの案内
     pub tip: &'a str,
-    /// 写真に載せる札の文
-    pub title: &'a str,
+    /// 写真に載せる札の文。`None` なら、札を出さない
+    pub title: Option<&'a str>,
     pub mood: Mood,
     /// 進み具合。0 から 1
     pub progress: Option<f64>,

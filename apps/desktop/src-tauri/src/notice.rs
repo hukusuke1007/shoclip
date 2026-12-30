@@ -1,4 +1,4 @@
-//! 撮った後の知らせの文。写真に載せる札の1行だけにする。
+//! 撮った後の知らせの文。写真に載せる札の1行だけにし、いつもどおり撮れたときは何も書かない。
 
 use std::path::PathBuf;
 
@@ -58,7 +58,7 @@ pub enum Cut {
 
 /// 文を、出している間だけ持つ。
 pub struct Text {
-    title: String,
+    title: Option<String>,
     length: Option<String>,
     texts: &'static Texts,
 }
@@ -67,24 +67,24 @@ impl Notice<'_> {
     pub fn text(&self, thumbnail: Option<&Thumbnail>, texts: &'static Texts) -> Text {
         let say = &texts.notice;
         let title = match self {
-            Self::Converting => say.converting.clone(),
-            Self::Saved { note: None, .. } | Self::Copied { .. } => say.copied.clone(),
+            Self::Converting => Some(say.converting.clone()),
+            Self::Saved { note: None, .. } | Self::Copied { .. } => None,
             Self::Saved {
                 note: Some(note), ..
-            } => match note {
+            } => Some(match note {
                 Note::Cut(Cut::Longest { minutes }) => {
                     fill(&say.stopped, &[("minutes", &minutes.to_string())])
                 }
                 Note::Cut(Cut::Full) => say.stopped_full.clone(),
                 Note::FellBack => say.fell_back.clone(),
-            },
-            Self::Unsaved { .. } => say.not_saved.clone(),
-            Self::NotRecorded { trouble } => reason(trouble, texts).into(),
-            Self::Lost => say.lost.clone(),
-            Self::MakingFrames => say.making_frames.clone(),
-            Self::ForAgent { files: [_] } => say.only_video.clone(),
-            Self::ForAgent { .. } => say.copied_for_agent.clone(),
-            Self::Attached { place, .. } => fill(&say.attached, &[("app", place.name())]),
+            }),
+            Self::Unsaved { .. } => Some(say.not_saved.clone()),
+            Self::NotRecorded { trouble } => Some(reason(trouble, texts).into()),
+            Self::Lost => Some(say.lost.clone()),
+            Self::MakingFrames => Some(say.making_frames.clone()),
+            Self::ForAgent { files: [_] } => Some(say.only_video.clone()),
+            Self::ForAgent { .. } => Some(say.copied_for_agent.clone()),
+            Self::Attached { place, .. } => Some(fill(&say.attached, &[("app", place.name())])),
         };
         let seconds = thumbnail.and_then(Thumbnail::seconds);
         Text {
@@ -118,7 +118,7 @@ impl Notice<'_> {
             length: text.length.as_deref().filter(|_| mood == Mood::Done),
             files: self.files(),
             tip: &text.texts.screen.drag,
-            title: &text.title,
+            title: text.title.as_deref(),
             mood,
             progress: matches!(self, Self::Converting).then_some(0.0),
             reveal: (mood == Mood::Done).then_some(&say.show),

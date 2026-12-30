@@ -55,11 +55,14 @@ pub(super) fn card(
     let wide = wide.fold(PHOTO, |wide, width| wide.max(PHOTO / 2.0 + ASIDE + width));
 
     let widest = if has_photo { wide - GAP * 2.0 } else { WIDEST };
-    let tag = tag(message, widest, mtm);
+    let tag = message
+        .title
+        .map(|title| tag(title, message.mood, widest, mtm));
+    let long = tag.as_ref().map_or(0.0, |tag| tag.frame().size.width);
     let (middle, top) = if has_photo {
         (PHOTO / 2.0, LIFT + height(message.thumbnail) - HOLD)
     } else {
-        (tag.frame().size.width.max(CRAB) / 2.0, TAG + UNDER)
+        (long.max(CRAB) / 2.0, TAG + UNDER)
     };
     let size = CGSize::new(if has_photo { wide } else { middle * 2.0 }, top + CRAB);
     let view = Grip::new(
@@ -72,8 +75,10 @@ pub(super) fn card(
     let mut progress = None;
     if has_photo {
         let (photo, image) = photo(message, mtm);
-        tag.setFrameOrigin(CGPoint::new(GAP, GAP));
-        photo.addSubview(&tag);
+        if let Some(tag) = tag {
+            tag.setFrameOrigin(CGPoint::new(GAP, GAP));
+            photo.addSubview(&tag);
+        }
         progress = message.progress.map(|value| track(value, &photo, mtm));
         let place = Rect::new(0.0, 0.0, PHOTO, LIFT + height(message.thumbnail));
         let offer = Offer {
@@ -84,8 +89,8 @@ pub(super) fn card(
             tell: press.clone(),
         };
         view.addSubview(&Handle::new(place, offer, message.tip, mtm));
-    } else {
-        tag.setFrameOrigin(CGPoint::new(middle - tag.frame().size.width / 2.0, 0.0));
+    } else if let Some(tag) = tag {
+        tag.setFrameOrigin(CGPoint::new(middle - long / 2.0, 0.0));
         view.addSubview(&tag);
     }
     view.addSubview(&crab);
@@ -190,15 +195,15 @@ fn photo(
 }
 
 /// 写真の左上に載せる札。
-fn tag(message: &Message<'_>, widest: f64, mtm: MainThreadMarker) -> Retained<Boxed> {
-    let (is_done, is_sad) = (message.mood == Mood::Done, message.mood == Mood::Sad);
+fn tag(title: &str, mood: Mood, widest: f64, mtm: MainThreadMarker) -> Retained<Boxed> {
+    let (is_done, is_sad) = (mood == Mood::Done, mood == Mood::Sad);
     let font = NSFont::systemFontOfSize_weight(13.0, 0.3);
     let (back, ink) = if is_sad {
         (Color::BAD, Color::WHITE)
     } else {
         (Color::WHITE, Color::DARK)
     };
-    let title = label(message.title, &font, ink, mtm);
+    let title = label(title, &font, ink, mtm);
     let CGSize { width, height } = title.frame().size;
     let left = if is_done { 26.0 } else { GAP };
     let width = width.ceil().min(widest - left - GAP);

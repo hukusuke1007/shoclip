@@ -33,10 +33,9 @@
     "saveHere": "保存到这里"
   },
   "notice": {
-    "copied": "已拷贝",
-    "stopped": "已拷贝（{minutes} 分钟时停止）",
-    "stoppedFull": "已拷贝（空间不足而停止）",
-    "fellBack": "已拷贝（存为 MP4）",
+    "stopped": "{minutes} 分钟时停止",
+    "stoppedFull": "空间不足而停止",
+    "fellBack": "存为 MP4",
     "converting": "正在转换为 GIF",
     "show": "在访达中显示",
     "forAgent": "给智能体",

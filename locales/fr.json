@@ -33,10 +33,9 @@
     "saveHere": "Enregistrer ici"
   },
   "notice": {
-    "copied": "Copié",
-    "stopped": "Copié, arrêté à {minutes} min",
-    "stoppedFull": "Copié, arrêté : disque presque plein",
-    "fellBack": "Copié en MP4",
+    "stopped": "Arrêté à {minutes} min",
+    "stoppedFull": "Arrêté : disque presque plein",
+    "fellBack": "Enregistré en MP4",
     "converting": "Conversion en GIF",
     "show": "Afficher dans le Finder",
     "forAgent": "Pour l’agent IA",

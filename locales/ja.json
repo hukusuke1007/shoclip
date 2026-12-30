@@ -33,10 +33,9 @@
     "saveHere": "ここに保存"
   },
   "notice": {
-    "copied": "コピー済み",
-    "stopped": "コピー済み（{minutes}分で停止）",
-    "stoppedFull": "コピー済み（空き不足で停止）",
-    "fellBack": "コピー済み（MP4 で保存）",
+    "stopped": "{minutes}分で停止",
+    "stoppedFull": "空き不足で停止",
+    "fellBack": "MP4 で保存",
     "converting": "GIF に変換中",
     "show": "Finder に表示",
     "forAgent": "エージェント用",

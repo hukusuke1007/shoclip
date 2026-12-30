@@ -69,6 +69,11 @@ impl Crab {
         unsafe { msg_send![super(this), initWithFrame: rect(place)] }
     }
 
+    /// 同じ大きさと表情の、もう1匹。
+    pub fn twin(&self) -> Retained<Self> {
+        Self::new(0.0, 0.0, self.ivars().is_sad, self.mtm())
+    }
+
     pub fn open(&self, is_open: bool) {
         self.turn(if is_open { OPEN } else { 0.0 });
     }
