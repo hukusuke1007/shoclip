@@ -18,7 +18,11 @@ if (!root) throw new Error("index.html に #root がない");
 createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={requests}>
-      {location.hash === "#permission" ? <Permission /> : <SettingsForm />}
+      {location.hash === "#settings" || location.hash === "" ? (
+        <SettingsForm />
+      ) : (
+        <Permission asked={location.hash === "#reopen"} />
+      )}
     </QueryClientProvider>
   </StrictMode>,
 );

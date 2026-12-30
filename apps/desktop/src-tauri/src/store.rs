@@ -4,11 +4,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use shoclip_core::geometry::gif_size;
-use shoclip_core::settings::Format;
+use shoclip_core::settings::{Folder, Format};
 use shoclip_mac::capture::Shot;
 use shoclip_mac::thumbnail::Thumbnail;
 use shoclip_mac::{gif, sheet};
-use shoclip_service::Service;
+use shoclip_service::{Service, name_of};
 
 /// 1回の録画。
 #[derive(Clone)]
@@ -20,6 +20,8 @@ pub struct Job {
 
 pub struct Stored {
     pub thumbnail: Option<Thumbnail>,
+    /// 保存先の名前
+    pub folder: String,
     pub result: Result<Saved, Unsaved>,
 }
 
@@ -55,7 +57,8 @@ pub fn store(service: &Service, job: Job, id: u64, progress: impl Fn(f64)) -> St
             }
         }
     }
-    let result = service.place(&file, &job.stem).map_or_else(
+    let folder = service.settings().folder;
+    let result = service.place(&file, &folder, &job.stem).map_or_else(
         |error| {
             eprintln!("保存できませんでした: {}", error.0);
             Err(Unsaved {
@@ -65,7 +68,46 @@ pub fn store(service: &Service, job: Job, id: u64, progress: impl Fn(f64)) -> St
         },
         |file| Ok(Saved { file, fell_back }),
     );
-    Stored { thumbnail, result }
+    let folder = name_of(&folder);
+    // 起動したままでも、古いものを残し続けない。
+    service.files().sweep();
+    Stored {
+        thumbnail,
+        folder,
+        result,
+    }
+}
+
+/// 別の場所に移した結果。
+pub struct Moved {
+    pub folder: String,
+    /// 移し終えた、元のファイル
+    pub done: Vec<PathBuf>,
+    /// 最後に移した動画
+    pub last: Option<PathBuf>,
+    pub has_failed: bool,
+}
+
+pub fn move_all(service: &Service, unsaved: &[Unsaved], folder: &Path) -> Moved {
+    let mut moved = Moved {
+        folder: name_of(&Folder::Other(folder.into())),
+        done: Vec::new(),
+        last: None,
+        has_failed: false,
+    };
+    for one in unsaved {
+        match service.place_in(&one.file, folder, &one.stem) {
+            Ok(file) => {
+                moved.done.push(one.file.clone());
+                moved.last = Some(file);
+            }
+            Err(error) => {
+                eprintln!("保存できませんでした: {}", error.0);
+                moved.has_failed = true;
+            }
+        }
+    }
+    moved
 }
 
 /// エージェントに渡すコマの画像を作る。

@@ -7,5 +7,5 @@ mod system;
 
 pub use files::{Files, NotPlaced};
 pub use request::{Failure, FolderChoice, Refusal, Request};
-pub use service::Service;
+pub use service::{Service, name_of};
 pub use system::System;

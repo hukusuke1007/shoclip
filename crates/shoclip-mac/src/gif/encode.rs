@@ -14,8 +14,9 @@ const TOLERANCE: u8 = 6;
 /// 1枚の色数。残りの1つを透明に使う。
 const COLORS: usize = 255;
 const TRANSPARENT: u8 = 255;
-/// 色を選ぶときに見る画素の間引き。10 で、すべてを見たときと見分けが付かない。
-const SAMPLING: i32 = 10;
+/// 色を選ぶときに見る画素の数の目安と、間引きの上限。少ない画素から間引くと、似ていない色になる。
+const SAMPLES: usize = 50_000;
+const MOST_SAMPLING: usize = 10;
 /// これより短い枚は、ブラウザーが 0.1 秒に延ばして表示する（1/100 秒）。
 const SHORTEST: u64 = 2;
 
@@ -179,8 +180,9 @@ struct Palette {
 
 impl Palette {
     fn new(rgba: &[u8]) -> Self {
+        let sampling = (rgba.len() / 4 / SAMPLES).clamp(1, MOST_SAMPLING);
         Self {
-            quant: NeuQuant::new(SAMPLING, COLORS, rgba),
+            quant: NeuQuant::new(i32::try_from(sampling).unwrap_or(1), COLORS, rgba),
             known: vec![None; 1 << 18],
         }
     }
@@ -289,6 +291,35 @@ mod tests {
             screen[6 * 40 + 11]
         );
         assert!(is_near(screen[0], [240, 240, 240]), "{:?}", screen[0]);
+    }
+
+    /// 変わった画素が少ないと、色を選ぶ見本も少ない。
+    #[test]
+    fn small_changes_keep_their_colors() {
+        const COLORS: [[u8; 3]; 6] = [
+            [220, 30, 30],
+            [240, 200, 20],
+            [30, 160, 60],
+            [20, 90, 220],
+            [250, 250, 250],
+            [20, 20, 20],
+        ];
+        let still = picture(|_, _| [128, 128, 128]);
+        for (side, colors) in [(3, 1), (8, 6), (12, 6)] {
+            let color = |x: usize, y: usize| COLORS[(x / 2 + y / 2) % colors];
+            let moved = picture(|x, y| {
+                if x < side && y < side {
+                    color(x, y)
+                } else {
+                    [128, 128, 128]
+                }
+            });
+            let (_, screen) = play(&[(still.clone(), 0.0), (moved, 0.5)], 1.0);
+            for (x, y) in (0..side).flat_map(|y| (0..side).map(move |x| (x, y))) {
+                let shown = screen[y * 40 + x];
+                assert!(is_near(shown, color(x, y)), "{side} {x},{y} {shown:?}");
+            }
+        }
     }
 
     #[test]

@@ -33,6 +33,7 @@ objc2-core-video = "0.3"
 objc2-foundation = "0.3"
 objc2-quartz-core = "0.3"
 objc2-screen-capture-kit = "0.3"
+objc2-service-management = "0.3"
 
 [workspace.lints.clippy]
 # 上限は clippy の初期値（行数100、複雑さ25）。超えたら分ける。

@@ -2,5 +2,5 @@
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "printWidth": 100,
   // Rust 側と文書は対象にしない。
-  "ignorePatterns": ["*.md", "*.toml", "*.html", "src-tauri/gen", "licenses.json"]
+  "ignorePatterns": ["*.md", "*.toml", "*.html", "src-tauri/gen"]
 }

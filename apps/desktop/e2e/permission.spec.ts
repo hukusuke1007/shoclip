@@ -16,3 +16,20 @@ test("後にできる", async ({ page, app }) => {
 
   await expect.poll(() => app.control()).toMatchObject({ asked: 0, closed: 1 });
 });
+
+test("Return で進み、Esc で後にできる", async ({ page, app }) => {
+  await expect(page.getByRole("heading")).toHaveText("画面収録を許可してください");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading")).toHaveText("ShoClip を開き直してください");
+  await page.keyboard.press("Escape");
+
+  await expect.poll(() => app.control()).toMatchObject({ asked: 1, reopened: 0, closed: 1 });
+});
+
+test.describe("許可を頼んだ後に、窓を開き直したとき", () => {
+  test.use({ hash: "#reopen" });
+
+  test("もう一度許可を頼ませない", async ({ page }) => {
+    await expect(page.getByRole("heading")).toHaveText("ShoClip を開き直してください");
+  });
+});

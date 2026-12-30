@@ -7,7 +7,6 @@ use serde::{Deserialize, Serialize};
 /// 押したキー。`key` は、キーの位置を表す名前（`KeyboardEvent.code`）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-#[allow(clippy::struct_excessive_bools)]
 pub struct Shortcut {
     pub control: bool,
     pub option: bool,

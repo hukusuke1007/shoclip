@@ -40,7 +40,7 @@ export interface Refusal {
     | "too-simple"
     | "used-by-system"
     | "unknown-key"
-    | "used-by-another"
+    | "not-registered"
     | "not-allowed"
     | "not-saved"
     | "login-refused";

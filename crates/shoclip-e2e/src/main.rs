@@ -11,8 +11,8 @@ use serde_json::{Value, json};
 use shoclip_e2e::Fake;
 use shoclip_service::{Request, Service};
 
-/// アプリの CSP（tauri.conf.json）と同じ制限で動かす。
-const CSP: &str = "default-src 'self'; style-src 'self' 'unsafe-inline'";
+/// アプリと同じ CSP で動かすために読む。
+const CONFIG: &str = include_str!("../../../apps/desktop/src-tauri/tauri.conf.json");
 /// これより長い頼みごとはない。
 const LONGEST: u64 = 64 * 1024;
 
@@ -22,6 +22,7 @@ struct App {
     dist: PathBuf,
     token: String,
     host: String,
+    csp: String,
 }
 
 fn main() -> io::Result<()> {
@@ -34,7 +35,10 @@ fn main() -> io::Result<()> {
     let listener = TcpListener::bind(format!("127.0.0.1:{port}"))?;
     let root = tempfile::tempdir()?;
     let fake = Fake::new(root.path())?;
+    let config: Value = serde_json::from_str(CONFIG)?;
+    let csp = &config["app"]["security"]["csp"];
     let app = Arc::new(App {
+        csp: csp.as_str().unwrap_or_default().into(),
         service: fake.service()?,
         fake,
         dist: PathBuf::from(option("--dist").unwrap_or_else(|| "apps/desktop/dist".into()))
@@ -107,13 +111,13 @@ impl App {
     fn serve(&self, stream: &TcpStream) -> io::Result<()> {
         let call = read(stream)?;
         if call.host != self.host {
-            return respond(stream, 403, "text/plain", b"");
+            return self.respond(stream, 403, "text/plain", b"");
         }
         if call.method == "GET" {
             return self.file(stream, &call.path);
         }
         if call.token != self.token {
-            return respond(stream, 403, "text/plain", b"");
+            return self.respond(stream, 403, "text/plain", b"");
         }
         let body: Value = serde_json::from_slice(&call.body).unwrap_or_default();
         let reply = match call.path.as_str() {
@@ -125,9 +129,9 @@ impl App {
                 }
             }
             "/control" => self.control(&body),
-            _ => return respond(stream, 404, "text/plain", b""),
+            _ => return self.respond(stream, 404, "text/plain", b""),
         };
-        respond(
+        self.respond(
             stream,
             200,
             "application/json",
@@ -138,7 +142,7 @@ impl App {
     fn file(&self, stream: &TcpStream, path: &str) -> io::Result<()> {
         // ブラウザーが自動で取りに来る。アプリの画面にはない。
         if path == "/favicon.ico" {
-            return respond(stream, 204, "text/plain", b"");
+            return self.respond(stream, 204, "text/plain", b"");
         }
         let name = path.trim_start_matches('/');
         let file = self
@@ -146,9 +150,9 @@ impl App {
             .join(if name.is_empty() { "index.html" } else { name });
         match file.canonicalize() {
             Ok(file) if file.starts_with(&self.dist) => {
-                respond(stream, 200, kind(&file), &fs::read(file)?)
+                self.respond(stream, 200, kind(&file), &fs::read(file)?)
             }
-            _ => respond(stream, 404, "text/plain", b""),
+            _ => self.respond(stream, 404, "text/plain", b""),
         }
     }
 
@@ -171,6 +175,23 @@ impl App {
             "closed": state.closed,
         })
     }
+
+    fn respond(
+        &self,
+        mut stream: &TcpStream,
+        status: u16,
+        kind: &str,
+        body: &[u8],
+    ) -> io::Result<()> {
+        let head = format!(
+            "HTTP/1.1 {status} \r\nContent-Type: {kind}\r\nContent-Length: {}\r\n\
+         Content-Security-Policy: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+            body.len(),
+            self.csp,
+        );
+        stream.write_all(head.as_bytes())?;
+        stream.write_all(body)
+    }
 }
 
 fn kind(path: &Path) -> &'static str {
@@ -180,14 +201,4 @@ fn kind(path: &Path) -> &'static str {
         Some("css") => "text/css",
         _ => "application/octet-stream",
     }
-}
-
-fn respond(mut stream: &TcpStream, status: u16, kind: &str, body: &[u8]) -> io::Result<()> {
-    let head = format!(
-        "HTTP/1.1 {status} \r\nContent-Type: {kind}\r\nContent-Length: {}\r\n\
-         Content-Security-Policy: {CSP}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
-        body.len()
-    );
-    stream.write_all(head.as_bytes())?;
-    stream.write_all(body)
 }

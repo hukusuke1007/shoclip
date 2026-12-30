@@ -10,11 +10,16 @@ const SETTINGS: &str = "settings";
 const PERMISSION: &str = "permission";
 
 pub fn show_settings(app: &AppHandle) {
-    show(app, SETTINGS, "ShoClip の設定", 420.0);
+    show(app, SETTINGS, SETTINGS, "ShoClip の設定", 420.0);
 }
 
 pub fn show_permission(app: &AppHandle) {
-    show(app, PERMISSION, "ShoClip", 400.0);
+    let page = if system::has_asked() {
+        "reopen"
+    } else {
+        PERMISSION
+    };
+    show(app, PERMISSION, page, "ShoClip", 400.0);
 }
 
 /// 初めて起動したとき。
@@ -32,12 +37,12 @@ pub fn close_permission(app: &AppHandle) {
     }
 }
 
-fn show(app: &AppHandle, label: &str, title: &str, width: f64) {
+fn show(app: &AppHandle, label: &str, page: &str, title: &str, width: f64) {
     if let Some(window) = app.get_webview_window(label) {
         let _ = window.set_focus();
         return;
     }
-    let url = WebviewUrl::App(format!("index.html#{label}").into());
+    let url = WebviewUrl::App(format!("index.html#{page}").into());
     // 高さは、中身が描けてから `fit` で合わせ、それまでは出さない。
     let made = WebviewWindowBuilder::new(app, label, url)
         .title(title)

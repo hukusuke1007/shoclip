@@ -70,8 +70,8 @@ pub enum Failure {
     TooSimple,
     UsedBySystem,
     UnknownKey,
-    /// ほかのアプリが使っている
-    UsedByAnother,
+    /// macOS に登録できない
+    NotRegistered,
     /// 選べない値
     NotAllowed,
     /// 設定を書けない

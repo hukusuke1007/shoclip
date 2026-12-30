@@ -1,6 +1,7 @@
 //! OS に頼むこと。
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::channel;
 
 use block2::RcBlock;
@@ -10,10 +11,10 @@ use objc2_app_kit::{
     NSApplication, NSModalResponse, NSModalResponseOK, NSOpenPanel, NSPasteboard, NSWorkspace,
 };
 use objc2_foundation::{NSArray, NSString, NSURL};
+use objc2_service_management::{SMAppService, SMAppServiceStatus};
 use shoclip_core::shortcut::Shortcut;
 use shoclip_service::System;
 use tauri::{AppHandle, Manager};
-use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_global_shortcut::GlobalShortcutExt;
 
 use crate::tray;
@@ -21,6 +22,13 @@ use crate::windows;
 
 const PRIVACY: &str =
     "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture";
+
+/// 許可を頼んだ後か。許可は、開き直すまで効かない。
+static HAS_ASKED: AtomicBool = AtomicBool::new(false);
+
+pub fn has_asked() -> bool {
+    HAS_ASKED.load(Ordering::Relaxed)
+}
 
 pub struct Desktop {
     app: AppHandle,
@@ -98,20 +106,30 @@ impl System for Desktop {
     }
 
     fn opens_at_login(&self) -> bool {
-        self.app.autolaunch().is_enabled().unwrap_or(false)
+        // SAFETY: 今動いているアプリの登録を聞くだけ。
+        unsafe { SMAppService::mainAppService().status() == SMAppServiceStatus::Enabled }
     }
 
     fn open_at_login(&self, opens: bool) -> Result<(), String> {
-        let login = self.app.autolaunch();
-        let changed = if opens {
-            login.enable()
-        } else {
-            login.disable()
+        // SAFETY: 今動いているアプリを登録するか、登録を消すだけ。
+        let changed = unsafe {
+            let login = SMAppService::mainAppService();
+            if opens {
+                login.registerAndReturnError()
+            } else {
+                login.unregisterAndReturnError()
+            }
         };
-        changed.map_err(|error| error.to_string())
+        changed.map_err(|error| error.to_string())?;
+        // 利用者がシステム設定で切った後は、登録できても、許可されるまで開かない。
+        if opens && !self.opens_at_login() {
+            return Err("システム設定で切られています".into());
+        }
+        Ok(())
     }
 
     fn ask_permission(&self) {
+        HAS_ASKED.store(true, Ordering::Relaxed);
         shoclip_mac::permission::ask();
         if let Some(url) = NSURL::URLWithString(&NSString::from_str(PRIVACY)) {
             NSWorkspace::sharedWorkspace().openURL(&url);

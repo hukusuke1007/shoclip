@@ -3,6 +3,7 @@
 mod control;
 #[cfg(feature = "drive")]
 mod drive;
+mod leave;
 mod notice;
 mod store;
 mod system;
@@ -12,10 +13,11 @@ mod windows;
 use std::error::Error;
 use std::sync::Arc;
 
+use objc2::MainThreadMarker;
 use serde_json::Value;
 use shoclip_core::session::Event;
 use shoclip_service::{Failure, Files, Refusal, Request, Service};
-use tauri::{ActivationPolicy, Manager, RunEvent, State};
+use tauri::{ActivationPolicy, Manager, RunEvent, State, WindowEvent};
 use tauri_plugin_global_shortcut::ShortcutState;
 
 use crate::control::{Signal, post};
@@ -36,14 +38,18 @@ async fn call(service: State<'_, Arc<Service>>, request: Request) -> Result<Valu
 }
 
 fn main() {
-    tauri::Builder::default()
-        // 起動しただけで、使っているアプリからフォーカスを奪わない。窓を出すときは、自分で前に出る。
-        .activate_ignoring_other_apps(false)
+    let builder = if system::is_driven() {
+        // 使っているアプリを二重起動とみなし、その設定の窓を前に出してしまう。
+        tauri::Builder::default()
+    } else {
         // 二重に起動したら、先に動いているほうの設定を出す。最初に登録する必要がある。
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+        tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|app, _, _| {
             windows::show_settings(app);
         }))
-        .plugin(tauri_plugin_autostart::Builder::new().build())
+    };
+    builder
+        // 起動しただけで、使っているアプリからフォーカスを奪わない。窓を出すときは、自分で前に出る。
+        .activate_ignoring_other_apps(false)
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|_, _, event| {
@@ -54,6 +60,11 @@ fn main() {
                 .build(),
         )
         .menu(tray::app_menu)
+        .on_window_event(|window, event| {
+            if matches!(event, WindowEvent::Destroyed) {
+                window.state::<Arc<Service>>().stop_waiting();
+            }
+        })
         .on_menu_event(|app, event| tray::pressed(app, event.id().as_ref()))
         .invoke_handler(tauri::generate_handler![call, windows::fit])
         .setup(setup)
@@ -81,6 +92,9 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn Error>> {
     app.manage(service.clone());
     tray::create(handle)?;
     control::start(handle, service.clone());
+    if let Some(mtm) = MainThreadMarker::new() {
+        leave::listen(mtm);
+    }
 
     #[cfg(feature = "drive")]
     if drive::start() {
@@ -89,6 +103,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn Error>> {
     let has_shortcut = service.use_shortcut();
     // メニューバーに出ただけでは、起動したことも、使うキーも分からない。
     if is_first {
+        service.keep();
         windows::show_first(handle);
     } else if !has_shortcut {
         windows::show_settings(handle);

@@ -15,7 +15,7 @@ pub trait System: Send + Sync {
     /// 効かせるショートカットを替える。`None` なら、どれも効かせない。
     ///
     /// # Errors
-    /// ほかのアプリが使っているなどで、登録できないとき。
+    /// 登録できないとき。ほかのアプリも使っているキーは、断られずに両方で動く。
     fn use_shortcut(&self, shortcut: Option<&Shortcut>) -> Result<(), String>;
 
     fn opens_at_login(&self) -> bool;

@@ -19,18 +19,25 @@ struct Known {
     record: Record,
     /// 今のショートカットを、macOS に登録できているか
     has_shortcut: bool,
+    /// 新しいキーを待っていて、今のショートカットを外しているか
+    waits: bool,
+    /// 最後に見たとき、前回の動画があったか
+    has_last: bool,
 }
 
 impl Service {
     #[must_use]
     pub fn new(files: Files, system: Arc<dyn System>) -> Self {
         let record = files.load();
+        let has_last = record.last.is_some();
         Self {
             files,
             system,
             state: Mutex::new(Known {
                 record,
                 has_shortcut: false,
+                waits: false,
+                has_last,
             }),
         }
     }
@@ -53,27 +60,52 @@ impl Service {
     pub fn use_shortcut(&self) -> bool {
         let shortcut = self.settings().shortcut;
         let is_used = self.system.use_shortcut(Some(&shortcut)).is_ok();
-        self.state().has_shortcut = is_used;
+        let mut state = self.state();
+        state.has_shortcut = is_used;
+        state.waits = false;
         is_used
     }
 
-    /// 最後に保存した動画。動かしたり消したりした後なら `None`。
-    #[must_use]
-    pub fn last(&self) -> Option<PathBuf> {
-        self.state()
-            .record
-            .last
-            .clone()
-            .filter(|file| file.is_file())
+    /// 新しいキーを待つのをやめる。キーを待ったまま窓を閉じると、画面からは頼めない。
+    pub fn stop_waiting(&self) {
+        let waits = self.state().waits;
+        if waits {
+            self.use_shortcut();
+        }
     }
 
-    /// 撮った動画を、設定の保存先に移す。
+    /// 今の設定をファイルに書く。初めての起動かどうかは、ファイルがあるかで見分ける。
+    pub fn keep(&self) {
+        // 書けなければ、次も初めての起動として扱う。
+        let _ = self.files.save(&self.state().record);
+    }
+
+    /// 最後に保存した動画。[`Service::look`] で最後に見たときになければ `None`。
+    #[must_use]
+    pub fn last(&self) -> Option<PathBuf> {
+        let state = self.state();
+        state.record.last.clone().filter(|_| state.has_last)
+    }
+
+    /// 最後に保存した動画が、まだあるかを見る。切れたネットワークの先だと長く待つので、画面のスレッドから呼ばない。
+    #[must_use]
+    pub fn look(&self) -> Option<PathBuf> {
+        let last = self.state().record.last.clone()?;
+        let is_there = last.is_file();
+        let mut state = self.state();
+        if state.record.last.as_ref() == Some(&last) {
+            state.has_last = is_there;
+        }
+        is_there.then_some(last)
+    }
+
+    /// 撮った動画を、保存先に移す。
     ///
     /// # Errors
     /// 保存先に書けないとき。`from` は残る。
-    pub fn place(&self, from: &Path, stem: &str) -> Result<PathBuf, NotPlaced> {
+    pub fn place(&self, from: &Path, folder: &Folder, stem: &str) -> Result<PathBuf, NotPlaced> {
         let folder = self
-            .place_of(&self.settings().folder)
+            .place_of(folder)
             .ok_or_else(|| NotPlaced(std::io::ErrorKind::NotFound.into()))?;
         self.place_in(from, &folder, stem)
     }
@@ -86,15 +118,10 @@ impl Service {
         let file = place(from, folder, stem)?;
         let mut state = self.state();
         state.record.last = Some(file.clone());
+        state.has_last = true;
         // 覚えられなくても、動画は保存できている。
         let _ = self.files.save(&state.record);
         Ok(file)
-    }
-
-    /// 画面に出す、保存先の名前。
-    #[must_use]
-    pub fn folder_name(&self) -> String {
-        name_of(&self.settings().folder)
     }
 
     fn place_of(&self, folder: &Folder) -> Option<PathBuf> {
@@ -112,7 +139,8 @@ impl Service {
     /// できなかったときは、理由を返す。設定は変わらない。
     pub fn handle(&self, request: Request) -> Result<Value, Refusal> {
         match request {
-            Request::Settings => {}
+            // 窓を開いた、または読み込み直した。前の画面で待っていたキーは、もう来ない。
+            Request::Settings => self.stop_waiting(),
             Request::SetFormat { format } => self.change(|settings| {
                 settings.format = format;
                 Ok(())
@@ -143,6 +171,7 @@ impl Service {
                 })?;
             }
             Request::WaitForKeys { waits: true } => {
+                self.state().waits = true;
                 let _ = self.system.use_shortcut(None);
             }
             Request::WaitForKeys { waits: false } => {
@@ -229,7 +258,7 @@ impl Service {
         shortcut.check()?;
         self.system
             .use_shortcut(Some(&shortcut))
-            .map_err(|_| Failure::UsedByAnother)?;
+            .map_err(|_| Failure::NotRegistered)?;
         self.change(|settings| {
             settings.shortcut = shortcut;
             Ok(())
@@ -237,7 +266,9 @@ impl Service {
     }
 }
 
-fn name_of(folder: &Folder) -> String {
+/// 画面に出す、保存先の名前。
+#[must_use]
+pub fn name_of(folder: &Folder) -> String {
     match folder {
         Folder::Desktop => "デスクトップ".into(),
         Folder::Movies => "ムービー".into(),

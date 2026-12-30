@@ -3,6 +3,7 @@
 
 pub mod capture;
 pub mod clipboard;
+pub mod disk;
 pub mod gif;
 pub mod overlay;
 pub mod permission;

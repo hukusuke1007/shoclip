@@ -67,7 +67,7 @@ fn a_refused_key_leaves_the_old_one_working() {
     fake.state().taken.insert("⇧⌘R".into());
     let service = fake.service().unwrap();
     for (key, answer) in [
-        ("KeyR", json!({"reason": "used-by-another", "tried": "⇧⌘R"})),
+        ("KeyR", json!({"reason": "not-registered", "tried": "⇧⌘R"})),
         (
             "Digit5",
             json!({"reason": "used-by-system", "tried": "⇧⌘5"}),
@@ -141,11 +141,14 @@ fn the_last_clip_is_forgotten_when_it_is_gone() {
     let service = fake.service().unwrap();
     let recording = service.files().recording(1, "mp4");
     fs::write(&recording, "録画").unwrap();
-    let clip = service.place(&recording, "clip").unwrap();
+    let clip = service
+        .place(&recording, &service.settings().folder, "clip")
+        .unwrap();
 
     assert_eq!(clip, root.path().join("desktop/clip.mp4"));
     assert_eq!(fake.service().unwrap().last(), Some(clip.clone()));
     fs::remove_file(clip).unwrap();
+    assert_eq!(service.look(), None);
     assert_eq!(service.last(), None);
 }
 
@@ -157,7 +160,11 @@ fn a_clip_can_go_elsewhere_when_the_folder_is_gone() {
     let recording = service.files().recording(1, "mp4");
     fs::write(&recording, "録画").unwrap();
 
-    assert!(service.place(&recording, "clip").is_err());
+    assert!(
+        service
+            .place(&recording, &service.settings().folder, "clip")
+            .is_err()
+    );
     let clip = service
         .place_in(&recording, &root.path().join("clips"), "clip")
         .unwrap();

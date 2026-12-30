@@ -13,6 +13,9 @@ pub const VIDEO_BOX: (u32, u32) = (1920, 1200);
 /// GIF の長いほうの辺の上限（ピクセル）。
 pub const GIF_SIDE: u32 = 1000;
 
+/// 録画中のディスクの空きがこれより減ったら、止めて保存する（バイト）。使い切ると、撮れた分も書き終えられない。
+pub const SPARE_BYTES: u64 = 500_000_000;
+
 /// 録画の長さの上限。届いたら止めて、そこまでを保存する。
 #[must_use]
 pub const fn longest(format: Format) -> Duration {

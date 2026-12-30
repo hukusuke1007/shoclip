@@ -3,7 +3,8 @@
 //! 届いた画像をそのまま書くので、フレームの間隔は画面の変わり方で変わる。画面が止まっている間も
 //! `HEARTBEAT` ごとに同じ画像を書き、間隔が空きすぎて再生できないアプリが出ないようにする。
 
-use std::path::PathBuf;
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::time::Duration;
 
@@ -41,6 +42,7 @@ const BITS_PER_PIXEL: f64 = 0.1;
 /// 許可の確認などで、撮り始めの返事が来ないことがある。
 const START_LIMIT: Duration = Duration::from_secs(10);
 const STOP_LIMIT: Duration = Duration::from_secs(3);
+const FINISH_LIMIT: Duration = Duration::from_secs(60);
 
 /// 撮る画面、範囲、書き先。
 #[derive(Debug, Clone)]
@@ -61,7 +63,7 @@ pub struct Take {
 pub enum Notice {
     /// 最初の1枚が撮れた
     Started,
-    /// 書き終わった。1回だけ届く
+    /// 書き終わったか、書けなかった。最初の1回だけを使う
     Ended(Result<Take, String>),
 }
 
@@ -301,7 +303,7 @@ impl Shared {
         else {
             work.discard();
             drop(guard);
-            return (self.notify)(Notice::Ended(Err("1枚も撮れませんでした".into())));
+            return self.lose("1枚も撮れませんでした".into());
         };
         drop(guard);
 
@@ -328,14 +330,19 @@ impl Shared {
             let writer = &writer;
             // SAFETY: 書き終わりの知らせの中なので、ほかでは使っていない。
             let (status, error) = unsafe { (writer.0.status(), writer.0.error()) };
-            (shared.notify)(Notice::Ended(if status == AVAssetWriterStatus::Completed {
-                Ok(Take { seconds })
+            if status == AVAssetWriterStatus::Completed {
+                (shared.notify)(Notice::Ended(Ok(Take { seconds })));
             } else {
-                Err(describe(error.as_deref()))
-            }));
+                shared.lose(describe(error.as_deref()));
+            }
         });
         // SAFETY: ブロックは、呼ばれるまで AVFoundation が持つ。
         unsafe { parts.writer.finishWritingWithCompletionHandler(&finished) };
+        // 書き終わった後に届いても、受け取る側が捨てる。
+        let waiting = self.clone();
+        self.after(FINISH_LIMIT, move || {
+            (waiting.notify)(Notice::Ended(Err("動画を書き終えられませんでした".into())));
+        });
     }
 
     /// 書き続けられないので、捨てて終わる。
@@ -347,6 +354,12 @@ impl Shared {
         guard.0.phase = Phase::Closed;
         guard.0.discard();
         drop(guard);
+        self.lose(error);
+    }
+
+    /// 使えないファイルを片付けて、撮れなかったことを知らせる。
+    fn lose(&self, error: String) {
+        remove(&self.shot.file);
         (self.notify)(Notice::Ended(Err(error)));
     }
 }
@@ -369,7 +382,7 @@ impl Work {
                 parts.writer.startSessionAtSourceTime(time);
                 self.first = Some(time);
             }
-            // 書き込みが追いつかないときは、この1枚を飛ばす。
+            // 書き込みが追いつかないときは、この1枚を飛ばす。画面がこのまま止まれば、後の書き足しで入る。
             if parts.input.isReadyForMoreMediaData() {
                 if !parts
                     .adaptor
@@ -378,6 +391,9 @@ impl Work {
                     return Err(describe(parts.writer.error().as_deref()));
                 }
                 self.last = Some((image, time));
+            } else {
+                let written = self.last.as_ref().map_or(time, |(_, last)| *last);
+                self.last = Some((image, written));
             }
         }
         Ok(())
@@ -393,6 +409,21 @@ impl Work {
                     parts.writer.cancelWriting();
                 }
             }
+        }
+    }
+}
+
+/// 書きかけの動画を消す。書き込みに失敗した AVFoundation は、`<名前>.sb-…` も残す。
+fn remove(file: &Path) {
+    let (Some(folder), Some(name)) = (file.parent(), file.file_name()) else {
+        return;
+    };
+    let name = name.to_string_lossy();
+    for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
+        let other = entry.file_name();
+        let other = other.to_string_lossy();
+        if other == name || other.starts_with(&format!("{name}.sb-")) {
+            let _ = fs::remove_file(entry.path());
         }
     }
 }
@@ -577,5 +608,24 @@ impl Output {
         let this = Self::alloc().set_ivars(shared);
         // SAFETY: `NSObject` の `init` を呼ぶだけ。
         unsafe { msg_send![super(this), init] }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_lost_recording_leaves_no_files() {
+        let root = tempfile::tempdir().unwrap();
+        for name in ["1.mp4", "1.mp4.sb-abc", "11.mp4", "2.mp4"] {
+            fs::write(root.path().join(name), "").unwrap();
+        }
+        remove(&root.path().join("1.mp4"));
+
+        let entries = fs::read_dir(root.path()).unwrap().flatten();
+        let mut left: Vec<_> = entries.map(|one| one.file_name()).collect();
+        left.sort();
+        assert_eq!(left, ["11.mp4", "2.mp4"]);
     }
 }

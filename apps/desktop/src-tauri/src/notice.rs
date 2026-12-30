@@ -29,11 +29,19 @@ pub enum Notice<'a> {
 
 #[derive(Clone, Copy)]
 pub enum Note {
-    /// 長さの上限で止めた
+    Cut(Cut),
+    /// GIF にできなかった
+    FellBack,
+}
+
+/// 頼まれる前に止めた理由。
+#[derive(Clone, Copy)]
+pub enum Cut {
     Longest {
         minutes: u64,
     },
-    FellBack,
+    /// ディスクの空きが少ない
+    Full,
 }
 
 const COPIED: &str = "クリップボードに入りました";
@@ -80,8 +88,11 @@ impl Notice<'_> {
                     COPIED,
                     match note {
                         None => format!("「{folder}」に保存しました"),
-                        Some(Note::Longest { minutes }) => {
+                        Some(Note::Cut(Cut::Longest { minutes })) => {
                             format!("{minutes}分で止め、「{folder}」に保存しました")
+                        }
+                        Some(Note::Cut(Cut::Full)) => {
+                            "ディスクの空きが少ないので、止めて保存しました".into()
                         }
                         Some(Note::FellBack) => "GIF にできず、MP4 で保存しました".into(),
                     },

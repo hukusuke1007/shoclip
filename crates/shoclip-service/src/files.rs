@@ -1,5 +1,6 @@
 //! 設定のファイル、撮っている途中のファイル、できた動画の置き場所。
 
+use std::ffi::OsString;
 use std::fs::{self, File};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -70,20 +71,18 @@ impl Files {
         fs::rename(next, &self.config)
     }
 
-    /// 撮っている途中のファイル。まだない名前を返す。
+    /// 撮っている途中のファイル。残っている録画と重ならない名前を返す。
     #[must_use]
     pub fn recording(&self, id: u64, extension: &str) -> PathBuf {
-        let process = std::process::id();
-        let file = self.recordings.join(format!("{process}-{id}.{extension}"));
-        // 前に同じ番号で動いたときの残り。
-        let _ = fs::remove_file(&file);
-        file
+        let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
+        let now = now.unwrap_or_default().as_millis();
+        existing(&self.recordings).join(format!("{now}-{id}.{extension}"))
     }
 
     /// エージェントに渡すコマの画像を置く場所。貼り付けた後に読まれるので、しばらく残す。
     #[must_use]
     pub fn frames(&self) -> &Path {
-        &self.frames
+        existing(&self.frames)
     }
 
     /// 途中で終わった録画、保存できなかった録画、コマの画像のうち、古いものを消す。
@@ -101,6 +100,13 @@ impl Files {
             }
         }
     }
+}
+
+/// 動いている間に、掃除などで消されても作り直す。
+fn existing(folder: &Path) -> &Path {
+    // 作れなければ、書くときに分かる。
+    let _ = fs::create_dir_all(folder);
+    folder
 }
 
 /// 動画を `folder` に移す。同じ名前があれば番号を付け、すでにあるファイルは上書きしない。
@@ -132,11 +138,21 @@ pub fn place(from: &Path, folder: &Path, stem: &str) -> Result<PathBuf, NotPlace
 }
 
 fn copy(from: &Path, to: &Path) -> io::Result<()> {
-    let mut source = File::open(from)?;
-    let mut target = File::create_new(to)?;
-    let copied = io::copy(&mut source, &mut target).and_then(|_| target.sync_all());
+    // 名前を先に取り、別の名前に写してから置き換える。途中で終わっても、できた動画に見えるものを残さない。
+    File::create_new(to)?;
+    let mut hidden = OsString::from(".");
+    hidden.push(to.file_name().unwrap_or_default());
+    hidden.push(".part");
+    let part = to.with_file_name(hidden);
+    let copied = File::open(from)
+        .and_then(|mut source| {
+            let mut target = File::create(&part)?;
+            io::copy(&mut source, &mut target)?;
+            target.sync_all()
+        })
+        .and_then(|()| fs::rename(&part, to));
     if copied.is_err() {
-        // 途中までのファイルを、できた動画と間違えさせない。
+        let _ = fs::remove_file(&part);
         let _ = fs::remove_file(to);
     }
     copied
@@ -145,6 +161,7 @@ fn copy(from: &Path, to: &Path) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use shoclip_core::settings::Folder;
 
     fn files(root: &Path) -> Files {
         Files::new(&root.join("config"), &root.join("cache")).unwrap()
@@ -196,6 +213,46 @@ mod tests {
     }
 
     #[test]
+    fn a_copy_leaves_nothing_but_the_finished_clip() {
+        let root = tempfile::tempdir().unwrap();
+        let folder = root.path().join("外付け");
+        fs::create_dir(&folder).unwrap();
+        let names = || {
+            let entries = fs::read_dir(&folder).unwrap().flatten();
+            entries.map(|one| one.file_name()).collect::<Vec<_>>()
+        };
+
+        assert!(copy(&root.path().join("ない"), &folder.join("clip.mp4")).is_err());
+        assert!(names().is_empty());
+
+        fs::write(root.path().join("from"), "録画").unwrap();
+        copy(&root.path().join("from"), &folder.join("clip.mp4")).unwrap();
+        assert_eq!(names(), ["clip.mp4"]);
+    }
+
+    /// 保存できなかった録画は、次の起動で同じ番号の録画を始めても残る。
+    #[test]
+    fn recordings_never_share_a_name() {
+        let root = tempfile::tempdir().unwrap();
+        let first = recorded(&files(root.path()), "残した録画");
+        std::thread::sleep(Duration::from_millis(2));
+        let second = files(root.path()).recording(1, "mp4");
+
+        assert_ne!(first, second);
+        assert!(first.exists());
+    }
+
+    #[test]
+    fn folders_come_back_after_a_cleaner_removes_them() {
+        let root = tempfile::tempdir().unwrap();
+        let files = files(root.path());
+        fs::remove_dir_all(root.path().join("cache")).unwrap();
+
+        fs::write(files.recording(1, "mp4"), "").unwrap();
+        assert!(files.frames().is_dir());
+    }
+
+    #[test]
     fn a_clip_that_cannot_be_placed_stays() {
         let root = tempfile::tempdir().unwrap();
         let files = files(root.path());
@@ -227,5 +284,22 @@ mod tests {
             fs::write(root.path().join("config/settings.json"), text).unwrap();
             assert_eq!(files.load().settings, Settings::default(), "{text}");
         }
+    }
+
+    /// 新しい版から戻したときなど。
+    #[test]
+    fn one_unreadable_value_does_not_take_the_others_with_it() {
+        let root = tempfile::tempdir().unwrap();
+        let files = files(root.path());
+        let text = r#"{"settings":{"format":"webm","mp4Rate":-1,"folder":{"other":"/clips"},
+            "shortcut":{"key":"KeyR"}},"last":"/clips/a.mp4"}"#;
+        fs::write(root.path().join("config/settings.json"), text).unwrap();
+        let record = files.load();
+
+        assert_eq!(record.settings.folder, Folder::Other("/clips".into()));
+        assert_eq!(record.last, Some("/clips/a.mp4".into()));
+        let first = Settings::default();
+        assert_eq!(record.settings.mp4_rate, first.mp4_rate);
+        assert_eq!(record.settings.shortcut, first.shortcut);
     }
 }

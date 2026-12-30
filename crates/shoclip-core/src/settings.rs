@@ -2,7 +2,9 @@
 
 use std::path::PathBuf;
 
-use serde::{Deserialize, Serialize};
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Deserializer, Serialize};
+use serde_json::Value;
 
 use crate::shortcut::Shortcut;
 
@@ -44,16 +46,29 @@ pub enum Folder {
     Other(PathBuf),
 }
 
-/// 前の版が書いた設定にない項目は、初めの値にする。
+/// 項目がないか読めなければ、その項目だけを空の値にする。使えない値は、[`Settings::repaired`] が初めの値に直す。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
+    #[serde(deserialize_with = "or_empty")]
     pub format: Format,
     /// 形式ごとに覚える。形式を切り替えて戻したときに、選んだ値が残る。
+    #[serde(deserialize_with = "or_empty")]
     pub mp4_rate: u32,
+    #[serde(deserialize_with = "or_empty")]
     pub gif_rate: u32,
+    #[serde(deserialize_with = "or_empty")]
     pub folder: Folder,
+    #[serde(deserialize_with = "or_empty")]
     pub shortcut: Shortcut,
+}
+
+fn or_empty<'de, D, T>(from: D) -> Result<T, D::Error>
+where
+    D: Deserializer<'de>,
+    T: DeserializeOwned + Default,
+{
+    Ok(serde_json::from_value(Value::deserialize(from)?).unwrap_or_default())
 }
 
 impl Default for Settings {
