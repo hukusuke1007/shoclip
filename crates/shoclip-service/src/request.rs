@@ -123,12 +123,12 @@ impl From<FolderChoice> for Folder {
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Agent {
-    Claude,
     Codex,
+    Claude,
     /// Antigravity CLI
     Agy,
-    OpenCode,
     Grok,
+    OpenCode,
 }
 
 /// MCP を登録する範囲。
@@ -166,12 +166,13 @@ fn add_to_agy_project(program: &str) -> String {
 }
 
 impl Agent {
+    /// 画面に並べる順
     pub(crate) const ALL: [Self; 5] = [
-        Self::Claude,
         Self::Codex,
+        Self::Claude,
         Self::Agy,
-        Self::OpenCode,
         Self::Grok,
+        Self::OpenCode,
     ];
 
     /// シェルに貼り付ける、1行のコマンド。

@@ -5,11 +5,11 @@ import { useTexts } from "../texts";
 
 /** 登録できるエージェントの名前 */
 export const AGENTS: Record<Agent, string> = {
-  claude: "Claude Code",
   codex: "Codex",
+  claude: "Claude Code",
   agy: "agy",
-  "open-code": "OpenCode",
   grok: "Grok",
+  "open-code": "OpenCode",
 };
 
 const COPY =

@@ -89,9 +89,10 @@ test("選んだエージェントに登録するコマンドを、コピーで�
   });
   await page.goto("/ja/");
   const command = page.locator(".tabs + .command");
-  await expect(command.locator("code")).toHaveText(/^claude mcp add --scope user shoclip -- /);
-  await page.getByRole("button", { name: "Codex" }).click();
-  const added = "codex mcp add shoclip -- /Applications/ShoClip.app/Contents/MacOS/shoclip mcp";
+  await expect(command.locator("code")).toHaveText(/^codex mcp add shoclip -- /);
+  await page.getByRole("button", { name: "Claude Code" }).click();
+  const added =
+    "claude mcp add --scope user shoclip -- /Applications/ShoClip.app/Contents/MacOS/shoclip mcp";
   await expect(command.locator("code")).toHaveText(added);
   await command.getByRole("button", { name: "コピー" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-copied", added);

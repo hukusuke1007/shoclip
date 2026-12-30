@@ -73,7 +73,7 @@ test.describe("Linux で開くと", () => {
     await expect(page.locator(".cuts button").first()).toHaveText(/CtrlShift1$/);
     await expect(page.getByText("Ctrl+Shift+2 pour une vidéo")).toBeVisible();
     await expect(page.locator(".command code")).toHaveText([
-      "claude mcp add --scope user shoclip -- /usr/bin/shoclip mcp",
+      "codex mcp add shoclip -- /usr/bin/shoclip mcp",
       "shoclip record --region 0,0,640,720 -o after.mp4 -- pnpm test:e2e",
     ]);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth);

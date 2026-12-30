@@ -92,11 +92,11 @@ test.describe("MCP の登録", () => {
   test("エージェントを選び、その場でターミナルで実行できる", async ({ page, app }) => {
     const path = "'/Applications/ShoClip.app/Contents/MacOS/shoclip'";
     const commands = [
-      ["Claude Code", "claude mcp add --scope user"],
       ["Codex", "codex mcp add"],
+      ["Claude Code", "claude mcp add --scope user"],
       ["agy", "agy mcp add"],
-      ["OpenCode", "opencode mcp add --global"],
       ["Grok", "grok mcp add --scope user"],
+      ["OpenCode", "opencode mcp add --global"],
     ].map(([name, command]) => [name, `${command} shoclip -- ${path} mcp`]);
     for (const [name, command] of commands) {
       await page.getByRole("radio", { name }).check();
@@ -113,7 +113,7 @@ test.describe("MCP の登録", () => {
     await app.control({ refusesTerminal: true });
     await button(page, "ターミナルで実行").click();
     await expect(page.getByRole("alert")).toHaveText("ターミナルを開けませんでした");
-    await page.getByRole("radio", { name: "Codex" }).check();
+    await page.getByRole("radio", { name: "Claude Code" }).check();
     await expect(page.getByRole("alert")).toHaveCount(0);
   });
 });
