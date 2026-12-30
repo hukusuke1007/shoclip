@@ -145,7 +145,7 @@ pub fn install(package: &[u8]) -> io::Result<()> {
 ///
 /// GNOME は、利用者が最後に操作した時刻より前に頼まれた窓を、後ろに出す。ほかのアプリやトレイを操作した後でも手前に
 /// 出るように、今の時刻で頼む。
-pub fn raise(window: &gtk::ApplicationWindow) {
+pub fn raise(window: &(impl IsA<gtk::Window> + IsA<gtk::Widget>)) {
     window.realize();
     // 時刻は、属性の変化を受け取る窓にしか届かない。
     window.add_events(EventMask::PROPERTY_CHANGE_MASK);

@@ -14,6 +14,7 @@ use super::pane::Pane;
 use super::pen::{Color, Kind, Pen, Words, grown};
 use super::screen::Screen;
 use crate::MainThreadMarker;
+use crate::desktop::raise;
 
 /// 範囲の外側に引く線の太さ。
 const LINE: f64 = 1.5;
@@ -88,8 +89,7 @@ fn keys(choose: Choose) -> Window {
         }
         Propagation::Stop
     });
-    window.show();
-    window.present();
+    raise(&window);
     window
 }
 

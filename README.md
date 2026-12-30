@@ -168,7 +168,7 @@ ShoClip runs on Ubuntu 26.04 or later with the standard desktop. It works as des
 
 - The shortcuts are Ctrl+Shift+6 for an image and Ctrl+Shift+7 for a video. Change them in Ubuntu’s settings. The shortcut buttons in ShoClip’s settings take you there.
 - Before the first capture, Ubuntu asks you to share the screen. Choose your displays and keep “Remember this selection” on, and it won’t ask again until you add a display.
-- Right-click to cancel while you’re selecting. Esc, Space, and the Trash shortcut don’t work on a finished capture; use its buttons.
+- Esc works only while you’re selecting. For a recording or a finished capture, use the buttons. Space and the Trash shortcut don’t work.
 - To move the area while you’re recording, drag the arrows next to the time.
 - The Stop button hides when there’s no room for it outside the area. Stop from the crab in the top bar.
 - Videos are MP4 only, encoded in VP9. Browsers play them, but some services ask for H.264. X is one of them, so convert the video before you post it there.
