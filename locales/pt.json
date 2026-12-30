@@ -27,7 +27,7 @@
     "record": "Arraste e solte para começar a gravar",
     "cancel": "Esc para cancelar",
     "stop": "Parar",
-    "carry": "Arraste para mover a área gravada",
+    "carry": "Arraste para mover a área gravada (ou ⌘ + arrastar dentro dela)",
     "drag": "Arraste a miniatura para outro app",
     "saveHere": "Salvar Aqui"
   },
@@ -37,7 +37,8 @@
     "fellBack": "Salvo como MP4",
     "converting": "Convertendo para GIF",
     "show": "Mostrar no Finder",
-    "forAgent": "Para o agente",
+    "play": "Reproduzir",
+    "pause": "Pausar",
     "makingFrames": "Copiando para o agente",
     "copiedForAgent": "Copiado para o agente",
     "onlyVideo": "Só o vídeo copiado",

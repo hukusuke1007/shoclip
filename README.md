@@ -22,9 +22,9 @@ For an image, press ⌘⇧6 and drag. It’s taken when you let go, and goes to 
 
 Press Esc to cancel while you’re selecting. The frame and the Stop button don’t appear in the video.
 
-To move the area while you’re recording, drag the red frame, or the arrows next to the time. The recording follows it within the same display. If the Stop button or a message is in your way, drag it somewhere else.
+To move the area while you’re recording, drag the red frame, or the arrows next to the time. You can also hold ⌘ and drag inside the frame. The recording follows it within the same display. If the Stop button or a message is in your way, drag it somewhere else.
 
-When it’s done, a crab holds out your capture next to the area. Drag the capture into another app to hand it over. After the crab disappears, choose Show Last Video in Finder or Show Last Image in Finder from the menu to find it.
+When it’s done, a crab holds out your capture next to the area. Drag the capture into another app to hand it over. Click a video to play or pause it right there. After the crab disappears, choose Show Last Video in Finder or Show Last Image in Finder from the menu to find it.
 
 The crab in the menu bar moves its claws while ShoClip is processing a capture.
 
@@ -32,7 +32,7 @@ The crab in the menu bar moves its claws while ShoClip is processing a capture.
 
 Paste an image with ⌘V right after you take it, or drag it out of the crab’s claws. If you change your mind, drop it back on the crab. Esc closes the message.
 
-For a video, click For agent after you stop. The clipboard then holds the video and images that show, with timestamps, the moments when the screen changed. Agents that can’t watch videos can follow along from the images.
+For a video, choose Copy Last Video for Agent from the menu. The clipboard then holds the video and images that show, with timestamps, the moments when the screen changed. Agents that can’t watch videos can follow along from the images.
 
 T3 Code receives the files as attachments. Terminals such as cmux and Ghostty receive their paths, which Claude Code and Codex can read.
 

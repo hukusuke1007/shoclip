@@ -27,7 +27,7 @@
     "record": "Faites glisser, puis relâchez pour enregistrer",
     "cancel": "Esc pour annuler",
     "stop": "Arrêter",
-    "carry": "Faites glisser pour déplacer la zone enregistrée",
+    "carry": "Faites glisser pour déplacer la zone enregistrée (ou ⌘ + glisser à l’intérieur)",
     "drag": "Faites glisser la vignette vers une autre app",
     "saveHere": "Enregistrer ici"
   },
@@ -37,7 +37,8 @@
     "fellBack": "Enregistré en MP4",
     "converting": "Conversion en GIF",
     "show": "Afficher dans le Finder",
-    "forAgent": "Pour l’agent IA",
+    "play": "Lire",
+    "pause": "Pause",
     "makingFrames": "Copie pour l’agent IA",
     "copiedForAgent": "Copié pour l’agent IA",
     "onlyVideo": "Vidéo seule copiée",

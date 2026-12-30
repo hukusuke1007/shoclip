@@ -19,6 +19,7 @@ use super::crab::Crab;
 use super::grip::{Grip, Moves, within};
 use super::handle::is_dragged;
 use super::parts::{Boxed, Button, Color, Panel, edge, fill, label, png, rect, text};
+use super::player::{Film, Player};
 use super::screen::Screen;
 
 const BAR: f64 = 40.0;
@@ -32,7 +33,10 @@ pub enum Press {
     /// つかんだ所から、これだけ動かした
     Carry(Point),
     Reveal,
-    CopyForAgent,
+    /// 再生、または一時停止
+    Play,
+    /// 再生の位置を変える。全体の中の 0 から 1
+    Seek(f64),
     SaveElsewhere,
     /// 写真をつかんで、運び始めた
     Taken,
@@ -58,8 +62,8 @@ pub enum Content<'a> {
 #[derive(Default)]
 pub struct Message<'a> {
     pub thumbnail: Option<&'a CGImage>,
-    /// 動画の長さ
-    pub length: Option<&'a str>,
+    /// 再生できるもの
+    pub film: Option<Film<'a>>,
     /// 写真をドラッグしたときに渡すもの
     pub files: &'a [PathBuf],
     /// ドラッグできることの案内
@@ -73,8 +77,6 @@ pub struct Message<'a> {
     pub reveal: Option<&'a str>,
     /// カニの右に置くボタン
     pub button: Option<(&'a str, Press)>,
-    /// この文字のボタンが入る幅を、いつも取る。次の知らせに替わったときに、写真が動かない
-    pub room: &'a str,
 }
 
 /// カニの様子。
@@ -104,6 +106,7 @@ pub struct Hud {
     progress: Option<(Retained<Boxed>, f64)>,
     /// 処理中のカニ
     crab: Option<Retained<Crab>>,
+    player: Option<Player>,
 }
 
 pub(super) struct Made {
@@ -111,6 +114,7 @@ pub(super) struct Made {
     pub time: Option<Retained<NSTextField>>,
     pub progress: Option<(Retained<Boxed>, f64)>,
     pub crab: Option<Retained<Crab>>,
+    pub player: Option<Player>,
 }
 
 impl Hud {
@@ -128,6 +132,7 @@ impl Hud {
             time,
             progress,
             crab,
+            player,
         } = make(content, press, mtm);
         let size = view.frame().size;
         let size = Size {
@@ -162,6 +167,7 @@ impl Hud {
             time,
             progress,
             crab,
+            player,
         }
     }
 
@@ -207,10 +213,30 @@ impl Hud {
         }
     }
 
-    /// マウスを載せているか、ドラッグしているか。使っている途中で消さない。
+    /// 再生する、または一時停止する。
+    pub fn play(&self) {
+        if let Some(player) = &self.player {
+            player.toggle();
+        }
+    }
+
+    pub fn pause(&self) {
+        if let Some(player) = &self.player {
+            player.pause();
+        }
+    }
+
+    pub fn seek(&self, to: f64) {
+        if let Some(player) = &self.player {
+            player.seek(to);
+        }
+    }
+
+    /// 再生しているか、マウスを載せているか、ドラッグしているか。使っている途中で消さない。
     #[must_use]
     pub fn is_used(&self) -> bool {
-        if is_dragged() || self.view.is_held() {
+        let is_playing = self.player.as_ref().is_some_and(Player::is_playing);
+        if is_playing || is_dragged() || self.view.is_held() {
             return true;
         }
         let (at, NSRect { origin, size }) = (NSEvent::mouseLocation(), self.panel.frame());
@@ -311,6 +337,7 @@ fn bar(
         time: Some(clock),
         progress: None,
         crab: None,
+        player: None,
     }
 }
 

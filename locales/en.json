@@ -27,7 +27,7 @@
     "record": "Drag and release to start recording",
     "cancel": "Esc to cancel",
     "stop": "Stop",
-    "carry": "Drag to move the recorded area",
+    "carry": "Drag to move the recorded area (or ⌘-drag inside it)",
     "drag": "Drag the thumbnail into another app",
     "saveHere": "Save Here"
   },
@@ -37,7 +37,8 @@
     "fellBack": "Saved as MP4",
     "converting": "Converting to GIF",
     "show": "Show in Finder",
-    "forAgent": "For agent",
+    "play": "Play",
+    "pause": "Pause",
     "makingFrames": "Copying for agent",
     "copiedForAgent": "Copied for agent",
     "onlyVideo": "Copied video only",

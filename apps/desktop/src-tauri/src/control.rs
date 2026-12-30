@@ -91,10 +91,7 @@ const LEAVE_LIMIT: Duration = Duration::from_secs(60);
 /// 前回のものですること。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Use {
-    /// 知らせのボタンから頼まれたら、同じ場所に次の知らせを出す
-    CopyForAgent {
-        is_beside: bool,
-    },
+    CopyForAgent,
     Reveal,
 }
 
@@ -248,7 +245,7 @@ impl Control {
                 }
             }
             Signal::SaveElsewhere => self.save_elsewhere(mtm),
-            Signal::CopyLastForAgent => self.look(Some(Use::CopyForAgent { is_beside: false })),
+            Signal::CopyLastForAgent => self.look(Some(Use::CopyForAgent)),
             Signal::RevealLast => self.look(Some(Use::Reveal)),
             Signal::Pointed => self.look(None),
             Signal::Refresh => self.refresh(),
@@ -661,11 +658,25 @@ impl Control {
                 self.look(Some(Use::Reveal));
                 self.close_notice_if_idle();
             }
-            Press::CopyForAgent => self.look(Some(Use::CopyForAgent { is_beside: true })),
+            Press::Play => {
+                if let Some(hud) = &self.hud {
+                    hud.play();
+                }
+            }
+            Press::Seek(to) => {
+                if let Some(hud) = &self.hud {
+                    hud.seek(to);
+                }
+            }
             Press::SaveElsewhere => self.save_elsewhere(mtm),
             Press::Given => self.close_notice_if_idle(),
             // 運んでいる間の Esc は、macOS がドラッグの取り消しに使う。
-            Press::Taken => system::catch_escape(&self.app, false),
+            Press::Taken => {
+                if let Some(hud) = &self.hud {
+                    hud.pause();
+                }
+                system::catch_escape(&self.app, false);
+            }
             Press::Returned => system::catch_escape(&self.app, self.can_escape),
         }
     }
@@ -688,10 +699,8 @@ impl Control {
             Use::Reveal => system::reveal(&clip.file),
             // 待つ間に次のものを撮り始めたら、それをクリップボードから追い出さない。
             _ if self.is_busy() => {}
-            Use::CopyForAgent { is_beside } => {
-                if !is_beside {
-                    self.place = None;
-                }
+            Use::CopyForAgent => {
+                self.place = None;
                 self.copy_for_agent(clip, mtm);
             }
         }
@@ -797,7 +806,7 @@ impl Control {
         let Some((screen, region)) = place.or_else(below_menu) else {
             return;
         };
-        let text = notice.text(thumbnail, self.service.texts());
+        let text = notice.text(self.service.texts());
         let message = notice.message(&text, thumbnail);
         let content = Content::Message(message);
         let press = Rc::new(press);

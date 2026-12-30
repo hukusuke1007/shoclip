@@ -59,7 +59,8 @@ define_class!(
             hit.map(|view| {
                 let takes_mouse = view.isKindOfClass(Button::class())
                     || view.isKindOfClass(Self::class())
-                    || view.isKindOfClass(super::handle::Handle::class());
+                    || view.isKindOfClass(super::handle::Handle::class())
+                    || view.isKindOfClass(super::player::Slider::class());
                 if takes_mouse { view } else { self.retain_view() }
             })
         }

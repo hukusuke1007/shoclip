@@ -28,7 +28,6 @@ pub(super) struct Color(pub u32);
 impl Color {
     pub const DARK: Self = Self(0x1c_1c1e);
     pub const INK: Self = Self(0xf6_f6f7);
-    pub const BLACK: Self = Self(0x00_0000);
     pub const WHITE: Self = Self(0xff_ffff);
     pub const BAD: Self = Self(0x9c_2a12);
     pub const TRACK: Self = Self(0xc9_cdd3);

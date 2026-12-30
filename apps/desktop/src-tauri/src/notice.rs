@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use shoclip_core::trouble::Trouble;
-use shoclip_mac::overlay::{Message, Mood, Press};
+use shoclip_mac::overlay::{Film, Message, Mood, Press};
 use shoclip_mac::thumbnail::Thumbnail;
 use shoclip_service::texts::{Texts, fill};
 
@@ -50,12 +50,11 @@ pub enum Cut {
 /// 文を、出している間だけ持つ。
 pub struct Text {
     title: Option<String>,
-    length: Option<String>,
     texts: &'static Texts,
 }
 
 impl Notice<'_> {
-    pub fn text(&self, thumbnail: Option<&Thumbnail>, texts: &'static Texts) -> Text {
+    pub fn text(&self, texts: &'static Texts) -> Text {
         let say = &texts.notice;
         let title = match self {
             Self::Converting => Some(say.converting.clone()),
@@ -76,12 +75,7 @@ impl Notice<'_> {
             Self::ForAgent { files: [_] } => Some(say.only_video.clone()),
             Self::ForAgent { .. } => Some(say.copied_for_agent.clone()),
         };
-        let seconds = thumbnail.and_then(Thumbnail::seconds);
-        Text {
-            title,
-            length: seconds.map(clock),
-            texts,
-        }
+        Text { title, texts }
     }
 
     pub fn message<'a>(&'a self, text: &'a Text, thumbnail: Option<&'a Thumbnail>) -> Message<'a> {
@@ -92,15 +86,19 @@ impl Notice<'_> {
             Self::Saved { .. } | Self::ForAgent { .. } => Mood::Done,
         };
         let is_video = !matches!(self.files(), [file, ..] if is_image(file));
+        let is_gif = matches!(self.files(), [file, ..] if file.extension().is_some_and(|kind| kind == "gif"));
         let button = match self {
-            // 画像はエージェントがそのまま見られるので、作り直さない。
-            Self::Saved { .. } if is_video => Some((say.for_agent.as_str(), Press::CopyForAgent)),
             Self::Unsaved { .. } => Some((say.save_elsewhere.as_str(), Press::SaveElsewhere)),
             _ => None,
         };
         Message {
             thumbnail: thumbnail.map(Thumbnail::image),
-            length: text.length.as_deref().filter(|_| mood == Mood::Done),
+            film: (mood == Mood::Done && is_video).then_some(Film {
+                // GIF の写真は変換前の動画から作るので、長さを持っている。
+                seconds: thumbnail.and_then(Thumbnail::seconds).filter(|_| !is_gif),
+                play: &say.play,
+                pause: &say.pause,
+            }),
             files: self.files(),
             tip: &text.texts.screen.drag,
             title: text.title.as_deref(),
@@ -108,7 +106,6 @@ impl Notice<'_> {
             progress: matches!(self, Self::Converting).then_some(0.0),
             reveal: (mood == Mood::Done).then_some(&say.show),
             button,
-            room: if is_video { &say.for_agent } else { "" },
         }
     }
 
@@ -132,12 +129,6 @@ impl Notice<'_> {
             Self::Lost => Some(6),
         }
     }
-}
-
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-fn clock(seconds: f64) -> String {
-    let seconds = seconds.round().max(1.0) as u64;
-    format!("{}:{:02}", seconds / 60, seconds % 60)
 }
 
 pub fn reason<'a>(trouble: &'a Trouble, texts: &'a Texts) -> &'a str {

@@ -55,6 +55,9 @@ impl Drop for Held {
 /// 戻せる範囲が、知らせの外に広がる幅。
 const AROUND: f64 = 14.0;
 
+/// 押したまま、これより動かしたらドラッグとみなす。
+const SLIP: f64 = 3.0;
+
 /// カニに戻すときの操作。写すことにすると、カーソルに「＋」が付く。
 const BACK: NSDragOperation = NSDragOperation::Generic;
 
@@ -71,6 +74,14 @@ pub(super) struct Offer {
     /// 写真を差し出しているカニ
     pub crab: Retained<Crab>,
     pub tell: Rc<dyn Fn(Press)>,
+    /// 押すと再生できるか
+    pub can_play: bool,
+}
+
+pub(super) struct HandleState {
+    offer: Offer,
+    /// 押した所。ドラッグを始めたら消す
+    from: Cell<Option<CGPoint>>,
 }
 
 define_class!(
@@ -78,7 +89,7 @@ define_class!(
     #[unsafe(super(NSView))]
     #[thread_kind = MainThreadOnly]
     #[name = "ShoClipHandle"]
-    #[ivars = Offer]
+    #[ivars = HandleState]
     pub(super) struct Handle;
 
     unsafe impl NSObjectProtocol for Handle {}
@@ -116,14 +127,28 @@ define_class!(
             self.lift(false);
         }
 
-        /// 何もしない。親に渡すと、続くドラッグが届かない。
         #[unsafe(method(mouseDown:))]
-        fn pressed(&self, _event: &NSEvent) {}
+        fn pressed(&self, _event: &NSEvent) {
+            self.ivars().from.set(Some(NSEvent::mouseLocation()));
+        }
 
+        /// 押しただけのつもりでも、少しは動く。`SLIP` を超えたら運び始める。
         #[unsafe(method(mouseDragged:))]
         fn dragged(&self, event: &NSEvent) {
-            if !is_dragged() {
+            let now = NSEvent::mouseLocation();
+            let has_left =
+                |from: CGPoint| (now.x - from.x).hypot(now.y - from.y) > SLIP;
+            if self.ivars().from.get().is_some_and(has_left) && !is_dragged() {
+                self.ivars().from.set(None);
                 self.carry(event);
+            }
+        }
+
+        #[unsafe(method(mouseUp:))]
+        fn released(&self, _event: &NSEvent) {
+            let is_click = self.ivars().from.take().is_some();
+            if is_click && self.offer().can_play {
+                (self.offer().tell)(Press::Play);
             }
         }
     }
@@ -141,13 +166,13 @@ define_class!(
 
         #[unsafe(method(draggingSession:endedAtPoint:operation:))]
         fn ended(&self, _: &NSDraggingSession, _: CGPoint, done: NSDragOperation) {
-            self.ivars().crab.setHidden(false);
+            self.offer().crab.setHidden(false);
             let is_back = HELD.with_borrow(|held| held.as_ref().is_some_and(|held| held.is_back.get()));
             if is_back || done == NSDragOperation::None {
                 self.let_go(false);
-                (self.ivars().tell)(Press::Returned);
+                (self.offer().tell)(Press::Returned);
             } else {
-                (self.ivars().tell)(Press::Given);
+                (self.offer().tell)(Press::Given);
             }
             // 知らせが先に片付いていると、ここで自分も消える。最後に呼ぶ。
             HELD.set(None);
@@ -309,11 +334,14 @@ impl Handle {
     /// `tip` は、ドラッグできることの案内。
     pub fn new(place: Rect, offer: Offer, tip: &str, mtm: MainThreadMarker) -> Retained<Self> {
         let can_drag = !offer.files.is_empty();
-        let this = Self::alloc(mtm).set_ivars(offer);
+        let this = Self::alloc(mtm).set_ivars(HandleState {
+            offer,
+            from: Cell::new(None),
+        });
         let handle: Retained<Self> =
             // SAFETY: `NSView` の決まった初期化を呼ぶだけ。
             unsafe { msg_send![super(this), initWithFrame: rect(place)] };
-        handle.addSubview(&handle.ivars().photo);
+        handle.addSubview(&handle.offer().photo);
         if can_drag {
             // 見た目で伝わるので、案内は VoiceOver にだけ出す。
             name(&handle, tip);
@@ -327,21 +355,25 @@ impl Handle {
         handle
     }
 
+    fn offer(&self) -> &Offer {
+        &self.ivars().offer
+    }
+
     /// 少し浮かせて、つかめることを示す。
     fn lift(&self, is_up: bool) {
         let to = CGPoint::new(0.0, if is_up { 0.0 } else { LIFT });
         NSAnimationContext::beginGrouping();
         NSAnimationContext::currentContext().setDuration(0.16);
         // SAFETY: `animator` は、同じクラスのものとして扱える代わりを返す。
-        let photo: Retained<NSView> = unsafe { msg_send![&*self.ivars().photo, animator] };
+        let photo: Retained<NSView> = unsafe { msg_send![&*self.offer().photo, animator] };
         photo.setFrameOrigin(to);
         NSAnimationContext::endGrouping();
     }
 
     /// 写真を渡している間は、カニの手元から消す。
     fn let_go(&self, is_gone: bool) {
-        self.ivars().photo.setHidden(is_gone);
-        self.ivars().crab.open(is_gone);
+        self.offer().photo.setHidden(is_gone);
+        self.offer().crab.open(is_gone);
         if let Some(window) = self.window() {
             window.invalidateShadow();
         }
@@ -353,7 +385,7 @@ impl Handle {
             image,
             photo,
             ..
-        } = self.ivars();
+        } = self.offer();
         let mut place = photo.frame();
         if let Some(size) = image.as_ref().map(|image| image.size()) {
             // 枠いっぱいに渡すと、細長い絵が引き伸ばされる。
@@ -383,7 +415,7 @@ impl Handle {
         let (Some(window), false) = (self.window(), items.is_empty()) else {
             return;
         };
-        let crab = &self.ivars().crab;
+        let crab = &self.offer().crab;
         let twin = crab.twin();
         let place = window.convertRectToScreen(crab.convertRect_toView(crab.bounds(), None));
         let (net, is_back) = net(window.frame(), twin.clone(), self.mtm());
@@ -395,7 +427,7 @@ impl Handle {
         }));
         twin.open(true);
         crab.setHidden(true);
-        (self.ivars().tell)(Press::Taken);
+        (self.offer().tell)(Press::Taken);
         self.beginDraggingSessionWithItems_event_source(
             &NSArray::from_retained_slice(&items),
             event,

@@ -10,11 +10,13 @@ mod grip;
 mod handle;
 mod hud;
 mod parts;
+mod player;
 mod screen;
 mod selection;
 
 pub use frame::Frame;
 pub use hud::{Content, Hud, Message, Mood, Press, Spot};
+pub use player::Film;
 pub use screen::Screen;
 pub use selection::{Choice, Selection};
 

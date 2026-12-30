@@ -27,7 +27,7 @@
     "record": "Trascina e rilascia per registrare",
     "cancel": "Esc per annullare",
     "stop": "Interrompi",
-    "carry": "Trascina per spostare l’area registrata",
+    "carry": "Trascina per spostare l’area registrata (o ⌘ + trascina all’interno)",
     "drag": "Trascina la miniatura in un’altra app",
     "saveHere": "Salva qui"
   },
@@ -37,7 +37,8 @@
     "fellBack": "Salvato come MP4",
     "converting": "Conversione in GIF",
     "show": "Mostra nel Finder",
-    "forAgent": "Per l’agente",
+    "play": "Riproduci",
+    "pause": "Pausa",
     "makingFrames": "Copia per l’agente",
     "copiedForAgent": "Copiato per l’agente",
     "onlyVideo": "Copiato solo il video",

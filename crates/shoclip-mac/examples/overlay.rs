@@ -7,7 +7,7 @@ fn main() {
     use shoclip_core::geometry::Point;
     use shoclip_core::language::Language;
     use shoclip_mac::overlay::{
-        Content, Message, Mood, Press, Screen, draw_catch, draw_hud, draw_selection,
+        Content, Film, Message, Mood, Press, Screen, draw_catch, draw_hud, draw_selection,
     };
     use shoclip_mac::thumbnail::Thumbnail;
     use shoclip_service::texts::{Texts, fill};
@@ -34,7 +34,6 @@ fn main() {
     save("bar.png", draw_hud(&recording, mtm));
     save("catch.png", draw_catch(293.0, 190.0, mtm));
     let file = [std::path::PathBuf::from("clip")];
-    let agent = Some((notice.for_agent.as_str(), Press::CopyForAgent));
     let elsewhere = Some((notice.save_elsewhere.as_str(), Press::SaveElsewhere));
     let show = Some(notice.show.as_str());
     let card = |name: &str, title: Option<&str>, message: Message<'_>| {
@@ -52,33 +51,23 @@ fn main() {
         ..Message::default()
     };
     let video = || Message {
-        length: Some("0:12"),
-        room: &notice.for_agent,
+        film: Some(Film {
+            seconds: Some(12.0),
+            play: &notice.play,
+            pause: &notice.pause,
+        }),
         ..image()
     };
     card("image.png", None, image());
-    let done = Message {
-        button: agent,
-        ..video()
-    };
-    card("video.png", None, done);
-    let grabs = Content::Message(Message {
-        button: agent,
-        ..video()
-    });
-    check_parts(&grabs, mtm);
-    let stopped = Message {
-        button: agent,
-        ..video()
-    };
+    card("video.png", None, video());
+    check_parts(&Content::Message(video()), mtm);
     let title = fill(&notice.stopped, &[("minutes", "10")]);
-    card("stopped.png", Some(&title), stopped);
+    card("stopped.png", Some(&title), video());
     let wait = Message {
         mood: Mood::Busy,
         progress: Some(0.62),
-        length: None,
         reveal: None,
-        ..video()
+        ..image()
     };
     card("wait.png", Some(&notice.converting), wait);
     let fail = Message {
@@ -110,7 +99,8 @@ fn check_parts(content: &shoclip_mac::overlay::Content<'_>, mtm: objc2::MainThre
         (80.0, 115.0, "ShoClipHandle"),
         (108.0, 170.0, "ShoClipGrip"),
         (16.0, 166.0, "ShoClipButton"),
-        (190.0, 166.0, "ShoClipButton"),
+        (16.0, 205.0, "ShoClipButton"),
+        (90.0, 205.0, "ShoClipSlider"),
     ] {
         let found = shoclip_mac::overlay::part_at(content, x, y, mtm);
         assert_eq!(found, part, "{x}, {y}");

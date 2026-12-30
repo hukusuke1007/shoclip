@@ -27,7 +27,7 @@
     "record": "ドラッグして離すと、録画が始まる",
     "cancel": "Esc で取り消し",
     "stop": "停止",
-    "carry": "ドラッグして、録画する範囲を動かす",
+    "carry": "ドラッグして、録画する範囲を動かす（枠の中は ⌘ + ドラッグ）",
     "drag": "縮小画像を、ほかのアプリへドラッグできます",
     "saveHere": "ここに保存"
   },
@@ -37,7 +37,8 @@
     "fellBack": "MP4 で保存",
     "converting": "GIF に変換中",
     "show": "Finder に表示",
-    "forAgent": "エージェント用",
+    "play": "再生",
+    "pause": "一時停止",
     "makingFrames": "エージェント用にコピー中",
     "copiedForAgent": "エージェント用にコピー済み",
     "onlyVideo": "動画だけコピー済み",

@@ -27,7 +27,7 @@
     "record": "拖移后松开即可开始录制",
     "cancel": "按 Esc 取消",
     "stop": "停止",
-    "carry": "拖移以移动录制区域",
+    "carry": "拖移以移动录制区域（区域内按住 ⌘ 拖移）",
     "drag": "可将缩略图拖移到其他 App",
     "saveHere": "保存到这里"
   },
@@ -37,7 +37,8 @@
     "fellBack": "存为 MP4",
     "converting": "正在转换为 GIF",
     "show": "在访达中显示",
-    "forAgent": "给智能体",
+    "play": "播放",
+    "pause": "暂停",
     "makingFrames": "正在为智能体拷贝",
     "copiedForAgent": "已为智能体拷贝",
     "onlyVideo": "仅拷贝了视频",

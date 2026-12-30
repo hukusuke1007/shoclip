@@ -14,7 +14,8 @@ use super::grip::{Grip, Moves};
 use super::handle::{Handle, LIFT, Offer};
 use super::hud::{Made, Message, Mood, Press};
 use super::parts::{Boxed, Button, Color, EDGE, RADIUS, edge, fill, label, name, rect, text};
-use crate::glyph::{AGENT, CHECK, FOLDER, glyph};
+use super::player::{BAR, player as new_player};
+use crate::glyph::{CHECK, FOLDER, glyph};
 
 const PHOTO: f64 = 216.0;
 const TAG: f64 = 24.0;
@@ -39,20 +40,14 @@ pub(super) fn card(
     let has_photo = message.thumbnail.is_some() || !message.files.is_empty();
     let button = |title: &str, what: Press| {
         let button = new_button(title, what, press, mtm);
-        if what == Press::CopyForAgent {
-            button.setImage(Some(&glyph(AGENT, 16.0, 5.0, Color::DARK.ns())));
-            button.setImagePosition(NSCellImagePosition::ImageLeading);
-            button.setImageHugsTitle(true);
-        }
         let width = button.width();
         button.setFrameSize(CGSize::new(width, BUTTON));
         button
     };
     let aside = message.button.map(|(title, what)| button(title, what));
-    let room = (!message.room.is_empty()).then(|| button(message.room, Press::CopyForAgent));
-    let wide = [&aside, &room].into_iter().flatten();
-    let wide = wide.map(|button| button.frame().size.width);
-    let wide = wide.fold(PHOTO, |wide, width| wide.max(PHOTO / 2.0 + ASIDE + width));
+    let wide = aside.as_ref().map_or(PHOTO, |button| {
+        PHOTO.max(PHOTO / 2.0 + ASIDE + button.frame().size.width)
+    });
 
     let widest = if has_photo { wide - GAP * 2.0 } else { WIDEST };
     let tag = message
@@ -65,21 +60,35 @@ pub(super) fn card(
         (long.max(CRAB) / 2.0, TAG + UNDER)
     };
     let size = CGSize::new(if has_photo { wide } else { middle * 2.0 }, top + CRAB);
+    let has_bar = message.film.is_some_and(|film| film.seconds.is_some());
+    let under = if has_bar { BAR } else { 0.0 };
     let view = Grip::new(
-        Rect::new(0.0, 0.0, size.width, size.height),
+        Rect::new(0.0, 0.0, size.width, size.height + under),
         Moves::Window,
         mtm,
     );
     let crab = Crab::new(middle - CRAB / 2.0, top, message.mood == Mood::Sad, mtm);
 
-    let mut progress = None;
+    let (mut progress, mut player) = (None, None);
     if has_photo {
-        let (photo, image) = photo(message, mtm);
+        let (photo, stage, image) = photo(message, mtm);
         if let Some(tag) = tag {
             tag.setFrameOrigin(CGPoint::new(GAP, GAP));
             photo.addSubview(&tag);
         }
         progress = message.progress.map(|value| track(value, &photo, mtm));
+        if let (Some(film), Some(file)) = (message.film, message.files.first()) {
+            let place = Rect::new(0.0, size.height, PHOTO, BAR);
+            let on = (&**photo, stage);
+            player = Some(new_player(
+                film,
+                file.clone(),
+                on,
+                (&view, place),
+                press,
+                mtm,
+            ));
+        }
         let place = Rect::new(0.0, 0.0, PHOTO, LIFT + height(message.thumbnail));
         let offer = Offer {
             files: message.files.to_vec(),
@@ -87,6 +96,7 @@ pub(super) fn card(
             photo,
             crab: crab.clone(),
             tell: press.clone(),
+            can_play: message.film.is_some(),
         };
         view.addSubview(&Handle::new(place, offer, message.tip, mtm));
     } else if let Some(tag) = tag {
@@ -114,6 +124,7 @@ pub(super) fn card(
         time: None,
         progress,
         crab: (message.mood == Mood::Busy).then_some(crab),
+        player,
     }
 }
 
@@ -145,7 +156,7 @@ fn height(image: Option<&CGImage>) -> f64 {
 fn photo(
     message: &Message<'_>,
     mtm: MainThreadMarker,
-) -> (Retained<Boxed>, Option<Retained<NSImage>>) {
+) -> (Retained<Boxed>, Retained<Boxed>, Option<Retained<NSImage>>) {
     let tall = height(message.thumbnail);
     let photo = Boxed::new(Rect::new(0.0, LIFT, PHOTO, tall), mtm);
     let paper = Boxed::new(Rect::new(0.0, 0.0, PHOTO, tall), mtm);
@@ -175,23 +186,10 @@ fn photo(
         picture.setAlphaValue(if is_busy { 0.55 } else { 1.0 });
         back.addSubview(&picture);
     }
-    if let Some(length) = message.length {
-        let font = NSFont::monospacedDigitSystemFontOfSize_weight(12.0, 0.0);
-        let length = label(length, &font, Color::WHITE, mtm);
-        let CGSize { width, height } = length.frame().size;
-        let place = Rect::new(
-            PHOTO - GAP - width - 8.0,
-            tall - GAP - 18.0,
-            width + 8.0,
-            18.0,
-        );
-        let badge = Boxed::new(place, mtm);
-        fill(&badge, &Color::BLACK.fade(0.78), 4.0);
-        length.setFrameOrigin(CGPoint::new(4.0, (18.0 - height) / 2.0));
-        badge.addSubview(&length);
-        photo.addSubview(&badge);
-    }
-    (photo, image)
+    // 再生するときに、動画を絵の上に重ねる。
+    let stage = Boxed::new(Rect::new(-1.0, -1.0, width + 2.0, tall_inside + 2.0), mtm);
+    back.addSubview(&stage);
+    (photo, stage, image)
 }
 
 /// 写真の左上に載せる札。

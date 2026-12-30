@@ -1,8 +1,13 @@
+use std::cell::Cell;
+use std::ptr::NonNull;
 use std::rc::Rc;
 
+use block2::RcBlock;
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
-use objc2_app_kit::NSPopUpMenuWindowLevel;
+use objc2_app_kit::{NSCursor, NSEvent, NSEventModifierFlags, NSPopUpMenuWindowLevel};
+use objc2_core_foundation::{CGPoint, CGRect};
+use objc2_foundation::{NSRunLoop, NSRunLoopCommonModes, NSTimer};
 use shoclip_core::geometry::Rect;
 
 use super::grip::{Grip, Moves};
@@ -12,10 +17,13 @@ use super::screen::Screen;
 
 /// 枠と範囲の間。範囲の端にある文字と枠が重ならない。
 const GAP: f64 = 1.0;
-const LINE: f64 = 3.0;
+const LINE: f64 = 2.0;
 
 /// 範囲の端から外へ、つかめる幅。
 const REACH: f64 = 10.0;
+
+/// ⌘ を押しているかを見る間隔（秒）。キーの知らせを受け取るには、別の許可が要る。
+const LOOK: f64 = 0.05;
 
 /// 録画中の赤い枠。つかむと範囲を動かせる。録画には映らない。片付けると消える。
 pub struct Frame {
@@ -24,6 +32,9 @@ pub struct Frame {
     ///
     /// 1枚で範囲ごと覆うと、範囲の中のアプリを操作できない。
     edges: [Retained<Panel>; 4],
+    /// 範囲の中の、つかめる所。⌘ を押している間だけマウスを受け取り、ふだんは下のアプリに通す。
+    inside: Retained<Panel>,
+    watch: Retained<NSTimer>,
 }
 
 impl Frame {
@@ -34,11 +45,15 @@ impl Frame {
         press: &Rc<dyn Fn(Press)>,
         mtm: MainThreadMarker,
     ) -> Self {
-        let new = || {
+        let new = |level: isize| {
             let place = rect(Rect::new(0.0, 0.0, 0.0, 0.0));
-            Panel::new(place, NSPopUpMenuWindowLevel, false, mtm)
+            Panel::new(place, level, false, mtm)
         };
-        let line = new();
+        let grip = || {
+            let place = Rect::new(0.0, 0.0, 0.0, 0.0);
+            Grip::new(place, Moves::Region(press.clone()), mtm)
+        };
+        let line = new(NSPopUpMenuWindowLevel);
         line.setIgnoresMouseEvents(true);
         let border = Boxed::new(Rect::new(0.0, 0.0, 0.0, 0.0), mtm);
         border.setWantsLayer(true);
@@ -49,18 +64,25 @@ impl Frame {
         }
         line.setContentView(Some(&border));
         let edges = [(); 4].map(|()| {
-            let edge = new();
+            let edge = new(NSPopUpMenuWindowLevel);
             edge.catch_mouse();
-            let grip = Grip::new(
-                Rect::new(0.0, 0.0, 0.0, 0.0),
-                Moves::Region(press.clone()),
-                mtm,
-            );
-            edge.setContentView(Some(&grip));
+            edge.setContentView(Some(&grip()));
             edge
         });
-        let frame = Self { line, edges };
+        // 停止ボタンが範囲の中にあっても押せるように、その下に置く。
+        let inside = new(NSPopUpMenuWindowLevel - 1);
+        inside.setIgnoresMouseEvents(true);
+        let hold = grip();
+        inside.setContentView(Some(&hold));
+        let watch = watch(inside.clone(), hold);
+        let frame = Self {
+            line,
+            edges,
+            inside,
+            watch,
+        };
         frame.move_to(screen, region);
+        frame.inside.orderFrontRegardless();
         frame.line.orderFrontRegardless();
         for edge in &frame.edges {
             edge.orderFrontRegardless();
@@ -74,11 +96,14 @@ impl Frame {
         for (edge, at) in self.edges.iter().zip(edges(region, screen.whole())) {
             place(edge, at);
         }
+        place(&self.inside, region);
     }
 }
 
 impl Drop for Frame {
     fn drop(&mut self) {
+        self.watch.invalidate();
+        self.inside.orderOut(None);
         self.line.orderOut(None);
         for edge in &self.edges {
             edge.orderOut(None);
@@ -86,7 +111,52 @@ impl Drop for Frame {
     }
 }
 
-/// つかめる所。上、下、左、右の順で、重ならない。
+/// ⌘ を押している間だけ、`inside` でマウスを受け取る。
+fn watch(inside: Retained<Panel>, hold: Retained<Grip>) -> Retained<NSTimer> {
+    let is_catching = Cell::new(false);
+    let look = RcBlock::new(move |_: NonNull<NSTimer>| {
+        let catches = catches(NSEvent::modifierFlags_class(), hold.is_held());
+        if catches == is_catching.replace(catches) {
+            return;
+        }
+        if catches {
+            inside.catch_mouse();
+        } else {
+            inside.setIgnoresMouseEvents(true);
+        }
+        // マウスを動かさずに ⌘ を押したときは、入った知らせが届かない。
+        if holds(inside.frame(), NSEvent::mouseLocation()) {
+            let hand = if catches {
+                NSCursor::openHandCursor()
+            } else {
+                NSCursor::arrowCursor()
+            };
+            hand.set();
+        }
+    });
+    // SAFETY: メインスレッドの処理の輪に載せるので、`look` もメインスレッドで動く。
+    unsafe {
+        let timer = NSTimer::timerWithTimeInterval_repeats_block(LOOK, true, &look);
+        NSRunLoop::currentRunLoop().addTimer_forMode(&timer, NSRunLoopCommonModes);
+        timer
+    }
+}
+
+fn holds(area: CGRect, at: CGPoint) -> bool {
+    let (x, y) = (at.x - area.origin.x, at.y - area.origin.y);
+    (0.0..area.size.width).contains(&x) && (0.0..area.size.height).contains(&y)
+}
+
+/// ほかの修飾キーも押していれば、ショートカットの途中とみなす。動かしている間は、⌘ を離しても続ける。
+fn catches(keys: NSEventModifierFlags, is_held: bool) -> bool {
+    let all = NSEventModifierFlags::Command
+        | NSEventModifierFlags::Shift
+        | NSEventModifierFlags::Option
+        | NSEventModifierFlags::Control;
+    is_held || keys & all == NSEventModifierFlags::Command
+}
+
+/// 枠の外側の、つかめる所。上、下、左、右の順で、重ならない。
 fn edges(region: Rect, screen: Rect) -> [Rect; 4] {
     let outer = around(region, REACH, screen);
     let line = around(region, GAP + LINE, screen);
@@ -120,7 +190,7 @@ mod tests {
     fn the_line_is_outside_the_region() {
         let frame = around(Rect::new(100.0, 200.0, 300.0, 150.0), GAP + LINE, SCREEN);
 
-        assert_eq!(frame, Rect::new(96.0, 196.0, 308.0, 158.0));
+        assert_eq!(frame, Rect::new(97.0, 197.0, 306.0, 156.0));
     }
 
     #[test]
@@ -142,6 +212,17 @@ mod tests {
                 Rect::new(401.0, 199.0, 9.0, 152.0),
             ]
         );
+    }
+
+    #[test]
+    fn the_inside_is_grabbed_only_with_command() {
+        let command = NSEventModifierFlags::Command;
+
+        assert!(!catches(NSEventModifierFlags::empty(), false));
+        assert!(catches(command, false));
+        assert!(catches(command | NSEventModifierFlags::CapsLock, false));
+        assert!(!catches(command | NSEventModifierFlags::Shift, false));
+        assert!(catches(NSEventModifierFlags::empty(), true));
     }
 
     #[test]
