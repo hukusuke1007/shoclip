@@ -281,7 +281,7 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
               onChange={(appearance) => send({ type: "set-appearance", appearance })}
               note={note("set-appearance")}
             />
-            <Group>
+            <Group title={texts.settings.basics}>
               <div className="row">
                 <label htmlFor="language">{texts.settings.language}</label>
                 <Popup

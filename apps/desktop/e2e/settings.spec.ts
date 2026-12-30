@@ -25,8 +25,9 @@ test("初めの設定は、PNG、MP4、30 fps、デスクトップ、⇧⌘6 と
   await expect(shortcut(page)).toHaveText("⇧⌘7");
   await expect(imageShortcut(page)).toHaveText("⇧⌘6");
   await open(page, "一般");
-  await expect(popup(page, "表示言語")).toHaveValue("auto");
-  await expect(page.getByRole("checkbox", { name: "ログイン時に開く" })).not.toBeChecked();
+  const basics = part(page, "言語と起動");
+  await expect(popup(basics, "表示言語")).toHaveValue("auto");
+  await expect(basics.getByRole("checkbox", { name: "ログイン時に開く" })).not.toBeChecked();
 });
 
 test("左の一覧は、マウスを載せると色が変わり、選んでいるものとは違う色になる", async ({ page }) => {
