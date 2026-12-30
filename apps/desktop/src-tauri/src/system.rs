@@ -22,7 +22,8 @@ use shoclip_core::language::Language;
 use shoclip_core::session::{Event, Kind};
 use shoclip_core::shortcut::{Purpose, Shortcut};
 use shoclip_mac::clipboard::{self, Picture};
-use shoclip_mac::{sound, system_keys};
+use shoclip_mac::sound::Sound;
+use shoclip_mac::system_keys;
 use shoclip_service::{Failure, Offer, Service, System};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{
@@ -305,10 +306,12 @@ pub fn release(app: &AppHandle, key: &str) {
     }
 }
 
-/// 画像を撮った音。通しの確認では鳴らさない。
-pub fn play_shutter() {
-    if !is_driven() {
-        sound::shutter();
+/// 通しの確認では鳴らさず、名前だけを出す。
+pub fn play(sound: Sound) {
+    if is_driven() {
+        println!("音 {sound:?}");
+    } else {
+        sound.play();
     }
 }
 

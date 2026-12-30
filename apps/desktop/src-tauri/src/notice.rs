@@ -12,6 +12,8 @@ use crate::store::is_image;
 
 pub enum Notice<'a> {
     Converting,
+    /// 範囲の大きさを変えた録画を、1つにまとめている
+    Joining,
     Saved {
         file: &'a PathBuf,
         note: Option<Note>,
@@ -59,6 +61,7 @@ impl Notice<'_> {
         let say = &texts.notice;
         let title = match self {
             Self::Converting => Some(say.converting.clone()),
+            Self::Joining => Some(say.joining.clone()),
             Self::Saved { note: None, .. } => None,
             Self::Saved {
                 note: Some(note), ..
@@ -84,7 +87,7 @@ impl Notice<'_> {
     pub fn message<'a>(&'a self, text: &'a Text, thumbnail: Option<&'a Thumbnail>) -> Message<'a> {
         let say = &text.texts.notice;
         let mood = match self {
-            Self::Converting => Mood::Busy,
+            Self::Converting | Self::Joining => Mood::Busy,
             Self::Unsaved { .. }
             | Self::NotRecorded { .. }
             | Self::Lost
@@ -113,7 +116,7 @@ impl Notice<'_> {
             tip: &text.texts.screen.drag,
             title: text.title.as_deref(),
             mood,
-            progress: matches!(self, Self::Converting).then_some(0.0),
+            progress: matches!(self, Self::Converting | Self::Joining).then_some(0.0),
             reveal: is_saved.then_some(&say.show),
             trash: is_saved.then_some(&text.trash),
             button,
@@ -124,14 +127,14 @@ impl Notice<'_> {
     pub fn files(&self) -> &[PathBuf] {
         match self {
             Self::Saved { file, .. } | Self::Unsaved { file } => std::slice::from_ref(*file),
-            Self::Converting | Self::NotRecorded { .. } | Self::Lost => &[],
+            Self::Converting | Self::Joining | Self::NotRecorded { .. } | Self::Lost => &[],
         }
     }
 
     /// 出しておく長さ。`None` なら、次の知らせまで出しておく。
     pub const fn seconds(&self) -> Option<u64> {
         match self {
-            Self::Converting => None,
+            Self::Converting | Self::Joining => None,
             // 読んで、押すまでの時間を取る。閉じても、メニューから保存できる。
             Self::Unsaved { .. } | Self::NotRecorded { .. } => Some(20),
             // 渡す先のアプリを探して、つかむまでの時間を取る。

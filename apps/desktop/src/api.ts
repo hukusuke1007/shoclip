@@ -28,6 +28,8 @@ export interface Settings {
   hasTrashShortcut: boolean;
   /** 画像を保存したら、音を鳴らすか */
   playsSound: boolean;
+  /** 録画を始めたときと、動画を保存したときに、音を鳴らすか */
+  playsVideoSound: boolean;
   opensAtLogin: boolean;
   /** `null` なら OS に合わせる */
   language: Language | null;
@@ -87,7 +89,7 @@ export type SettingsRequest =
   | { type: "set-shortcut"; kind: Purpose; shortcut: Shortcut }
   | { type: "reset-shortcut"; kind: Purpose }
   | { type: "wait-for-keys"; waits: boolean }
-  | { type: "set-sound"; plays: boolean }
+  | { type: "set-sound"; kind: Kind; plays: boolean }
   | { type: "set-login"; opens: boolean }
   | { type: "set-language"; language: Language | null }
   | { type: "set-check-updates"; checks: boolean }

@@ -1,6 +1,8 @@
 //! 画面の範囲を撮り、できたファイルと、かかった時間を出す。実機で確かめるときに使う。
 //!
 //! `cargo run --release -p shoclip-mac --example record -- <画面の番号> <x> <y> <幅> <高さ> <倍率> <fps> <秒> <書き先.mp4> [gif]`
+//!
+//! `WIDEN="<x> <y> <幅> <高さ> / …"` を渡すと、秒数をその数で割り、範囲をその順に変えていく。
 
 #[cfg(target_os = "macos")]
 fn main() {
@@ -20,6 +22,7 @@ fn main() {
             Rect::new(number(1), number(2), number(3), number(4)),
             number(5),
         ),
+        scale: number(5),
         rate: arguments[6].parse().expect("fps を渡す"),
         file: file.clone(),
     };
@@ -35,11 +38,36 @@ fn main() {
         match notice {
             Notice::Started => {
                 println!("最初の1枚まで {:?}", at - began);
-                std::thread::sleep(Duration::from_secs_f64(number(7)));
+                let widen = std::env::var("WIDEN").unwrap_or_default();
+                let regions: Vec<Rect> = widen
+                    .split('/')
+                    .filter_map(|one| {
+                        let sides: Vec<f64> = one.split_whitespace().flat_map(str::parse).collect();
+                        let [x, y, width, height] = sides[..] else {
+                            return None;
+                        };
+                        Some(Rect::new(x, y, width, height))
+                    })
+                    .collect();
+                #[allow(clippy::cast_precision_loss)]
+                let each = Duration::from_secs_f64(number(7) / (regions.len() + 1) as f64);
+                for region in regions {
+                    std::thread::sleep(each);
+                    recording.resize_to(region);
+                }
+                std::thread::sleep(each);
                 asked = Instant::now();
                 recording.stop();
             }
             Notice::Ended(result) => {
+                if let Ok(take) = &result
+                    && take.parts.len() > 1
+                {
+                    let (whole, began) = (file.with_extension("whole.mp4"), Instant::now());
+                    let of = (shot.scale, shot.rate);
+                    let joined = shoclip_mac::join::join(take, of, &whole, |_| {});
+                    println!("まとめる {joined:?} {:?}", began.elapsed());
+                }
                 println!(
                     "止めてから {:?}: {result:?}",
                     at.saturating_duration_since(asked)

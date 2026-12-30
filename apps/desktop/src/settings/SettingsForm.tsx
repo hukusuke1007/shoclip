@@ -181,6 +181,20 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
       </>
     );
   };
+  const sound = (kind: Kind, name: string) => {
+    const request = refused?.request;
+    return (
+      <>
+        <Switch
+          isOn={kind === "video" ? settings.playsVideoSound : settings.playsSound}
+          onChange={(plays) => send({ type: "set-sound", kind, plays })}
+        >
+          {name}
+        </Switch>
+        {request?.type === "set-sound" && request.kind === kind && note("set-sound")}
+      </>
+    );
+  };
   const [first, ...others] = LANGUAGES;
   const languages: Choice<Language | "auto">[] = [
     { value: "auto", text: texts.settings.automatic },
@@ -211,13 +225,7 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
               </div>
               {note("set-image-format")}
               {folder("image")}
-              <Switch
-                isOn={settings.playsSound}
-                onChange={(plays) => send({ type: "set-sound", plays })}
-              >
-                {texts.settings.sound}
-              </Switch>
-              {note("set-sound")}
+              {sound("image", texts.settings.sound)}
             </section>
 
             <section aria-labelledby="video-title">
@@ -247,6 +255,7 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
               </div>
               {note("set-rate")}
               {folder("video")}
+              {sound("video", texts.settings.recordSound)}
             </section>
 
             <section aria-labelledby="preview-title">

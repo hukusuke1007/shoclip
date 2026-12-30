@@ -1,4 +1,4 @@
-//! 知らせの写真。どこをつかんでも、ファイルをほかのアプリへドラッグできる。
+//! 知らせの写真。つかむと、ファイルをほかのアプリへドラッグできる。動画なら、角をつかむと大きさを変えられる。
 
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
@@ -20,11 +20,11 @@ use objc2_app_kit::{
 };
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_foundation::{NSArray, NSDictionary, NSPoint, NSRect, NSURL};
-use shoclip_core::geometry::Rect;
+use shoclip_core::geometry::{Point, Rect, Side};
 
 use super::crab::Crab;
 use super::hud::Press;
-use super::parts::{Boxed, Color, Panel, name, png, rect, track};
+use super::parts::{Boxed, Color, Panel, arrow_for, name, png, rect, side_at, track};
 use crate::clipboard::url;
 
 /// マウスを載せると浮く高さ。部品の一番上に、この分を空けておく。
@@ -58,6 +58,12 @@ const AROUND: f64 = 14.0;
 /// 押したまま、これより動かしたらドラッグとみなす。
 const SLIP: f64 = 3.0;
 
+/// 角から、大きさを変えられる長さ。
+const CORNER: f64 = 18.0;
+
+/// 運んでいる写真の、幅の上限。
+const WIDEST: f64 = 216.0;
+
 /// カニに戻すときの操作。写すことにすると、カーソルに「＋」が付く。
 const BACK: NSDragOperation = NSDragOperation::Generic;
 
@@ -74,7 +80,7 @@ pub(super) struct Offer {
     /// 写真を差し出しているカニ
     pub crab: Retained<Crab>,
     pub tell: Rc<dyn Fn(Press)>,
-    /// 押すと再生できるか
+    /// 押すと再生でき、大きさを変えられるか
     pub can_play: bool,
 }
 
@@ -82,6 +88,8 @@ pub(super) struct HandleState {
     offer: Offer,
     /// 押した所。ドラッグを始めたら消す
     from: Cell<Option<CGPoint>>,
+    /// 大きさを変えるためにつかんだ所と角
+    pulled: Cell<Option<(CGPoint, Side)>>,
 }
 
 define_class!(
@@ -117,25 +125,42 @@ define_class!(
 
         #[unsafe(method(mouseEntered:))]
         fn entered(&self, _event: &NSEvent) {
-            NSCursor::openHandCursor().set();
+            self.point();
             self.lift(true);
+        }
+
+        #[unsafe(method(mouseMoved:))]
+        fn moved(&self, _event: &NSEvent) {
+            self.point();
         }
 
         #[unsafe(method(mouseExited:))]
         fn exited(&self, _event: &NSEvent) {
-            NSCursor::arrowCursor().set();
+            if self.ivars().pulled.get().is_none() {
+                NSCursor::arrowCursor().set();
+            }
             self.lift(false);
         }
 
         #[unsafe(method(mouseDown:))]
         fn pressed(&self, _event: &NSEvent) {
-            self.ivars().from.set(Some(NSEvent::mouseLocation()));
+            let at = NSEvent::mouseLocation();
+            if let Some(side) = self.corner(at) {
+                self.ivars().pulled.set(Some((at, side)));
+                (self.offer().tell)(Press::Grab);
+            } else {
+                self.ivars().from.set(Some(at));
+            }
         }
 
         /// 押しただけのつもりでも、少しは動く。`SLIP` を超えたら運び始める。
         #[unsafe(method(mouseDragged:))]
         fn dragged(&self, event: &NSEvent) {
             let now = NSEvent::mouseLocation();
+            if let Some((from, side)) = self.ivars().pulled.get() {
+                let by = Point { x: now.x - from.x, y: from.y - now.y };
+                return (self.offer().tell)(Press::Size(side, by));
+            }
             let has_left =
                 |from: CGPoint| (now.x - from.x).hypot(now.y - from.y) > SLIP;
             if self.ivars().from.get().is_some_and(has_left) && !is_dragged() {
@@ -146,9 +171,22 @@ define_class!(
 
         #[unsafe(method(mouseUp:))]
         fn released(&self, _event: &NSEvent) {
+            if self.ivars().pulled.take().is_some() {
+                return (self.offer().tell)(Press::Release);
+            }
             let is_click = self.ivars().from.take().is_some();
             if is_click && self.offer().can_play {
                 (self.offer().tell)(Press::Play);
+            }
+        }
+    }
+
+    impl Handle {
+        /// トラックパッドのピンチ。
+        #[unsafe(method(magnifyWithEvent:))]
+        fn pinched(&self, event: &NSEvent) {
+            if self.offer().can_play {
+                (self.offer().tell)(Press::Zoom(event.magnification()));
             }
         }
     }
@@ -337,6 +375,7 @@ impl Handle {
         let this = Self::alloc(mtm).set_ivars(HandleState {
             offer,
             from: Cell::new(None),
+            pulled: Cell::new(None),
         });
         let handle: Retained<Self> =
             // SAFETY: `NSView` の決まった初期化を呼ぶだけ。
@@ -348,6 +387,7 @@ impl Handle {
             track(
                 &handle,
                 NSTrackingAreaOptions::MouseEnteredAndExited
+                    | NSTrackingAreaOptions::MouseMoved
                     | NSTrackingAreaOptions::ActiveAlways
                     | NSTrackingAreaOptions::InVisibleRect,
             );
@@ -357,6 +397,22 @@ impl Handle {
 
     fn offer(&self) -> &Offer {
         &self.ivars().offer
+    }
+
+    /// `at` にある角。大きさを変えられなければ `None`。
+    fn corner(&self, at: CGPoint) -> Option<Side> {
+        let window = self.window().filter(|_| self.offer().can_play)?;
+        let area = window.convertRectToScreen(self.convertRect_toView(self.bounds(), None));
+        Some(side_at(area, at, CORNER)).filter(|side| side.is_corner())
+    }
+
+    fn point(&self) {
+        if self.ivars().pulled.get().is_none() {
+            let corner = self.corner(NSEvent::mouseLocation());
+            corner
+                .map_or_else(NSCursor::openHandCursor, arrow_for)
+                .set();
+        }
     }
 
     /// 少し浮かせて、つかめることを示す。
@@ -379,7 +435,8 @@ impl Handle {
         }
     }
 
-    fn items(&self) -> Vec<Retained<NSDraggingItem>> {
+    /// `at` は、つかんだ所。
+    fn items(&self, at: CGPoint) -> Vec<Retained<NSDraggingItem>> {
         let Offer {
             files,
             image,
@@ -387,6 +444,11 @@ impl Handle {
             ..
         } = self.offer();
         let mut place = photo.frame();
+        // 大きくした写真をそのまま運ぶと、落とす先が隠れる。
+        let small = (WIDEST / place.size.width).min(1.0);
+        place.origin.x = at.x - (at.x - place.origin.x) * small;
+        place.origin.y = at.y - (at.y - place.origin.y) * small;
+        place.size = CGSize::new(place.size.width * small, place.size.height * small);
         if let Some(size) = image.as_ref().map(|image| image.size()) {
             // 枠いっぱいに渡すと、細長い絵が引き伸ばされる。
             let scale = (place.size.width / size.width).min(place.size.height / size.height);
@@ -411,7 +473,8 @@ impl Handle {
     }
 
     fn carry(&self, event: &NSEvent) {
-        let items = self.items();
+        let at = self.convertPoint_fromView(event.locationInWindow(), None);
+        let items = self.items(at);
         let (Some(window), false) = (self.window(), items.is_empty()) else {
             return;
         };

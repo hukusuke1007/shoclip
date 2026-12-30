@@ -12,7 +12,8 @@ use objc2_app_kit::{
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_core_graphics::CGImage;
 use objc2_foundation::NSRect;
-use shoclip_core::geometry::{Point, Rect, Size, apart, beside};
+use objc2_quartz_core::CATransaction;
+use shoclip_core::geometry::{Point, Rect, Side, Size, apart, beside};
 
 use super::card::card;
 use super::crab::Crab;
@@ -28,10 +29,18 @@ const PADDING: f64 = 12.0;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Press {
     Stop,
-    /// 撮影範囲をつかんだ
+    /// 撮影範囲、または知らせの写真の角をつかんだ
     Grab,
     /// つかんだ所から、これだけ動かした
     Carry(Point),
+    /// 撮影範囲の端を、つかんだ所から、これだけ動かした
+    Stretch(Side, Point),
+    /// 写真の角を、つかんだ所から、これだけ動かした
+    Size(Side, Point),
+    /// つかんでいた端か角を放した
+    Release,
+    /// 写真の大きさを、これだけの割合で変える。0 なら、そのまま
+    Zoom(f64),
     Reveal,
     /// 再生、または一時停止
     Play,
@@ -110,6 +119,7 @@ pub struct Hud {
     /// 処理中のカニ
     crab: Option<Retained<Crab>>,
     player: Option<Player>,
+    shape: Option<Shape>,
 }
 
 pub(super) struct Made {
@@ -118,6 +128,38 @@ pub(super) struct Made {
     pub progress: Option<(Retained<Boxed>, f64)>,
     pub crab: Option<Retained<Crab>>,
     pub player: Option<Player>,
+    /// 写真の大きさを変えられるときだけある
+    pub shape: Option<Shape>,
+}
+
+/// 写真の大きさを変えたときの、知らせの大きさの決め方。幅は、写真の幅と同じ。
+#[derive(Clone, Copy)]
+pub(super) struct Shape {
+    /// 写真の大きさ
+    pub photo: Size,
+    /// 縁の、両側を合わせた幅。写真を大きくしても変わらない
+    pub around: f64,
+    /// 写真の上と下にあるものの高さ
+    pub rest: f64,
+    /// いちばん小さい幅
+    pub least: f64,
+}
+
+impl Shape {
+    /// 幅が1増えると、高さが増える分。
+    fn slope(&self) -> f64 {
+        (self.photo.height - self.around) / (self.photo.width - self.around)
+    }
+
+    /// 幅を `width` に近づけたときの大きさ。`area` に収まる。
+    fn size(&self, width: f64, area: CGSize) -> CGSize {
+        let slope = self.slope();
+        let tallest = (area.height - self.rest - self.around) / slope + self.around;
+        let most = area.width.min(tallest).floor().max(self.least);
+        let width = width.round().clamp(self.least, most);
+        let photo = (width - self.around).mul_add(slope, self.around);
+        CGSize::new(width, photo.round() + self.rest)
+    }
 }
 
 impl Hud {
@@ -138,6 +180,7 @@ impl Hud {
             progress,
             crab,
             player,
+            shape,
         } = make(content, press, mtm);
         let size = view.frame().size;
         let size = Size {
@@ -177,6 +220,7 @@ impl Hud {
             progress,
             crab,
             player,
+            shape,
         }
     }
 
@@ -201,6 +245,54 @@ impl Hud {
         frame.origin.x += by.x;
         frame.origin.y -= by.y;
         self.panel.setFrameOrigin(within(frame, from.area));
+    }
+
+    /// 写真の `side` の角を、`from` のときから `by` だけ動かした大きさにする。向かいの角は動かさない。
+    pub fn size(&self, from: Spot, side: Side, by: Point) {
+        let Some(shape) = &self.shape else { return };
+        let (CGRect { origin, size }, area) = (from.frame, from.area);
+        // 縦と横のどちらに動かしても、対角線の上を動いた分にする。
+        let slope = shape.slope();
+        let along = f64::from(side.x) * by.x + f64::from(side.y) * by.y * slope;
+        let new = shape.size(size.width + along / slope.mul_add(slope, 1.0), area.size);
+        let x = if side.x < 0 {
+            size.width - new.width
+        } else {
+            0.0
+        };
+        let y = if side.y > 0 {
+            size.height - new.height
+        } else {
+            0.0
+        };
+        self.fit(CGPoint::new(origin.x + x, origin.y + y), new, area);
+    }
+
+    /// 写真の大きさを、真ん中から `by` の割合だけ変える。
+    pub fn zoom(&self, by: f64) {
+        let (Some(shape), Some(spot)) = (&self.shape, self.spot()) else {
+            return;
+        };
+        let CGRect { origin, size } = spot.frame;
+        let new = shape.size(size.width * (1.0 + by), spot.area.size);
+        let x = origin.x + (size.width - new.width) / 2.0;
+        let y = origin.y + (size.height - new.height) / 2.0;
+        self.fit(CGPoint::new(x, y), new, spot.area);
+    }
+
+    fn fit(&self, origin: CGPoint, size: CGSize, area: CGRect) {
+        let mut frame = CGRect::new(origin, size);
+        frame.origin = within(frame, area);
+        // 映している動画が、遅れて付いてこないようにする。
+        CATransaction::begin();
+        CATransaction::setDisableActions(true);
+        self.panel.setFrame_display(frame, true);
+        CATransaction::commit();
+        self.panel.invalidateShadow();
+        // 縮小画像のままでは、大きくするとぼやける。
+        if let Some(player) = &self.player {
+            player.load();
+        }
     }
 
     pub fn set_time(&self, time: &str) {
@@ -275,6 +367,14 @@ pub fn draw(content: &Content<'_>, mtm: MainThreadMarker) -> Option<Vec<u8>> {
     png(&make(content, Rc::new(|_| ()), mtm).view)
 }
 
+/// 写真の幅を `width` にして描く。見た目の確認に使う。
+#[must_use]
+pub fn draw_sized(content: &Content<'_>, width: f64, mtm: MainThreadMarker) -> Option<Vec<u8>> {
+    let Made { view, shape, .. } = make(content, Rc::new(|_| ()), mtm);
+    view.setFrameSize(shape?.size(width, CGSize::new(2000.0, 2000.0)));
+    png(&view)
+}
+
 /// `x` と `y`（左上から）を押すと受け取る部品の、クラス名。見た目の確認に使う。
 #[must_use]
 pub fn part_at(content: &Content<'_>, x: f64, y: f64, mtm: MainThreadMarker) -> String {
@@ -347,6 +447,7 @@ fn bar(
         progress: None,
         crab: None,
         player: None,
+        shape: None,
     }
 }
 

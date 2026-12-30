@@ -38,7 +38,7 @@ fn the_first_settings_are_the_ones_we_promised() {
             "shortcut": "⇧⌘7", "hasShortcut": true,
             "imageShortcut": "⇧⌘6", "hasImageShortcut": true,
             "trashShortcut": "⇧⌘⌫", "hasTrashShortcut": true,
-            "changedShortcuts": [], "systemUsesKeys": true, "playsSound": true, "opensAtLogin": false,
+            "changedShortcuts": [], "systemUsesKeys": true, "playsSound": true, "playsVideoSound": true, "opensAtLogin": false,
             "language": null, "shownLanguage": "en",
             "checksUpdates": true, "allowsAgents": true,
             "version": "0.1.0",
@@ -62,7 +62,8 @@ fn settings_survive_a_restart() {
         json!({"type": "set-shortcut", "kind": "trash", "shortcut": {
             "control": true, "option": false, "shift": false, "command": true, "key": "KeyX"
         }}),
-        json!({"type": "set-sound", "plays": false}),
+        json!({"type": "set-sound", "kind": "image", "plays": false}),
+        json!({"type": "set-sound", "kind": "video", "plays": false}),
         json!({"type": "set-login", "opens": true}),
         json!({"type": "set-language", "language": "zh-Hant"}),
         json!({"type": "set-check-updates", "checks": false}),
@@ -81,7 +82,7 @@ fn settings_survive_a_restart() {
             "shortcut": "⇧⌘R", "hasShortcut": true,
             "imageShortcut": "⇧⌘6", "hasImageShortcut": true,
             "trashShortcut": "⌃⌘X", "hasTrashShortcut": true,
-            "changedShortcuts": ["video", "trash"], "systemUsesKeys": true, "playsSound": false, "opensAtLogin": true,
+            "changedShortcuts": ["video", "trash"], "systemUsesKeys": true, "playsSound": false, "playsVideoSound": false, "opensAtLogin": true,
             "language": "zh-Hant", "shownLanguage": "zh-Hant",
             "checksUpdates": false, "allowsAgents": false,
             "version": "0.1.0",

@@ -3,14 +3,14 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use shoclip_core::geometry::{Frame, gif_size};
+use shoclip_core::geometry::{Frame, Rect, gif_size};
 use shoclip_core::session::Kind;
 use shoclip_core::settings::{Format, ImageFormat};
 use shoclip_core::trouble::Trouble;
-use shoclip_mac::capture::Shot;
+use shoclip_mac::capture::{Shot, Take};
 use shoclip_mac::clipboard::{self, Picture};
 use shoclip_mac::thumbnail::Thumbnail;
-use shoclip_mac::{gif, sheet, still};
+use shoclip_mac::{gif, join, sheet, still};
 use shoclip_service::Service;
 use shoclip_service::texts::fill;
 
@@ -22,6 +22,34 @@ pub struct Job {
     pub shot: Shot,
     pub format: Format,
     pub stem: String,
+    /// 撮り終えたら入る
+    pub take: Take,
+}
+
+impl Job {
+    /// 途中で範囲の大きさを変えたので、いくつかのファイルに分かれているか。
+    pub fn is_cut(&self) -> bool {
+        self.take.parts.len() > 1
+    }
+
+    /// 1つの動画にまとめて、その範囲と一緒に返す。まとめられなければ、分かれたまま残す。
+    fn whole(&self, progress: impl Fn(f64)) -> Result<(PathBuf, Rect), Trouble> {
+        let Shot {
+            file, scale, rate, ..
+        } = &self.shot;
+        if !self.is_cut() {
+            let part = self.take.parts.first();
+            let region = part.map_or(self.shot.frame.source, |part| part.place);
+            return Ok((file.clone(), region));
+        }
+        let whole = file.with_extension("whole.mp4");
+        let region = join::join(&self.take, (*scale, *rate), &whole, progress)
+            .inspect_err(|_| drop(fs::remove_file(&whole)))?;
+        for part in &self.take.parts {
+            let _ = fs::remove_file(&part.file);
+        }
+        Ok((whole, region))
+    }
 }
 
 /// 保存したものと、その見た目。取り違えないように、組にして渡す。
@@ -52,7 +80,8 @@ impl Clip {
     }
 }
 
-pub type Stored = Result<Saved, Unsaved>;
+/// 置けなかったものは、範囲の大きさを変えた録画なら、いくつかあることがある。
+pub type Stored = Result<Saved, Vec<Unsaved>>;
 
 pub struct Saved {
     pub clip: Clip,
@@ -69,13 +98,31 @@ pub struct Unsaved {
 }
 
 pub fn store(service: &Service, job: Job, id: u64, progress: impl Fn(f64)) -> Stored {
-    let video = job.shot.file;
+    let is_gif = job.format == Format::Gif;
+    // GIF にするときは、まとめるのを前の半分とみなす。
+    let (first, rest) = match (job.is_cut(), is_gif) {
+        (true, true) => (0.5, 0.5),
+        _ => (1.0, 1.0),
+    };
+    let (video, region) = match job.whole(|value| progress(value * first)) {
+        Ok(whole) => whole,
+        Err(error) => {
+            eprintln!("1つにまとめられませんでした: {error:?}");
+            let parts = job.take.parts.into_iter().map(|part| Unsaved {
+                thumbnail: Thumbnail::of(&part.file),
+                file: part.file,
+                stem: job.stem.clone(),
+            });
+            return Err(parts.collect());
+        }
+    };
+    let progress = |value: f64| progress(value.mul_add(rest, 1.0 - rest));
     let thumbnail = Thumbnail::of(&video);
     let mut file = video.clone();
     let mut fell_back = false;
-    if job.format == Format::Gif {
+    if is_gif {
         let made = service.files().recording(id, Format::Gif.extension());
-        match gif::convert(&video, gif_size(job.shot.frame.source), &made, progress) {
+        match gif::convert(&video, gif_size(region), &made, progress) {
             Ok(()) => {
                 let _ = fs::remove_file(&video);
                 file = made;
@@ -99,7 +146,8 @@ pub fn store(service: &Service, job: Job, id: u64, progress: impl Fn(f64)) -> St
 pub fn keep(service: &Service, job: &Job) -> Result<PathBuf, Trouble> {
     service.files().sweep();
     let to = service.files().fresh_frame(&job.stem, "mp4");
-    fs::rename(&job.shot.file, &to).map_err(|_| Trouble::NotWritten)?;
+    let (video, _) = job.whole(|_| ())?;
+    fs::rename(video, &to).map_err(|_| Trouble::NotWritten)?;
     Ok(to)
 }
 
@@ -120,7 +168,7 @@ fn place(service: &Service, unsaved: Unsaved, fell_back: bool) -> Stored {
         }),
         Err(error) => {
             eprintln!("保存できませんでした: {}", error.0);
-            Err(unsaved)
+            Err(vec![unsaved])
         }
     }
 }

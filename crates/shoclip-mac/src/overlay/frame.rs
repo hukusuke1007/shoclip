@@ -10,6 +10,7 @@ use objc2_core_foundation::{CGPoint, CGRect};
 use objc2_foundation::{NSRunLoop, NSRunLoopCommonModes, NSTimer};
 use shoclip_core::geometry::Rect;
 
+use super::edge::Edge;
 use super::grip::{Grip, Moves};
 use super::hud::Press;
 use super::parts::{Boxed, Color, Panel, rect};
@@ -25,7 +26,7 @@ const REACH: f64 = 10.0;
 /// ⌘ を押しているかを見る間隔（秒）。キーの知らせを受け取るには、別の許可が要る。
 const LOOK: f64 = 0.05;
 
-/// 録画中の赤い枠。つかむと範囲を動かせる。録画には映らない。片付けると消える。
+/// 録画中の赤い枠。つかむと範囲の大きさを変えられる。録画には映らない。片付けると消える。
 pub struct Frame {
     line: Retained<Panel>,
     /// 上、下、左、右の、つかめる所。見えない窓を枠に重ねる。
@@ -35,6 +36,8 @@ pub struct Frame {
     /// 範囲の中の、つかめる所。⌘ を押している間だけマウスを受け取り、ふだんは下のアプリに通す。
     inside: Retained<Panel>,
     watch: Retained<NSTimer>,
+    /// 撮影範囲（macOS の座標）
+    region: Rc<Cell<CGRect>>,
 }
 
 impl Frame {
@@ -49,10 +52,7 @@ impl Frame {
             let place = rect(Rect::new(0.0, 0.0, 0.0, 0.0));
             Panel::new(place, level, false, mtm)
         };
-        let grip = || {
-            let place = Rect::new(0.0, 0.0, 0.0, 0.0);
-            Grip::new(place, Moves::Region(press.clone()), mtm)
-        };
+        let place = Rc::new(Cell::new(screen.place(region)));
         let line = new(NSPopUpMenuWindowLevel);
         line.setIgnoresMouseEvents(true);
         let border = Boxed::new(Rect::new(0.0, 0.0, 0.0, 0.0), mtm);
@@ -66,13 +66,14 @@ impl Frame {
         let edges = [(); 4].map(|()| {
             let edge = new(NSPopUpMenuWindowLevel);
             edge.catch_mouse();
-            edge.setContentView(Some(&grip()));
+            edge.setContentView(Some(&Edge::new(place.clone(), press.clone(), mtm)));
             edge
         });
         // 停止ボタンが範囲の中にあっても押せるように、その下に置く。
         let inside = new(NSPopUpMenuWindowLevel - 1);
         inside.setIgnoresMouseEvents(true);
-        let hold = grip();
+        let nowhere = Rect::new(0.0, 0.0, 0.0, 0.0);
+        let hold = Grip::new(nowhere, Moves::Region(press.clone()), mtm);
         inside.setContentView(Some(&hold));
         let watch = watch(inside.clone(), hold);
         let frame = Self {
@@ -80,6 +81,7 @@ impl Frame {
             edges,
             inside,
             watch,
+            region: place,
         };
         frame.move_to(screen, region);
         frame.inside.orderFrontRegardless();
@@ -97,6 +99,7 @@ impl Frame {
             place(edge, at);
         }
         place(&self.inside, region);
+        self.region.set(screen.place(region));
     }
 }
 

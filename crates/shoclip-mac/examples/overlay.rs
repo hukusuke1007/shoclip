@@ -8,6 +8,7 @@ fn main() {
     use shoclip_core::language::Language;
     use shoclip_mac::overlay::{
         Content, Film, Message, Mood, Press, Screen, draw_catch, draw_hud, draw_selection,
+        draw_sized,
     };
     use shoclip_mac::thumbnail::Thumbnail;
     use shoclip_service::texts::{Texts, fill};
@@ -61,6 +62,9 @@ fn main() {
     card("image.png", None, image());
     card("video.png", None, video());
     check_parts(&Content::Message(video()), mtm);
+    let sized = Content::Message(video());
+    save("large.png", draw_sized(&sized, 560.0, mtm));
+    save("small.png", draw_sized(&sized, 0.0, mtm));
     let title = fill(&notice.stopped, &[("minutes", "10")]);
     card("stopped.png", Some(&title), video());
     let wait = Message {

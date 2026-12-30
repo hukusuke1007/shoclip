@@ -5,17 +5,19 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, NSObjectProtocol};
 use objc2::{
-    AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel,
+    AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, available, define_class, msg_send,
+    sel,
 };
 use objc2_app_kit::{
-    NSBackingStoreType, NSBitmapImageFileType, NSButton, NSColor, NSEvent, NSFont,
+    NSBackingStoreType, NSBitmapImageFileType, NSButton, NSColor, NSCursor,
+    NSCursorFrameResizeDirections, NSCursorFrameResizePosition, NSEvent, NSFont,
     NSFontAttributeName, NSForegroundColorAttributeName, NSLineBreakMode, NSNormalWindowLevel,
     NSPanel, NSTextField, NSTrackingArea, NSTrackingAreaOptions, NSView, NSWindowAnimationBehavior,
     NSWindowCollectionBehavior, NSWindowStyleMask,
 };
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_foundation::{NSAttributedString, NSDictionary, NSRect, NSString};
-use shoclip_core::geometry::Rect;
+use shoclip_core::geometry::{Point, Rect, Side};
 
 pub(super) const RADIUS: f64 = 6.0;
 /// 白い面に付ける、暗い縁の太さ。
@@ -272,6 +274,82 @@ pub(super) fn track(view: &NSView, options: NSTrackingAreaOptions) {
         )
     };
     view.addTrackingArea(&area);
+}
+
+/// `area` の端の、`at` にあるもの。どちらも macOS の座標（下が原点）で渡す。
+pub(super) fn side_at(area: CGRect, at: CGPoint, reach: f64) -> Side {
+    let CGRect { origin, size } = area;
+    let area = Rect::new(origin.x, origin.y, size.width, size.height);
+    let Side { x, y } = Side::at(area, Point { x: at.x, y: at.y }, reach);
+    Side { x, y: -y }
+}
+
+/// `side` をつかんで大きさを変えられることを示すカーソル。
+pub(super) fn arrow_for(side: Side) -> Retained<NSCursor> {
+    if available!(macos = 15.0) {
+        type At = NSCursorFrameResizePosition;
+        let at = match (side.x, side.y) {
+            (..0, ..0) => At::TopLeft,
+            (0, ..0) => At::Top,
+            (1.., ..0) => At::TopRight,
+            (..0, 0) => At::Left,
+            (0.., 0) => At::Right,
+            (..0, 1..) => At::BottomLeft,
+            (0, 1..) => At::Bottom,
+            (1.., 1..) => At::BottomRight,
+        };
+        return NSCursor::frameResizeCursorFromPosition_inDirections(
+            at,
+            NSCursorFrameResizeDirections::All,
+        );
+    }
+    #[allow(deprecated)]
+    match side {
+        Side { y: 0, .. } => NSCursor::resizeLeftRightCursor(),
+        Side { x: 0, .. } => NSCursor::resizeUpDownCursor(),
+        _ => NSCursor::crosshairCursor(),
+    }
+}
+
+/// 親の大きさが変わったときに、一緒に変わる所。
+pub(super) mod bends {
+    use objc2_app_kit::{NSAutoresizingMaskOptions as Mask, NSView};
+
+    /// 右と下までの間を保って、伸び縮みする。
+    pub fn fill(view: &NSView) {
+        view.setAutoresizingMask(Mask::ViewWidthSizable | Mask::ViewHeightSizable);
+    }
+
+    /// 下の端に付いたまま、幅が変わる。
+    pub fn along_bottom(view: &NSView) {
+        view.setAutoresizingMask(Mask::ViewWidthSizable | Mask::ViewMinYMargin);
+    }
+
+    pub fn bottom_left(view: &NSView) {
+        view.setAutoresizingMask(Mask::ViewMinYMargin);
+    }
+
+    pub fn bottom_right(view: &NSView) {
+        view.setAutoresizingMask(Mask::ViewMinXMargin | Mask::ViewMinYMargin);
+    }
+
+    pub fn bottom_middle(view: &NSView) {
+        let sides = Mask::ViewMinXMargin | Mask::ViewMaxXMargin;
+        view.setAutoresizingMask(sides | Mask::ViewMinYMargin);
+    }
+
+    pub fn right(view: &NSView) {
+        view.setAutoresizingMask(Mask::ViewMinXMargin);
+    }
+
+    pub fn across(view: &NSView) {
+        view.setAutoresizingMask(Mask::ViewWidthSizable);
+    }
+
+    pub fn middle(view: &NSView) {
+        let sides = Mask::ViewMinXMargin | Mask::ViewMaxXMargin;
+        view.setAutoresizingMask(sides | Mask::ViewMinYMargin | Mask::ViewMaxYMargin);
+    }
 }
 
 /// 画面に出さずに PNG にする。

@@ -215,8 +215,11 @@ impl Service {
             Request::WaitForKeys { waits: false } => {
                 self.use_shortcuts();
             }
-            Request::SetSound { plays } => self.change(|settings| {
-                settings.plays_sound = plays;
+            Request::SetSound { kind, plays } => self.change(|settings| {
+                match kind {
+                    Kind::Image => settings.plays_sound = plays,
+                    Kind::Video => settings.plays_video_sound = plays,
+                }
                 Ok(())
             })?,
             Request::SetLogin { opens } => {
@@ -335,6 +338,7 @@ impl Service {
             "changedShortcuts": changed,
             "systemUsesKeys": system_uses_keys,
             "playsSound": settings.plays_sound,
+            "playsVideoSound": settings.plays_video_sound,
             "opensAtLogin": opens_at_login,
             "language": settings.language,
             "shownLanguage": shown,

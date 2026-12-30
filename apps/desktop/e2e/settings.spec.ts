@@ -53,8 +53,12 @@ test("Preview のものをゴミ箱に入れるキーと、保存の音を変え
   await expect(sound).toBeChecked();
   await sound.click();
   await expect(sound).not.toBeChecked();
+  const recordSound = part(page, "動画").getByRole("checkbox", { name: "開始と保存で音を鳴らす" });
+  await expect(recordSound).toBeChecked();
+  await recordSound.click();
   await page.reload();
   await expect(sound).not.toBeChecked();
+  await expect(recordSound).not.toBeChecked();
   await expect(trash).toHaveText("⌃⌘X");
 });
 

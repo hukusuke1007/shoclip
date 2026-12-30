@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use std::time::Instant;
 
-use shoclip_core::geometry::{Point, Rect};
+use shoclip_core::geometry::{Point, Rect, Side};
 use shoclip_mac::capture::Recording;
 use shoclip_mac::overlay::{Frame, Hud, Screen, Spot};
 use shoclip_mac::thumbnail::Thumbnail;
@@ -17,6 +17,8 @@ pub struct Stage {
     pub place: Option<(Screen, Rect)>,
     /// 撮っている間だけある
     pub reel: Option<Reel>,
+    /// 撮影範囲か、知らせの写真をつかんだときの、範囲と、停止ボタンか知らせの場所
+    pub grabbed: Option<(Option<Rect>, Spot)>,
     /// 停止ボタンか知らせ
     pub hud: Option<Hud>,
     /// 利用者が、停止ボタンか知らせを動かした先
@@ -41,8 +43,6 @@ pub struct Reel {
     pub frame: Frame,
     pub recording: Recording,
     pub began: Option<Instant>,
-    /// 撮影範囲をつかんだときの、範囲と停止ボタンの場所
-    pub grabbed: Option<(Rect, Spot)>,
 }
 
 impl Reel {
@@ -71,6 +71,7 @@ impl Stage {
             hud.chosen_spot()
         }
         .or(self.spot);
+        self.grabbed = None;
         self.can_escape = false;
         self.can_trash = false;
         self.file = None;
@@ -78,26 +79,57 @@ impl Stage {
     }
 
     pub fn grab(&mut self) {
+        let region = self.place.map(|(_, region)| region);
         let spot = self.hud.as_ref().and_then(Hud::spot);
-        if let (Some(reel), Some((_, region))) = (&mut self.reel, self.place) {
-            reel.grabbed = Some(region).zip(spot);
+        self.grabbed = spot.map(|spot| (region, spot));
+    }
+
+    /// 撮影範囲を、つかんだ所から `by` だけ動かす。
+    pub fn carry(&mut self, by: Point) {
+        self.reshape(|from, screen| from.moved(by, screen.size));
+        if let (Some(reel), Some((_, region))) = (&self.reel, self.place) {
+            reel.recording.move_to(region.x, region.y);
         }
     }
 
-    /// 撮影範囲を、つかんだ所から `by` だけ動かす。停止ボタンも付いていく。
-    pub fn carry(&mut self, by: Point) {
+    /// 撮影範囲の `side` の端を、つかんだ所から `by` だけ動かす。録画の大きさは、放したときに変える。
+    pub fn stretch(&mut self, side: Side, by: Point) {
+        self.reshape(|from, screen| from.stretched(side, by, screen.size));
+    }
+
+    /// 赤い枠を、つかんだときの範囲から変える。停止ボタンも、右下の角に付いていく。
+    fn reshape(&mut self, change: impl FnOnce(Rect, &Screen) -> Rect) {
         let (Some(reel), Some((screen, region))) = (&self.reel, &mut self.place) else {
             return;
         };
-        let Some((from, spot)) = reel.grabbed else {
+        let Some((Some(from), spot)) = self.grabbed else {
             return;
         };
-        *region = from.moved(by, screen.size);
+        *region = change(from, screen);
         reel.frame.move_to(screen, *region);
-        reel.recording.move_to(region.x, region.y);
         if let Some(hud) = &self.hud {
-            let (x, y) = (region.x - from.x, region.y - from.y);
+            let (x, y) = (
+                region.right() - from.right(),
+                region.bottom() - from.bottom(),
+            );
             hud.carry(spot, Point { x, y });
+        }
+    }
+
+    /// つかんでいた端か角を放した。
+    pub fn release(&mut self) {
+        let from = self.grabbed.take().and_then(|(region, _)| region);
+        if let (Some(reel), Some((_, region))) = (&self.reel, self.place)
+            && from.is_some_and(|from| from != region)
+        {
+            reel.recording.resize_to(region);
+        }
+    }
+
+    /// 知らせの写真の `side` の角を、つかんだ所から `by` だけ動かす。
+    pub fn size(&self, side: Side, by: Point) {
+        if let (Some(hud), Some((_, spot))) = (&self.hud, self.grabbed) {
+            hud.size(spot, side, by);
         }
     }
 }

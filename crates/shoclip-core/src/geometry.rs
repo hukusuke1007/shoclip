@@ -66,6 +66,25 @@ impl Rect {
         }
     }
 
+    /// `side` の端を `by` だけ動かした範囲。画面の外には出ず、`MIN_SIDE` より小さくならない。
+    #[must_use]
+    pub fn stretched(self, side: Side, by: Point, screen: Size) -> Self {
+        let (left, right) = stretched(self.x, self.right(), side.x, by.x, screen.width);
+        let (top, bottom) = stretched(self.y, self.bottom(), side.y, by.y, screen.height);
+        Self::new(left, top, right - left, bottom - top)
+    }
+
+    /// 両方が入る、いちばん小さい範囲。
+    #[must_use]
+    fn with(self, other: Self) -> Self {
+        let (x, y) = (self.x.min(other.x), self.y.min(other.y));
+        let (right, bottom) = (
+            self.right().max(other.right()),
+            self.bottom().max(other.bottom()),
+        );
+        Self::new(x, y, right - x, bottom - y)
+    }
+
     /// 押しただけで、範囲を引いていない。
     #[must_use]
     pub fn is_click(self) -> bool {
@@ -76,6 +95,50 @@ impl Rect {
     #[must_use]
     pub fn label(self) -> String {
         format!("{} × {}", self.width, self.height)
+    }
+}
+
+/// 大きさを変えるときに、つかんだ端。-1 は左か上、1 は右か下、0 はそのまま。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Side {
+    pub x: i8,
+    pub y: i8,
+}
+
+impl Side {
+    /// `area` の端の、`at` にあるもの。角から `reach` までは、縦と横の両方をつかむ。
+    #[must_use]
+    pub fn at(area: Rect, at: Point, reach: f64) -> Self {
+        let near = |at: f64, start: f64, long: f64| {
+            // 小さい範囲でも、辺の真ん中をつかめるようにする。
+            let reach = reach.min(long / 3.0);
+            i8::from(at > start + long - reach) - i8::from(at < start + reach)
+        };
+        Self {
+            x: near(at.x, area.x, area.width),
+            y: near(at.y, area.y, area.height),
+        }
+    }
+
+    #[must_use]
+    pub const fn is_corner(self) -> bool {
+        self.x != 0 && self.y != 0
+    }
+}
+
+fn stretched(start: f64, end: f64, side: i8, by: f64, limit: f64) -> (f64, f64) {
+    match side {
+        ..0 => (
+            (start + by).round().clamp(0.0, (end - MIN_SIDE).max(0.0)),
+            end,
+        ),
+        0 => (start, end),
+        1.. => (
+            start,
+            (end + by)
+                .round()
+                .clamp((start + MIN_SIDE).min(limit), limit),
+        ),
     }
 }
 
@@ -108,6 +171,45 @@ pub fn frame(region: Rect, scale: f64) -> Frame {
         width: shrink(width, ratio),
         height: shrink(height, ratio),
     }
+}
+
+/// まとめた動画の中で、1つの動画を置く所（ピクセル）。どれも偶数
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Patch {
+    pub x: u32,
+    pub y: u32,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// 途中で範囲の大きさを変えた録画を、1つにまとめるときの大きさと、それぞれを置く所。
+///
+/// どの範囲も入る大きさにして、画面の上での位置と大きさの関係を保つ。
+#[must_use]
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+pub fn joined(regions: &[Rect], scale: f64) -> (Frame, Vec<Patch>) {
+    let all = regions.iter().copied().reduce(Rect::with);
+    let all = frame(all.unwrap_or(Rect::new(0.0, 0.0, 0.0, 0.0)), scale);
+    let (across, down) = (
+        f64::from(all.width) / all.source.width,
+        f64::from(all.height) / all.source.height,
+    );
+    let even = |at: f64| ((at / 2.0).round() as u32) * 2;
+    let place = |from: f64, side: f64, ratio: f64, whole: u32| {
+        let side = shrink(side, ratio).min(whole);
+        (even(from * ratio).min(whole - side), side)
+    };
+    let patches = regions.iter().map(|region| {
+        let (x, width) = place(region.x - all.source.x, region.width, across, all.width);
+        let (y, height) = place(region.y - all.source.y, region.height, down, all.height);
+        Patch {
+            x,
+            y,
+            width,
+            height,
+        }
+    });
+    (all, patches.collect())
 }
 
 /// 画像を撮る範囲。縮めず、画面のピクセルをそのまま残す。
@@ -321,6 +423,83 @@ mod tests {
             (at(5000.0, 5000.0), 1140.0, 750.0),
         ] {
             assert_eq!(region.moved(by, SCREEN), Rect::new(x, y, 300.0, 150.0));
+        }
+    }
+
+    #[test]
+    fn a_region_grows_from_the_side_that_was_grabbed() {
+        let region = Rect::new(100.0, 200.0, 300.0, 150.0);
+        let pull = |x, y, by| region.stretched(Side { x, y }, by, SCREEN);
+
+        assert_eq!(
+            pull(1, 0, at(50.4, 90.0)),
+            Rect::new(100.0, 200.0, 350.0, 150.0)
+        );
+        assert_eq!(
+            pull(-1, -1, at(-20.0, -30.0)),
+            Rect::new(80.0, 170.0, 320.0, 180.0)
+        );
+        // 画面の端と、いちばん小さい大きさで止まる。
+        assert_eq!(
+            pull(1, 1, at(9000.0, 9000.0)),
+            Rect::new(100.0, 200.0, 1340.0, 700.0)
+        );
+        assert_eq!(
+            pull(-1, 1, at(9000.0, -9000.0)),
+            Rect::new(384.0, 200.0, 16.0, 16.0)
+        );
+    }
+
+    #[test]
+    fn a_corner_is_grabbed_near_the_end_of_an_edge() {
+        let region = Rect::new(100.0, 200.0, 300.0, 30.0);
+        let side = |x, y| {
+            let Side { x, y } = Side::at(region, at(x, y), 14.0);
+            (x, y)
+        };
+
+        assert_eq!(side(95.0, 195.0), (-1, -1));
+        assert_eq!(side(110.0, 195.0), (-1, -1));
+        assert_eq!(side(250.0, 195.0), (0, -1));
+        assert_eq!(side(405.0, 215.0), (1, 0));
+        assert_eq!(side(405.0, 235.0), (1, 1));
+    }
+
+    #[test]
+    fn a_recording_that_grew_keeps_its_place_on_the_screen() {
+        let small = Rect::new(0.0, 0.0, 300.0, 200.0);
+        let wide = Rect::new(-100.0, 0.0, 700.0, 200.0);
+        let (all, patches) = joined(&[small, wide], 2.0);
+
+        assert_eq!((all.width, all.height), (1400, 400));
+        assert_eq!(all.source, wide);
+        let put = |x, width| Patch {
+            x,
+            y: 0,
+            width,
+            height: 400,
+        };
+        assert_eq!(patches, [put(200, 600), put(0, 1400)]);
+    }
+
+    #[test]
+    fn a_joined_recording_stays_in_the_box() {
+        let parts = [
+            Rect::new(0.0, 0.0, 333.0, 201.0),
+            Rect::new(-700.0, -500.0, 2001.0, 1101.0),
+            Rect::new(-700.0, 300.0, 1033.0, 301.0),
+        ];
+        for scale in [1.0, 2.0] {
+            let (all, patches) = joined(&parts, scale);
+            assert!(all.width <= 1920 && all.height <= 1200);
+            for one in patches {
+                assert!(one.x + one.width <= all.width && one.y + one.height <= all.height);
+                assert!(
+                    [one.x, one.y, one.width, one.height]
+                        .iter()
+                        .all(|side| side % 2 == 0)
+                );
+            }
         }
     }
 

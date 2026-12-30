@@ -6,17 +6,17 @@ use objc2::rc::{Retained, autoreleasepool};
 use objc2_av_foundation::{
     AVAssetReader, AVAssetReaderStatus, AVAssetReaderTrackOutput, AVMediaTypeVideo, AVURLAsset,
 };
-use objc2_core_foundation::CFString;
+use objc2_core_foundation::CFRetained;
 use objc2_core_video::{
     CVImageBuffer, CVPixelBufferGetBaseAddress, CVPixelBufferGetBytesPerRow,
     CVPixelBufferGetHeight, CVPixelBufferGetWidth, CVPixelBufferLockBaseAddress,
     CVPixelBufferLockFlags, CVPixelBufferUnlockBaseAddress, kCVPixelBufferHeightKey,
     kCVPixelBufferPixelFormatTypeKey, kCVPixelBufferWidthKey, kCVPixelFormatType_32BGRA,
-    kCVReturnSuccess,
+    kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange, kCVReturnSuccess,
 };
 use objc2_foundation::{NSNumber, NSString, NSURL};
 
-use crate::dictionary::dictionary;
+use crate::dictionary::{dictionary, key};
 
 pub(crate) struct Video {
     reader: Retained<AVAssetReader>,
@@ -34,8 +34,22 @@ pub(crate) struct Picture {
 }
 
 impl Video {
-    /// `fit` は、元の大きさから取り出す大きさを決める。
+    /// `next` で取り出す。`fit` は、元の大きさから取り出す大きさを決める。
     pub fn open(file: &Path, fit: impl FnOnce((f64, f64)) -> (u32, u32)) -> Result<Self, String> {
+        Self::read(file, kCVPixelFormatType_32BGRA, fit)
+    }
+
+    /// `next_image` で取り出す。形は、撮ったときと同じ。
+    pub fn open_as_taken(file: &Path, size: (u32, u32)) -> Result<Self, String> {
+        let format = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange;
+        Self::read(file, format, |_| size)
+    }
+
+    fn read(
+        file: &Path,
+        format: u32,
+        fit: impl FnOnce((f64, f64)) -> (u32, u32),
+    ) -> Result<Self, String> {
         let unreadable = || "撮った動画を読めませんでした".to_string();
         let path = file.to_str().ok_or_else(unreadable)?;
         let url = NSURL::fileURLWithPath(&NSString::from_str(path));
@@ -51,15 +65,15 @@ impl Video {
             let size = fit((natural.width, natural.height));
             let settings = dictionary(&[
                 (
-                    Some(name(kCVPixelBufferPixelFormatTypeKey)),
-                    NSNumber::new_u32(kCVPixelFormatType_32BGRA).into(),
+                    Some(key(kCVPixelBufferPixelFormatTypeKey)),
+                    NSNumber::new_u32(format).into(),
                 ),
                 (
-                    Some(name(kCVPixelBufferWidthKey)),
+                    Some(key(kCVPixelBufferWidthKey)),
                     NSNumber::new_u32(size.0).into(),
                 ),
                 (
-                    Some(name(kCVPixelBufferHeightKey)),
+                    Some(key(kCVPixelBufferHeightKey)),
                     NSNumber::new_u32(size.1).into(),
                 ),
             ]);
@@ -89,28 +103,30 @@ impl Video {
 
     pub fn next(&mut self) -> Result<Option<Picture>, String> {
         autoreleasepool(|_| {
-            // SAFETY: 読み始めた後に、1つのスレッドから順に呼ぶ。
-            unsafe {
-                while let Some(sample) = self.output.copyNextSampleBuffer() {
-                    if let Some(image) = sample.image_buffer() {
-                        let seconds = sample.presentation_time_stamp().seconds();
-                        let pixels = copy(&image, self.size)?;
-                        return Ok(Some(Picture { pixels, seconds }));
-                    }
-                }
-                if self.reader.status() == AVAssetReaderStatus::Completed {
-                    Ok(None)
-                } else {
-                    Err("撮った動画を最後まで読めませんでした".into())
-                }
-            }
+            let Some((image, seconds)) = self.next_image()? else {
+                return Ok(None);
+            };
+            let pixels = copy(&image, self.size)?;
+            Ok(Some(Picture { pixels, seconds }))
         })
     }
-}
 
-fn name(key: &'static CFString) -> &'static NSString {
-    // SAFETY: `CFString` と `NSString` は、同じものとして扱える（toll-free bridging）。
-    unsafe { &*std::ptr::from_ref(key).cast::<NSString>() }
+    /// 画像と、出す時刻。続けて呼ぶときは、1回ごとに `autoreleasepool` で囲む。
+    pub fn next_image(&mut self) -> Result<Option<(CFRetained<CVImageBuffer>, f64)>, String> {
+        // SAFETY: 読み始めた後に、1つのスレッドから順に呼ぶ。
+        unsafe {
+            while let Some(sample) = self.output.copyNextSampleBuffer() {
+                if let Some(image) = sample.image_buffer() {
+                    return Ok(Some((image, sample.presentation_time_stamp().seconds())));
+                }
+            }
+            if self.reader.status() == AVAssetReaderStatus::Completed {
+                Ok(None)
+            } else {
+                Err("撮った動画を最後まで読めませんでした".into())
+            }
+        }
+    }
 }
 
 fn copy(image: &CVImageBuffer, size: (u32, u32)) -> Result<Vec<u8>, String> {

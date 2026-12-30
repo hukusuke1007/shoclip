@@ -25,6 +25,7 @@ use shoclip_core::settings::Format;
 use shoclip_core::trouble::Trouble;
 use shoclip_mac::capture::{self, Shot};
 use shoclip_mac::overlay::{Choice, Content, Frame, Hud, Press, Screen, Selection};
+use shoclip_mac::sound::Sound;
 use shoclip_mac::thumbnail::Thumbnail;
 use shoclip_mac::{disk, permission};
 use shoclip_service::{Service, System};
@@ -43,7 +44,7 @@ use crate::windows;
 pub enum Signal {
     Session(Event),
     Chosen(Choice),
-    Ended(Id, Result<(), Trouble>),
+    Ended(Id, Result<capture::Take, Trouble>),
     /// 画像を撮れなかった
     NotShot(Id, Trouble),
     Progress(Id, f64),
@@ -221,7 +222,12 @@ impl Control {
                     _ => {}
                 }
             }
-            Signal::Ended(id, Ok(())) => self.step(Event::Ended(id), mtm),
+            Signal::Ended(id, Ok(take)) => {
+                if let Some(reel) = self.reel(id) {
+                    reel.job.take = take;
+                }
+                self.step(Event::Ended(id), mtm);
+            }
             Signal::Ended(id, Err(reason)) => {
                 if self.session.is_taking(id) {
                     self.failed(id, &reason, mtm);
@@ -249,7 +255,10 @@ impl Control {
             Signal::Press(id, press) => self.press(id, press, mtm),
             #[cfg(feature = "drive")]
             Signal::PressLast(press) => {
-                let stops = matches!(press, Press::Stop | Press::Grab | Press::Carry(_));
+                let stops = matches!(
+                    press,
+                    Press::Stop | Press::Grab | Press::Carry(_) | Press::Stretch(..)
+                );
                 let has = |stage: &Stage| stage.hud.is_some() && stage.reel.is_some() == stops;
                 let last = self.stages.iter().rfind(|(_, stage)| has(stage));
                 if let Some(id) = last.map(|(id, _)| *id) {
@@ -418,6 +427,8 @@ impl Control {
                 }
                 if let Some((_, take)) = self.take.as_mut().filter(|(of, _)| *of == id) {
                     take.begin();
+                } else if self.service.settings().plays_video_sound {
+                    system::play(Sound::Start);
                 }
                 self.tick(id, mtm);
             }
@@ -455,6 +466,7 @@ impl Control {
         let shot = Shot {
             display: screen.display,
             frame: frame(region, screen.scale),
+            scale: screen.scale,
             rate: if is_agent {
                 settings.mp4_rate
             } else {
@@ -469,6 +481,7 @@ impl Control {
             shot: shot.clone(),
             format,
             stem: name::stem(jiff::ZonedDateTime::now().datetime()),
+            take: capture::Take::default(),
         };
         // 録画から外すアプリとして見つかるように、撮り始める前に出す。
         let press: Rc<dyn Fn(Press)> = Rc::new(press(id));
@@ -489,7 +502,7 @@ impl Control {
         );
         let recording = capture::start(shot, move |notice| match notice {
             capture::Notice::Started => post(Signal::Session(Event::Started(id))),
-            capture::Notice::Ended(result) => post(Signal::Ended(id, result.map(|_| ()))),
+            capture::Notice::Ended(result) => post(Signal::Ended(id, result)),
         });
         if let Some(stage) = self.stages.get_mut(&id) {
             stage.hud = Some(hud);
@@ -498,7 +511,6 @@ impl Control {
                 frame,
                 recording,
                 began: None,
-                grabbed: None,
             });
         }
     }
@@ -587,9 +599,13 @@ impl Control {
             });
             return;
         }
-        if job.format == Format::Gif {
+        let wait = match job.format {
+            Format::Gif => Some(Notice::Converting),
+            Format::Mp4 => job.is_cut().then_some(Notice::Joining),
+        };
+        if let Some(wait) = wait {
             let thumbnail = Thumbnail::of(&job.shot.file);
-            self.say(id, &Notice::Converting, thumbnail.as_ref(), mtm);
+            self.say(id, &wait, thumbnail.as_ref(), mtm);
         }
         let service = self.service.clone();
         thread::spawn(move || {
@@ -605,8 +621,14 @@ impl Control {
             Ok(saved) => {
                 let clip = saved.clip;
                 clip.copy();
-                if store::is_image(&clip.file) && self.service.settings().plays_sound {
-                    system::play_shutter();
+                let settings = self.service.settings();
+                let (plays, sound) = if store::is_image(&clip.file) {
+                    (settings.plays_sound, Sound::Shutter)
+                } else {
+                    (settings.plays_video_sound, Sound::End)
+                };
+                if plays {
+                    system::play(sound);
                 }
                 let note = if saved.fell_back {
                     Some(Note::FellBack)
@@ -621,9 +643,11 @@ impl Control {
             Err(unsaved) => {
                 // 終了を頼まれていても、残った録画を知らせるために続ける。
                 self.stay(mtm);
-                self.unsaved.push(unsaved.clone());
+                if let Some(first) = unsaved.first() {
+                    self.not_saved(id, first, mtm);
+                }
+                self.unsaved.extend(unsaved);
                 self.unsaved_changed();
-                self.not_saved(id, &unsaved, mtm);
             }
         }
     }
@@ -750,14 +774,14 @@ impl Control {
     fn press(&mut self, id: Id, press: Press, mtm: MainThreadMarker) {
         match press {
             Press::Stop => self.step(Event::Stop(id), mtm),
-            Press::Grab => {
+            Press::Grab
+            | Press::Carry(_)
+            | Press::Stretch(..)
+            | Press::Size(..)
+            | Press::Zoom(_)
+            | Press::Release => {
                 if let Some(stage) = self.stages.get_mut(&id) {
-                    stage.grab();
-                }
-            }
-            Press::Carry(by) => {
-                if let Some(stage) = self.stages.get_mut(&id) {
-                    stage.carry(by);
+                    pull(stage, press);
                 }
             }
             Press::Reveal => {
@@ -1000,7 +1024,7 @@ impl Control {
         let Some(stage) = self.stages.get(&id).filter(|stage| stage.notice == notice) else {
             return;
         };
-        if stage.hud.as_ref().is_some_and(Hud::is_used) {
+        if stage.grabbed.is_some() || stage.hud.as_ref().is_some_and(Hud::is_used) {
             post_after(Duration::from_secs(1), Signal::Expired(id, notice));
         } else {
             self.close(id);
@@ -1058,6 +1082,23 @@ fn is_full(shot: &Shot) -> bool {
     folder
         .and_then(disk::free)
         .is_some_and(|bytes| bytes < SPARE_BYTES)
+}
+
+/// 撮影範囲を動かすか、範囲や知らせの写真の大きさを変える。
+fn pull(stage: &mut Stage, press: Press) {
+    match press {
+        Press::Grab => stage.grab(),
+        Press::Carry(by) => stage.carry(by),
+        Press::Stretch(side, by) => stage.stretch(side, by),
+        Press::Size(side, by) => stage.size(side, by),
+        Press::Zoom(by) => {
+            if let Some(hud) = &stage.hud {
+                hud.zoom(by);
+            }
+        }
+        Press::Release => stage.release(),
+        _ => {}
+    }
 }
 
 fn press(id: Id) -> impl Fn(Press) {

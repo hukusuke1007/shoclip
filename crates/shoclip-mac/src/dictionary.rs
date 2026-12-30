@@ -2,6 +2,7 @@
 
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
+use objc2_core_foundation::CFString;
 use objc2_foundation::{NSCopying, NSDictionary, NSString};
 
 pub(crate) type Dictionary = NSDictionary<NSString, AnyObject>;
@@ -18,4 +19,10 @@ pub(crate) fn dictionary(
     let keys: Vec<&NSString> = keys.iter().map(|key| &**key).collect();
     let values: Vec<&AnyObject> = known.iter().map(|(_, value)| &***value).collect();
     NSDictionary::from_slices(&keys, &values)
+}
+
+/// CoreFoundation の名前を、`dictionary` に渡せる形にする。
+pub(crate) fn key(name: &'static CFString) -> &'static NSString {
+    // SAFETY: `CFString` と `NSString` は、同じものとして扱える（toll-free bridging）。
+    unsafe { &*std::ptr::from_ref(name).cast::<NSString>() }
 }

@@ -31,9 +31,11 @@ You can take images and start more recordings while one is running. Each recordi
 
 Press Esc to cancel while you’re selecting. The frame and the Stop button don’t appear in the video.
 
-To move the area while you’re recording, drag the red frame, or the arrows next to the time. You can also hold ⌘ and drag inside the frame. The recording follows it within the same display. If the Stop button or a message is in your way, drag it somewhere else.
+To make the area larger while you’re recording, drag an edge or a corner of the red frame. The recording changes when you let go. The finished video is large enough for every size you used, with black around the smaller part.
 
-When it’s done, a crab holds out your capture next to the area. Drag the capture into another app to hand it over. Click a video to play or pause it right there. The trash button, or ⇧⌘⌫, moves the file to the Trash. After the crab disappears, choose Show Last Video in Finder or Show Last Image in Finder from the menu to find it.
+To move the area, drag the arrows next to the time, or hold ⌘ and drag inside the frame. The recording follows it within the same display. If the Stop button or a message is in your way, drag it somewhere else.
+
+When it’s done, a crab holds out your capture next to the area. Drag the capture into another app to hand it over. Click a video to play or pause it right there. Drag a corner of it, or pinch on the trackpad, to resize it. The trash button, or ⇧⌘⌫, moves the file to the Trash. After the crab disappears, choose Show Last Video in Finder or Show Last Image in Finder from the menu to find it.
 
 The crab in the menu bar moves its claws while ShoClip is processing a capture.
 
@@ -85,6 +87,7 @@ Choose Settings from the menu bar icon.
 | Image folder, video folder | Desktop, Movies, Downloads, or any folder |
 | Image shortcut, video shortcut, Move to Trash shortcut | Two or more modifier keys with a letter, a number, ⌫, or F1–F12 |
 | Play sound when saved (images) | On at first |
+| Play sound on start and save (videos) | On at first |
 | Language | English, French, Portuguese, Italian, Spanish, Japanese, Korean, and Chinese (Simplified and Traditional). Follows macOS at first, or English if your language isn’t supported |
 | Open at login | On at first |
 | Allow capturing via MCP | On at first |

@@ -7,13 +7,15 @@ use objc2::{AnyThread, MainThreadMarker};
 use objc2_app_kit::{NSCellImagePosition, NSFont, NSImage, NSImageScaling, NSImageView, NSView};
 use objc2_core_foundation::{CGPoint, CGSize};
 use objc2_core_graphics::CGImage;
-use shoclip_core::geometry::Rect;
+use shoclip_core::geometry::{Rect, Size};
 
 use super::crab::{CRAB, Crab};
 use super::grip::{Grip, Moves};
 use super::handle::{Handle, LIFT, Offer};
-use super::hud::{Made, Message, Mood, Press};
-use super::parts::{Boxed, Button, Color, EDGE, RADIUS, edge, fill, label, name, rect, text};
+use super::hud::{Made, Message, Mood, Press, Shape};
+use super::parts::{
+    Boxed, Button, Color, EDGE, RADIUS, bends, edge, fill, label, name, rect, text,
+};
 use super::player::{BAR, player as new_player};
 use crate::glyph::{CHECK, FOLDER, Line, TRASH, glyph};
 
@@ -21,6 +23,10 @@ const PHOTO: f64 = 216.0;
 const TAG: f64 = 24.0;
 /// 写真の白いふち。暗い画面の上でも、写真の端が分かる。
 const PAPER: f64 = 2.0;
+/// 縁と白いふちの、両側を合わせた幅。
+const AROUND: f64 = (EDGE + PAPER) * 2.0;
+/// 写真を小さくするときの、幅の下限。カニと、左右のボタンが重ならない。
+const LEAST: f64 = 160.0;
 /// 写真がないときの、札の幅の上限。
 const WIDEST: f64 = 340.0;
 const BUTTON: f64 = 32.0;
@@ -68,6 +74,7 @@ pub(super) fn card(
         mtm,
     );
     let crab = Crab::new(middle - CRAB / 2.0, top, message.mood == Mood::Sad, mtm);
+    bends::bottom_middle(&crab);
 
     let (mut progress, mut player) = (None, None);
     if has_photo {
@@ -98,7 +105,9 @@ pub(super) fn card(
             tell: press.clone(),
             can_play: message.film.is_some(),
         };
-        view.addSubview(&Handle::new(place, offer, message.tip, mtm));
+        let handle = Handle::new(place, offer, message.tip, mtm);
+        bends::fill(&handle);
+        view.addSubview(&handle);
     } else if let Some(tag) = tag {
         tag.setFrameOrigin(CGPoint::new(middle - long / 2.0, 0.0));
         view.addSubview(&tag);
@@ -114,12 +123,13 @@ pub(super) fn card(
         name(&button, title);
         button.setFrame(rect(Rect::new(x, below, BUTTON, BUTTON)));
         view.addSubview(&button);
+        button
     };
     if let Some(title) = message.reveal {
-        marked(title, Press::Reveal, FOLDER, 0.0);
+        bends::bottom_left(&marked(title, Press::Reveal, FOLDER, 0.0));
     }
     if let Some(title) = message.trash {
-        marked(title, Press::Trash, TRASH, PHOTO - BUTTON);
+        bends::bottom_right(&marked(title, Press::Trash, TRASH, PHOTO - BUTTON));
     }
     if let Some(aside) = aside {
         aside.setFrameOrigin(CGPoint::new(middle + ASIDE, below));
@@ -131,7 +141,22 @@ pub(super) fn card(
         progress,
         crab: (message.mood == Mood::Busy).then_some(crab),
         player,
+        shape: shape(message, size.height + under, long),
     }
+}
+
+/// `whole` は知らせの高さ、`tag` は札の幅。大きさを変えられるのは、動画だけ。
+fn shape(message: &Message<'_>, whole: f64, tag: f64) -> Option<Shape> {
+    let tall = height(message.thumbnail);
+    message.film.map(|_| Shape {
+        photo: Size {
+            width: PHOTO,
+            height: tall,
+        },
+        around: AROUND,
+        rest: whole - tall,
+        least: LEAST.max(tag + GAP * 2.0),
+    })
 }
 
 fn new_button(
@@ -153,8 +178,7 @@ fn height(image: Option<&CGImage>) -> f64 {
     let ratio = image.map_or(0.625, |image| {
         CGImage::height(Some(image)) as f64 / CGImage::width(Some(image)).max(1) as f64
     });
-    let around = (EDGE + PAPER) * 2.0;
-    ((PHOTO - around) * ratio + around)
+    ((PHOTO - AROUND) * ratio + AROUND)
         .round()
         .clamp(88.0, 162.0)
 }
@@ -168,6 +192,8 @@ fn photo(
     let paper = Boxed::new(Rect::new(0.0, 0.0, PHOTO, tall), mtm);
     fill(&paper, &Color::WHITE.ns(), GAP);
     edge(&paper, Color::DARK, EDGE);
+    bends::fill(&photo);
+    bends::fill(&paper);
     photo.addSubview(&paper);
     let around = EDGE + PAPER;
     let (width, tall_inside) = (PHOTO - around * 2.0, tall - around * 2.0);
@@ -180,6 +206,7 @@ fn photo(
     if let Some(layer) = back.layer() {
         layer.setMasksToBounds(true);
     }
+    bends::fill(&back);
     photo.addSubview(&back);
     let size = CGSize::new(0.0, 0.0);
     let image = message.thumbnail;
@@ -190,10 +217,12 @@ fn photo(
         picture.setFrame(all);
         // 札と進み具合が、絵に紛れないようにする。
         picture.setAlphaValue(if is_busy { 0.55 } else { 1.0 });
+        bends::fill(&picture);
         back.addSubview(&picture);
     }
     // 再生するときに、動画を絵の上に重ねる。
     let stage = Boxed::new(Rect::new(-1.0, -1.0, width + 2.0, tall_inside + 2.0), mtm);
+    bends::fill(&stage);
     back.addSubview(&stage);
     (photo, stage, image)
 }

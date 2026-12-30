@@ -16,10 +16,13 @@ use objc2_av_foundation::{AVPlayer, AVPlayerLayer, AVPlayerTimeControlStatus};
 use objc2_core_foundation::CGSize;
 use objc2_core_media::CMTime;
 use objc2_foundation::NSRect;
+use objc2_quartz_core::CAAutoresizingMask;
 use shoclip_core::geometry::Rect;
 
 use super::hud::Press;
-use super::parts::{Boxed, Button, Color, EDGE, RADIUS, edge, fill, label, name, rect, text};
+use super::parts::{
+    Boxed, Button, Color, EDGE, RADIUS, bends, edge, fill, label, name, rect, text,
+};
 use crate::clipboard::url;
 
 pub(super) const BAR: f64 = 32.0;
@@ -150,7 +153,8 @@ impl Player {
         self.look.bar.as_ref().map_or(0.0, |bar| bar.seconds)
     }
 
-    fn load(&self) {
+    /// ファイルを読んで、止まったまま映す。
+    pub fn load(&self) {
         let mut reel = self.reel.borrow_mut();
         if reel.is_none() {
             *reel = if self.look.bar.is_some() {
@@ -168,6 +172,9 @@ impl Player {
             let player = AVPlayer::playerWithURL(&*url(&self.file)?, mtm);
             let screen = AVPlayerLayer::playerLayerWithPlayer(Some(&player));
             screen.setFrame(self.stage.bounds());
+            screen.setAutoresizingMask(
+                CAAutoresizingMask::LayerWidthSizable | CAAutoresizingMask::LayerHeightSizable,
+            );
             self.stage.setWantsLayer(true);
             self.stage.layer()?.addSublayer(&screen);
             let (look, watched) = (self.look.clone(), player.clone());
@@ -186,6 +193,7 @@ impl Player {
         let view = NSImageView::imageViewWithImage(&image, self.stage.mtm());
         view.setImageScaling(NSImageScaling::ScaleProportionallyUpOrDown);
         view.setFrame(self.stage.bounds());
+        bends::fill(&view);
         view.setAnimates(false);
         self.stage.addSubview(&view);
         Some(Reel::Gif(view))
@@ -238,12 +246,11 @@ pub(super) fn player(
 fn mark(photo: &NSView, mtm: MainThreadMarker) -> Retained<Boxed> {
     const SIDE: f64 = 36.0;
     let CGSize { width, height } = photo.frame().size;
-    let place = Rect::new(
-        (width - SIDE) / 2.0,
-        (height - 32.0 - SIDE) / 2.0,
-        SIDE,
-        SIDE,
-    );
+    let height = height - 32.0;
+    let above = Boxed::new(Rect::new(0.0, 0.0, width, height), mtm);
+    bends::fill(&above);
+    photo.addSubview(&above);
+    let place = Rect::new((width - SIDE) / 2.0, (height - SIDE) / 2.0, SIDE, SIDE);
     let mark = Boxed::new(place, mtm);
     fill(&mark, &Color::WHITE.ns(), SIDE / 2.0);
     edge(&mark, Color::DARK, EDGE);
@@ -254,7 +261,8 @@ fn mark(photo: &NSView, mtm: MainThreadMarker) -> Retained<Boxed> {
         image.setFrame(rect(Rect::new(11.0, 10.0, 16.0, 16.0)));
         mark.addSubview(&image);
     }
-    photo.addSubview(&mark);
+    bends::middle(&mark);
+    above.addSubview(&mark);
     mark
 }
 
@@ -267,6 +275,7 @@ fn bar(
 ) -> (Bar, Retained<Boxed>) {
     let seconds = seconds.max(REST);
     let all = Boxed::new(place, mtm);
+    bends::along_bottom(&all);
     fill(&all, &Color::WHITE.ns(), RADIUS);
     edge(&all, Color::DARK, EDGE);
 
@@ -283,11 +292,13 @@ fn bar(
     let CGSize { width, height } = time.frame().size;
     let right = place.width - PAD - width;
     time.setFrame(rect(Rect::new(right, (BAR - height) / 2.0, width, height)));
+    bends::right(&time);
     all.addSubview(&time);
 
     let left = 28.0 + PAD - KNOB / 2.0;
     let place = Rect::new(left, 0.0, right - PAD + KNOB / 2.0 - left, BAR);
     let slider = Slider::new(place, press.clone(), mtm);
+    bends::across(&slider);
     all.addSubview(&slider);
     let bar = Bar {
         button,

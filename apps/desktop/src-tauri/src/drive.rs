@@ -5,6 +5,7 @@
 
 use std::io::{BufRead, stdin};
 use std::path::PathBuf;
+use std::str::FromStr;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -13,7 +14,7 @@ use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::NSPasteboard;
 use objc2_foundation::NSString;
-use shoclip_core::geometry::{Point, Rect};
+use shoclip_core::geometry::{Point, Rect, Side};
 use shoclip_core::session::{Event, Kind};
 use shoclip_mac::overlay::{Choice, Press, Screen, stay_behind};
 
@@ -38,6 +39,12 @@ fn allow_agents(app: &AppHandle, allows: bool) {
     }
 }
 
+/// 読めなければ 0 にする。
+fn word<T: FromStr + Default>(words: &[&str], at: usize) -> T {
+    let word = words.get(at).and_then(|one| one.parse().ok());
+    word.unwrap_or_default()
+}
+
 /// 通しの確認なら `true` を返す。
 pub fn start() -> bool {
     if root().is_none() {
@@ -48,12 +55,7 @@ pub fn start() -> bool {
     std::thread::spawn(move || {
         for line in stdin().lock().lines().map_while(Result::ok) {
             let words: Vec<&str> = line.split_whitespace().collect();
-            let number = |at: usize| {
-                words
-                    .get(at)
-                    .and_then(|one| one.parse().ok())
-                    .unwrap_or(0.0)
-            };
+            let number = |at: usize| word::<f64>(&words, at);
             let began = Instant::now();
             post(match words.first().copied().unwrap_or_default() {
                 "shortcut" => Signal::Session(Event::Shortcut(Kind::Video)),
@@ -73,6 +75,36 @@ pub fn start() -> bool {
                     x: number(1),
                     y: number(2),
                 })),
+                // つかむ端は、左か上なら -1、右か下なら 1。
+                "stretch" => {
+                    let side = Side {
+                        x: word(&words, 1),
+                        y: word(&words, 2),
+                    };
+                    Signal::PressLast(Press::Stretch(
+                        side,
+                        Point {
+                            x: number(3),
+                            y: number(4),
+                        },
+                    ))
+                }
+                "release" => Signal::Press(word(&words, 1), Press::Release),
+                "hold" => Signal::Press(word(&words, 1), Press::Grab),
+                "size" => {
+                    let side = Side {
+                        x: word(&words, 1),
+                        y: word(&words, 2),
+                    };
+                    Signal::PressLast(Press::Size(
+                        side,
+                        Point {
+                            x: number(3),
+                            y: number(4),
+                        },
+                    ))
+                }
+                "zoom" => Signal::PressLast(Press::Zoom(number(1))),
                 "stop" => match words.get(1).and_then(|one| one.parse().ok()) {
                     Some(id) => Signal::Press(id, Press::Stop),
                     None => Signal::PressLast(Press::Stop),

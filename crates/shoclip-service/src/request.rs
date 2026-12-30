@@ -45,8 +45,9 @@ pub enum Request {
     WaitForKeys {
         waits: bool,
     },
-    /// 画像を保存したら、音を鳴らすか
+    /// 撮ったときに、音を鳴らすか
     SetSound {
+        kind: Kind,
         plays: bool,
     },
     SetLogin {

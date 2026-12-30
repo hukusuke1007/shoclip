@@ -106,6 +106,9 @@ pub struct Settings {
     /// 画像を保存したら、音を鳴らすか
     #[serde(deserialize_with = "or_empty")]
     pub plays_sound: bool,
+    /// 録画を始めたときと、動画を保存したときに、音を鳴らすか
+    #[serde(deserialize_with = "or_empty")]
+    pub plays_video_sound: bool,
     /// 画面の言語。`None` なら OS に合わせる
     #[serde(deserialize_with = "or_empty")]
     pub language: Option<Language>,
@@ -141,6 +144,7 @@ impl Default for Settings {
             image_shortcut: Shortcut::image(),
             trash_shortcut: Shortcut::trash(),
             plays_sound: true,
+            plays_video_sound: true,
             language: None,
             has_set_login: false,
             check_updates: true,
