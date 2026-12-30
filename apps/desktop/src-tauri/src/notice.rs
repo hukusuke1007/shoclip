@@ -24,9 +24,6 @@ pub enum Notice<'a> {
     },
     /// 別の場所に保存しようとしたら、もうなかった
     Lost,
-    Copied {
-        file: &'a PathBuf,
-    },
     MakingFrames,
     /// 動画と、コマの画像
     ForAgent {
@@ -68,7 +65,7 @@ impl Notice<'_> {
         let say = &texts.notice;
         let title = match self {
             Self::Converting => Some(say.converting.clone()),
-            Self::Saved { note: None, .. } | Self::Copied { .. } => None,
+            Self::Saved { note: None, .. } => None,
             Self::Saved {
                 note: Some(note), ..
             } => Some(match note {
@@ -99,17 +96,12 @@ impl Notice<'_> {
         let mood = match self {
             Self::Converting | Self::MakingFrames => Mood::Busy,
             Self::Unsaved { .. } | Self::NotRecorded { .. } | Self::Lost => Mood::Sad,
-            Self::Saved { .. }
-            | Self::Copied { .. }
-            | Self::ForAgent { .. }
-            | Self::Attached { .. } => Mood::Done,
+            Self::Saved { .. } | Self::ForAgent { .. } | Self::Attached { .. } => Mood::Done,
         };
         let is_video = !matches!(self.files(), [file, ..] if is_image(file));
         let button = match self {
             // 画像はエージェントがそのまま見られるので、作り直さない。
-            Self::Saved { .. } | Self::Copied { .. } if is_video => {
-                Some((say.for_agent.as_str(), Press::CopyForAgent))
-            }
+            Self::Saved { .. } if is_video => Some((say.for_agent.as_str(), Press::CopyForAgent)),
             Self::Unsaved { .. } => Some((say.save_elsewhere.as_str(), Press::SaveElsewhere)),
             _ => None,
         };
@@ -130,9 +122,7 @@ impl Notice<'_> {
     /// 写真をドラッグしたときに渡すもの。
     fn files(&self) -> &[PathBuf] {
         match self {
-            Self::Saved { file, .. } | Self::Copied { file } | Self::Unsaved { file } => {
-                std::slice::from_ref(*file)
-            }
+            Self::Saved { file, .. } | Self::Unsaved { file } => std::slice::from_ref(*file),
             Self::ForAgent { files } | Self::Attached { files, .. } => files,
             Self::Converting | Self::NotRecorded { .. } | Self::Lost | Self::MakingFrames => &[],
         }
@@ -145,10 +135,7 @@ impl Notice<'_> {
             // 読んで、押すまでの時間を取る。閉じても、メニューから保存できる。
             Self::Unsaved { .. } | Self::NotRecorded { .. } => Some(20),
             // 渡す先のアプリを探して、つかむまでの時間を取る。
-            Self::Saved { .. }
-            | Self::Copied { .. }
-            | Self::ForAgent { .. }
-            | Self::Attached { .. } => Some(10),
+            Self::Saved { .. } | Self::ForAgent { .. } | Self::Attached { .. } => Some(10),
             Self::Lost => Some(6),
         }
     }

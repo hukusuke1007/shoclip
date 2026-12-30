@@ -24,7 +24,7 @@ Press Esc to cancel while you’re selecting. The frame and the Stop button don�
 
 To move the area while you’re recording, drag the red frame, or the arrows next to the time. The recording follows it within the same display. If the Stop button or a message is in your way, drag it somewhere else.
 
-When it’s done, a crab holds out your capture next to the area. Drag the capture into another app to hand it over. After the crab disappears, choose Copy Last Video from the menu to bring a video back, or Show Last Image in Finder to find an image.
+When it’s done, a crab holds out your capture next to the area. Drag the capture into another app to hand it over. After the crab disappears, choose Show Last Video in Finder or Show Last Image in Finder from the menu to find it.
 
 The crab in the menu bar moves its claws while ShoClip is processing a capture.
 

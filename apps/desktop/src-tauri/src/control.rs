@@ -67,7 +67,6 @@ pub enum Signal {
     /// 知らせを出している間に、Esc が押された
     Escape,
     SaveElsewhere,
-    CopyLast,
     CopyLastForAgent,
     RevealLast,
     /// メニューバーのアイコンにマウスが載った
@@ -95,7 +94,6 @@ const LEAVE_LIMIT: Duration = Duration::from_secs(60);
 /// 前回のものですること。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Use {
-    Copy,
     /// 知らせのボタンから頼まれたら、同じ場所に次の知らせを出す
     CopyForAgent {
         is_beside: bool,
@@ -264,7 +262,6 @@ impl Control {
                 }
             }
             Signal::SaveElsewhere => self.save_elsewhere(mtm),
-            Signal::CopyLast => self.look(Some(Use::Copy)),
             Signal::CopyLastForAgent => self.look(Some(Use::CopyForAgent { is_beside: false })),
             Signal::RevealLast => self.look(Some(Use::Reveal)),
             Signal::Pointed => self.look(None),
@@ -769,13 +766,6 @@ impl Control {
             Use::Reveal => system::reveal(&clip.file),
             // 待つ間に次のものを撮り始めたら、それをクリップボードから追い出さない。
             _ if self.is_busy() => {}
-            Use::Copy => {
-                self.place = None;
-                if self.copy(&clip) {
-                    let notice = Notice::Copied { file: &clip.file };
-                    self.say(&notice, clip.thumbnail.as_ref(), mtm);
-                }
-            }
             Use::CopyForAgent { is_beside } => {
                 if !is_beside {
                     self.place = None;

@@ -154,7 +154,6 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         if is_image(&last) {
             clips.push(item("reveal", &texts.show_image, None)?);
         } else {
-            clips.push(item("copy", &texts.copy_video, None)?);
             clips.push(item("agent", &texts.copy_for_agent, None)?);
             clips.push(item("reveal", &texts.show_video, None)?);
         }
@@ -182,7 +181,6 @@ fn mark(id: &str) -> Option<Image<'static>> {
         "shoot" => Mark::Symbol("camera.viewfinder"),
         "record" => Mark::Symbol("record.circle"),
         "save" => Mark::Symbol("square.and.arrow.down"),
-        "copy" => Mark::Symbol("doc.on.doc"),
         "agent" => Mark::Agent,
         "reveal" => Mark::Symbol("folder"),
         NOTHING => Mark::Symbol("photo.on.rectangle"),
@@ -227,7 +225,6 @@ pub fn pressed(app: &AppHandle, id: &str) {
         "record" => post(Signal::Session(Event::Shortcut(Kind::Video))),
         "shoot" => post(Signal::Session(Event::Shortcut(Kind::Image))),
         "save" => post(Signal::SaveElsewhere),
-        "copy" => post(Signal::CopyLast),
         "agent" => post(Signal::CopyLastForAgent),
         "reveal" => post(Signal::RevealLast),
         "settings" => windows::show_settings(app),
@@ -286,8 +283,7 @@ mod tests {
     #[test]
     fn every_item_has_a_visible_mark() {
         for id in [
-            "shoot", "record", "save", "copy", "agent", "reveal", NOTHING, "update", "settings",
-            "quit",
+            "shoot", "record", "save", "agent", "reveal", NOTHING, "update", "settings", "quit",
         ] {
             let mark = mark(id).unwrap_or_else(|| panic!("{id} の印がない"));
             let inked = mark.rgba().chunks(4).filter(|pixel| pixel[3] > 0);

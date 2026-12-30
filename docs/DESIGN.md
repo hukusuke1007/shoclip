@@ -195,7 +195,7 @@ SHOCLIP_ROOT=/tmp/shoclip target/debug/shoclip
 | `image` | 画像のショートカットを押す |
 | `region <ディスプレイの番号> <x> <y> <幅> <高さ>` | ドラッグして離す（ポイント。左上が 0） |
 | `grab`、`carry <x> <y>` | 撮影範囲をつかむ、つかんだ所からそれだけ動かす |
-| `stop`、`cancel`、`copy`、`agent` | 停止、Esc、前回のものをコピー、エージェント用にコピー |
+| `stop`、`cancel`、`agent` | 停止、Esc、エージェント用にコピー |
 | `settings`、`agents`、`general`、`about`、`permission`、`close` | 窓を出す、窓を閉じる |
 | `agents-on`、`agents-off` | エージェントの撮影を許す、許さない |
 | `attach-on`、`attach-off` | 自動の添付をオンにする、オフにする |

@@ -92,7 +92,6 @@ pub fn start() -> bool {
                 "stop" => Signal::Press(Press::Stop),
                 "agent" => Signal::Press(Press::CopyForAgent),
                 "escape" => Signal::Escape,
-                "copy" => Signal::CopyLast,
                 "settings" => Signal::Show(windows::show_settings),
                 "general" => Signal::Show(windows::show_general),
                 "agents" => Signal::Show(|app| windows::show_pane(app, "agents")),

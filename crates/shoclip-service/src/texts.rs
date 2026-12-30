@@ -38,7 +38,6 @@ pub struct Menu {
     pub shoot: String,
     pub record: String,
     pub save_unsaved: String,
-    pub copy_video: String,
     pub copy_for_agent: String,
     pub show_image: String,
     pub show_video: String,
