@@ -8,19 +8,22 @@ const format = (page: Page) => popup(part(page, "動画"), "形式");
 const imageFormat = (page: Page) => popup(part(page, "画像"), "形式");
 const folder = (page: Page) => popup(part(page, "動画"), "保存先");
 const imageFolder = (page: Page) => popup(part(page, "画像"), "保存先");
+const open = (page: Page, name: string) => page.getByRole("radio", { name, exact: true }).check();
 const shortcut = (page: Page) =>
   part(page, "動画").getByRole("button", { name: /^ショートカット/ });
 const imageShortcut = (page: Page) =>
   part(page, "画像").getByRole("button", { name: /^ショートカット/ });
 
-test("初めの設定は、PNG、MP4、30 fps、デスクトップ、⇧⌘7 と ⇧⌘6", async ({ page }) => {
+test("初めの設定は、PNG、MP4、30 fps、デスクトップ、⇧⌘6 と ⇧⌘7", async ({ page }) => {
   await expect(imageFormat(page)).toHaveValue("png");
   await expect(format(page)).toHaveValue("mp4");
   await expect(popup(page, "フレームレート")).toHaveValue("30");
   await expect(imageFolder(page)).toHaveValue("desktop");
   await expect(folder(page)).toHaveValue("desktop");
-  await expect(shortcut(page)).toHaveText("⇧⌘6");
-  await expect(imageShortcut(page)).toHaveText("⇧⌘7");
+  await expect(shortcut(page)).toHaveText("⇧⌘7");
+  await expect(imageShortcut(page)).toHaveText("⇧⌘6");
+  await open(page, "一般");
+  await expect(popup(page, "表示言語")).toHaveValue("auto");
   await expect(page.getByRole("checkbox", { name: "ログイン時に開く" })).not.toBeChecked();
 });
 
@@ -72,36 +75,36 @@ test("ショートカットは、押したキーに変わる", async ({ page, ap
 
   await page.keyboard.press("Alt+Shift+KeyR");
   await expect(shortcut(page)).toHaveText("⌥⇧R");
-  expect((await app.control()).shortcuts).toEqual(["⌥⇧R", "⇧⌘7"]);
+  expect((await app.control()).shortcuts).toEqual(["⌥⇧R", "⇧⌘6"]);
 });
 
 test("画像のショートカットは、録画のものと別に変わる", async ({ page, app }) => {
   await imageShortcut(page).click();
   // 待つ間は、もう片方のキーも効かない。
   await expect.poll(async () => (await app.control()).shortcuts).toEqual([]);
-  await page.keyboard.press("Meta+Shift+Digit6");
+  await page.keyboard.press("Meta+Shift+Digit7");
   await expect(page.getByRole("alert")).toHaveText(
-    "もう片方のショートカットと同じキーです。\n今は ⇧⌘7 のままです",
+    "もう片方のショートカットと同じキーです。\n今は ⇧⌘6 のままです",
     { useInnerText: true },
   );
-  await expect(shortcut(page)).toHaveText("⇧⌘6");
+  await expect(shortcut(page)).toHaveText("⇧⌘7");
 
   await imageShortcut(page).click();
   await page.keyboard.press("Control+Alt+KeyS");
   await expect(imageShortcut(page)).toHaveText("⌃⌥S");
-  await expect(shortcut(page)).toHaveText("⇧⌘6");
-  expect((await app.control()).shortcuts).toEqual(["⇧⌘6", "⌃⌥S"]);
+  await expect(shortcut(page)).toHaveText("⇧⌘7");
+  expect((await app.control()).shortcuts).toEqual(["⇧⌘7", "⌃⌥S"]);
 });
 
 test("片方がキーを待つ間にもう片方を押すと、待つ方が移る", async ({ page, app }) => {
   await shortcut(page).click();
   await imageShortcut(page).click();
-  await expect(shortcut(page)).toHaveText("⇧⌘6");
+  await expect(shortcut(page)).toHaveText("⇧⌘7");
   await expect(imageShortcut(page)).toHaveText("キーを押してください");
 
   await page.keyboard.press("Alt+Shift+KeyR");
   await expect(imageShortcut(page)).toHaveText("⌥⇧R");
-  await expect.poll(async () => (await app.control()).shortcuts).toEqual(["⇧⌘6", "⌥⇧R"]);
+  await expect.poll(async () => (await app.control()).shortcuts).toEqual(["⇧⌘7", "⌥⇧R"]);
 });
 
 test("Esc とほかの場所のクリックで、キーの入力をやめる", async ({ page, app }) => {
@@ -109,37 +112,37 @@ test("Esc とほかの場所のクリックで、キーの入力をやめる", a
     await shortcut(page).click();
     await expect(shortcut(page)).toHaveText("キーを押してください");
     await leave();
-    await expect(shortcut(page)).toHaveText("⇧⌘6");
-    await expect.poll(async () => (await app.control()).shortcuts).toEqual(["⇧⌘6", "⇧⌘7"]);
+    await expect(shortcut(page)).toHaveText("⇧⌘7");
+    await expect.poll(async () => (await app.control()).shortcuts).toEqual(["⇧⌘7", "⇧⌘6"]);
   }
 });
 
 test("使えないキーは理由を出し、前のキーが効いたままになる", async ({ page, app }) => {
   await app.control({ taken: "⌥⇧R" });
   for (const [press, shown, reason] of [
-    ["Alt+Shift+KeyR", "⌥⇧R", "macOS に登録できないキーです。\n今は ⇧⌘6 のままです"],
+    ["Alt+Shift+KeyR", "⌥⇧R", "macOS に登録できないキーです。\n今は ⇧⌘7 のままです"],
     [
       "Meta+Shift+Digit5",
       "⇧⌘5",
-      "macOS のスクリーンショットが使っているキーです。\n今は ⇧⌘6 のままです",
+      "macOS のスクリーンショットが使っているキーです。\n今は ⇧⌘7 のままです",
     ],
-    ["Meta+Shift+Digit7", "⇧⌘7", "もう片方のショートカットと同じキーです。\n今は ⇧⌘6 のままです"],
-    ["KeyA", "A", "⇧⌘ や ⌥⌘ のように、2つ以上と組み合わせてください。\n今は ⇧⌘6 のままです"],
+    ["Meta+Shift+Digit6", "⇧⌘6", "もう片方のショートカットと同じキーです。\n今は ⇧⌘7 のままです"],
+    ["KeyA", "A", "⇧⌘ や ⌥⌘ のように、2つ以上と組み合わせてください。\n今は ⇧⌘7 のままです"],
   ] as const) {
     await shortcut(page).click();
     await page.keyboard.press(press);
     await expect(shortcut(page)).toHaveText(shown);
     await expect(page.getByRole("alert")).toHaveText(reason, { useInnerText: true });
-    expect((await app.control()).shortcuts).toEqual(["⇧⌘6", "⇧⌘7"]);
+    expect((await app.control()).shortcuts).toEqual(["⇧⌘7", "⇧⌘6"]);
   }
   // 別の設定を変えたら、済んだ話は消える。
   await format(page).selectOption("gif");
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await expect(shortcut(page)).toHaveText("⇧⌘6");
+  await expect(shortcut(page)).toHaveText("⇧⌘7");
 });
 
 test("起動したときに使えなかったショートカットを知らせる", async ({ page, app }) => {
-  await app.control({ taken: "⇧⌘6" });
+  await app.control({ taken: "⇧⌘7" });
   await shortcut(page).click();
   await page.keyboard.press("Escape");
 
@@ -147,6 +150,7 @@ test("起動したときに使えなかったショートカットを知らせ�
 });
 
 test("ログイン時に開く設定は、macOS に断られたら元に戻る", async ({ page, app }) => {
+  await open(page, "一般");
   const box = page.getByRole("checkbox", { name: "ログイン時に開く" });
   await box.click();
   await expect(box).toBeChecked();
@@ -161,8 +165,8 @@ test("キーを待ったまま窓が閉じても、ショートカットは戻�
   await expect.poll(async () => (await app.control()).shortcuts).toEqual([]);
   await page.reload();
 
-  await expect(shortcut(page)).toHaveText("⇧⌘6");
-  expect((await app.control()).shortcuts).toEqual(["⇧⌘6", "⇧⌘7"]);
+  await expect(shortcut(page)).toHaveText("⇧⌘7");
+  expect((await app.control()).shortcuts).toEqual(["⇧⌘7", "⇧⌘6"]);
 });
 
 test("フォルダを選んでいる間も、ほかの設定を変えられる", async ({ page }) => {
@@ -183,6 +187,7 @@ test("返事を待つ間に押し直した項目は、最後に押したとお�
     await new Promise((resolve) => setTimeout(resolve, 150));
     await route.continue();
   });
+  await open(page, "一般");
   const login = page.getByRole("checkbox");
   await login.click();
   await expect(login).toBeChecked();
@@ -199,10 +204,13 @@ test("先に変えた設定が断られたことは、続けて別の設定を�
     await new Promise((resolve) => setTimeout(resolve, 150));
     await route.continue();
   });
+  await open(page, "一般");
   await page.getByRole("checkbox").click();
+  await open(page, "撮影");
   await format(page).selectOption("gif");
 
   await expect(format(page)).toHaveValue("gif");
+  await open(page, "一般");
   await expect(page.getByRole("alert")).toContainText("ログイン項目");
 });
 
@@ -216,15 +224,27 @@ test("画像の形式は、動画の形式と別に変わり、開き直して�
 });
 
 test("表示言語を変えると、その場で変わり、開き直しても残る", async ({ page }) => {
-  await expect(popup(page, "表示言語")).toHaveValue("auto");
+  await open(page, "一般");
   await popup(page, "表示言語").selectOption("fr");
-  await expect(page.getByRole("heading")).toHaveText(["Image", "Vidéo"]);
+  await expect(popup(page, "Langue")).toHaveValue("fr");
   await expect(page.locator("[lang=fr]").getByRole("main")).toBeVisible();
   await page.reload();
 
-  await expect(popup(page, "Langue")).toHaveValue("fr");
+  await expect(page.getByRole("heading")).toHaveText(["Image", "Vidéo"]);
+  await open(page, "Général");
   await popup(page, "Langue").selectOption("auto");
+  await open(page, "撮影");
   await expect(page.getByRole("heading")).toHaveText(["画像", "動画"]);
+});
+
+test("撮影と一般の設定は、キーでも切り替えられる", async ({ page }) => {
+  await page.getByRole("radio", { name: "撮影" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(popup(page, "表示言語")).toBeVisible();
+  await expect(page.getByRole("heading")).toHaveCount(0);
+  await page.keyboard.press("ArrowLeft");
+
+  await expect(format(page)).toBeVisible();
 });
 
 test.describe("対応していない言語の Mac", () => {
@@ -232,6 +252,7 @@ test.describe("対応していない言語の Mac", () => {
 
   test("英語で出す", async ({ page }) => {
     await expect(page.getByRole("heading")).toHaveText(["Image", "Video"]);
+    await open(page, "General");
     await expect(popup(page, "Language").locator("option:checked")).toHaveText(
       "Automatic (system)",
     );

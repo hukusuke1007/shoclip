@@ -55,7 +55,7 @@ pub enum Cut {
 pub struct Text {
     title: String,
     text: String,
-    file: String,
+    more: String,
     has_progress: bool,
     buttons: Vec<(&'static str, Press)>,
     tip: &'static str,
@@ -70,15 +70,18 @@ impl Notice<'_> {
                 .into_owned()
         };
         let say = &texts.notice;
-        let text = |title: &str, text: String, file: String| Text {
+        let text = |title: &str, text: String, more: String| Text {
             title: title.into(),
             text,
-            file,
+            more,
             has_progress: false,
             buttons: Vec::new(),
             tip: &texts.screen.drag,
         };
         let plain = |title: &str, body: &str| text(title, body.into(), String::new());
+        // 縮小画像をつかめることは、見ただけでは分からない。
+        let can_drag =
+            |title: &str, body: &str| text(title, body.into(), texts.screen.drag.clone());
         match self {
             Self::Converting => Text {
                 has_progress: true,
@@ -101,7 +104,7 @@ impl Notice<'_> {
                 };
                 Text {
                     buttons,
-                    ..text(&say.copied, how, name(file))
+                    ..can_drag(&say.copied, &how)
                 }
             }
             Self::Unsaved { folder } => Text {
@@ -114,12 +117,12 @@ impl Notice<'_> {
             },
             Self::NotRecorded { trouble } => plain(&say.not_taken, reason(trouble, texts)),
             Self::Lost => plain(&say.lost, &say.lost_text),
-            Self::Copied { file } => plain(&say.copied, &name(file)),
+            Self::Copied { file } => can_drag(&say.copied, &name(file)),
             Self::MakingFrames => plain(&say.making_frames, &say.making_frames_text),
-            Self::ForAgent { files: [_] } => plain(&say.copied, &say.only_video),
+            Self::ForAgent { files: [_] } => can_drag(&say.copied, &say.only_video),
             Self::ForAgent { files } => {
                 let count = (files.len() - 1).to_string();
-                plain(
+                can_drag(
                     &say.for_agent,
                     &fill(&say.for_agent_text, &[("count", &count)]),
                 )
@@ -146,9 +149,9 @@ impl Notice<'_> {
             Self::Converting | Self::MakingFrames => None,
             // 読んで、押すまでの時間を取る。閉じても、メニューから保存できる。
             Self::Unsaved { .. } | Self::NotRecorded { .. } => Some(20),
-            Self::Saved { .. } | Self::Copied { .. } | Self::ForAgent { .. } | Self::Lost => {
-                Some(6)
-            }
+            // 渡す先のアプリを探して、つかむまでの時間を取る。
+            Self::Saved { .. } | Self::Copied { .. } | Self::ForAgent { .. } => Some(10),
+            Self::Lost => Some(6),
         }
     }
 }
@@ -164,7 +167,7 @@ impl Text {
             files,
             title: &self.title,
             text: &self.text,
-            file: &self.file,
+            more: &self.more,
             progress: self.has_progress.then_some(0.0),
             buttons: &self.buttons,
             tip: self.tip,

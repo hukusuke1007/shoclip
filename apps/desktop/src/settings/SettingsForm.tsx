@@ -34,6 +34,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
   const [refused, setRefused] = useState<{ request: SettingsRequest; refusal: Refusal } | null>(
     null,
   );
+  const [pane, setPane] = useState<"capture" | "general">("capture");
   const handlers = {
     mutationFn: askSettings,
     onSuccess: (next: Settings) => client.setQueryData(["settings"], next),
@@ -129,64 +130,76 @@ export function SettingsForm({ settings }: { settings: Settings }) {
 
   return (
     <main className="form" ref={fitWindow}>
-      <section aria-labelledby="image-title">
-        <h2 id="image-title">{texts.settings.image}</h2>
-        {shortcut("image")}
-        <label htmlFor="image-format">{texts.settings.format}</label>
-        <Popup
-          id="image-format"
-          value={settings.imageFormat}
-          choices={IMAGE_FORMATS}
-          onChange={(format) => send({ type: "set-image-format", format })}
-        />
-        {note("set-image-format")}
-        {folder("image")}
-      </section>
+      <fieldset className="panes">
+        {(["capture", "general"] as const).map((one) => (
+          <label key={one}>
+            <input type="radio" name="pane" checked={pane === one} onChange={() => setPane(one)} />
+            {texts.settings[one]}
+          </label>
+        ))}
+      </fieldset>
+      {pane === "capture" ? (
+        <>
+          <section aria-labelledby="image-title">
+            <h2 id="image-title">{texts.settings.image}</h2>
+            {shortcut("image")}
+            <label htmlFor="image-format">{texts.settings.format}</label>
+            <Popup
+              id="image-format"
+              value={settings.imageFormat}
+              choices={IMAGE_FORMATS}
+              onChange={(format) => send({ type: "set-image-format", format })}
+            />
+            {note("set-image-format")}
+            {folder("image")}
+          </section>
 
-      <section aria-labelledby="video-title">
-        <h2 id="video-title">{texts.settings.video}</h2>
-        {shortcut("video")}
-        <label htmlFor="format">{texts.settings.format}</label>
-        <Popup
-          id="format"
-          value={settings.format}
-          choices={FORMATS}
-          onChange={(format) => send({ type: "set-format", format })}
-        />
-        {note("set-format")}
-        <label htmlFor="rate">{texts.settings.rate}</label>
-        <Popup
-          id="rate"
-          value={String(settings.rate)}
-          choices={settings.rates.map((rate) => ({ value: String(rate), text: `${rate} fps` }))}
-          onChange={(rate) => send({ type: "set-rate", rate: Number(rate) })}
-        />
-        {note("set-rate")}
-        {folder("video")}
-      </section>
-
-      <section>
-        <label htmlFor="language">{texts.settings.language}</label>
-        <Popup
-          id="language"
-          value={settings.language ?? "auto"}
-          choices={languages}
-          onChange={(chosen) =>
-            send({ type: "set-language", language: chosen === "auto" ? null : chosen })
-          }
-        />
-        {note("set-language")}
-
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={login ? login.opens : settings.opensAtLogin}
-            onChange={(event) => send({ type: "set-login", opens: event.target.checked })}
+          <section aria-labelledby="video-title">
+            <h2 id="video-title">{texts.settings.video}</h2>
+            {shortcut("video")}
+            <label htmlFor="format">{texts.settings.format}</label>
+            <Popup
+              id="format"
+              value={settings.format}
+              choices={FORMATS}
+              onChange={(format) => send({ type: "set-format", format })}
+            />
+            {note("set-format")}
+            <label htmlFor="rate">{texts.settings.rate}</label>
+            <Popup
+              id="rate"
+              value={String(settings.rate)}
+              choices={settings.rates.map((rate) => ({ value: String(rate), text: `${rate} fps` }))}
+              onChange={(rate) => send({ type: "set-rate", rate: Number(rate) })}
+            />
+            {note("set-rate")}
+            {folder("video")}
+          </section>
+        </>
+      ) : (
+        <section>
+          <label htmlFor="language">{texts.settings.language}</label>
+          <Popup
+            id="language"
+            value={settings.language ?? "auto"}
+            choices={languages}
+            onChange={(chosen) =>
+              send({ type: "set-language", language: chosen === "auto" ? null : chosen })
+            }
           />
-          {texts.settings.login}
-        </label>
-        {note("set-login")}
-      </section>
+          {note("set-language")}
+
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={login ? login.opens : settings.opensAtLogin}
+              onChange={(event) => send({ type: "set-login", opens: event.target.checked })}
+            />
+            {texts.settings.login}
+          </label>
+          {note("set-login")}
+        </section>
+      )}
     </main>
   );
 }

@@ -55,6 +55,17 @@ impl Rect {
         Self::new(left, top, right - left, bottom - top)
     }
 
+    /// 大きさを変えずに動かした範囲。画面の外には出ない。
+    #[must_use]
+    pub fn moved(self, by: Point, screen: Size) -> Self {
+        let place = |at: f64, side: f64, end: f64| at.round().clamp(0.0, (end - side).max(0.0));
+        Self {
+            x: place(self.x + by.x, self.width, screen.width),
+            y: place(self.y + by.y, self.height, screen.height),
+            ..self
+        }
+    }
+
     /// 押しただけで、範囲を引いていない。
     #[must_use]
     pub fn is_click(self) -> bool {
@@ -210,6 +221,19 @@ mod tests {
         let region = Rect::dragged(at(1300.0, 800.0), at(1600.0, -20.0), SCREEN);
 
         assert_eq!(region, Rect::new(1300.0, 0.0, 140.0, 800.0));
+    }
+
+    #[test]
+    fn a_moved_region_keeps_its_size_and_stays_on_the_display() {
+        let region = Rect::new(100.0, 200.0, 300.0, 150.0);
+
+        for (by, x, y) in [
+            (at(10.4, -20.6), 110.0, 179.0),
+            (at(-500.0, -500.0), 0.0, 0.0),
+            (at(5000.0, 5000.0), 1140.0, 750.0),
+        ] {
+            assert_eq!(region.moved(by, SCREEN), Rect::new(x, y, 300.0, 150.0));
+        }
     }
 
     #[test]

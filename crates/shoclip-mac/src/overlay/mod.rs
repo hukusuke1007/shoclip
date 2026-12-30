@@ -4,6 +4,7 @@
 //! どの窓も、使っているアプリからフォーカスを奪わない。奪うと、止めた後の ⌘V がそのアプリに届かない。
 
 mod frame;
+mod grip;
 mod handle;
 mod hud;
 mod parts;
@@ -11,7 +12,7 @@ mod screen;
 mod selection;
 
 pub use frame::Frame;
-pub use hud::{Content, Hud, Message, Press};
+pub use hud::{Content, Hud, Message, Press, Spot};
 pub use screen::Screen;
 pub use selection::{Choice, Selection};
 

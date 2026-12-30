@@ -16,7 +16,7 @@ use objc2_core_foundation::{CGPoint, CGSize};
 use objc2_foundation::NSArray;
 use shoclip_core::geometry::Rect;
 
-use super::parts::{rect, text, track};
+use super::parts::{Color, rect, text, track};
 use crate::clipboard::url;
 
 thread_local! {
@@ -49,11 +49,13 @@ define_class!(
         #[unsafe(method(mouseEntered:))]
         fn entered(&self, _event: &NSEvent) {
             NSCursor::openHandCursor().set();
+            self.light(true);
         }
 
         #[unsafe(method(mouseExited:))]
         fn exited(&self, _event: &NSEvent) {
             NSCursor::arrowCursor().set();
+            self.light(false);
         }
 
         /// 何もしない。親に渡すと、続くドラッグが届かない。
@@ -105,6 +107,14 @@ impl Handle {
             );
         }
         handle
+    }
+
+    /// 縁を光らせて、つかめることを示す。
+    fn light(&self, is_lit: bool) {
+        if let Some(layer) = self.layer() {
+            layer.setBorderColor(Some(&Color::INK.ns().CGColor()));
+            layer.setBorderWidth(if is_lit { 2.0 } else { 0.0 });
+        }
     }
 
     fn items(&self) -> Vec<Retained<NSDraggingItem>> {

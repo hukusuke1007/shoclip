@@ -27,7 +27,8 @@
     "record": "ドラッグして離すと、録画が始まる",
     "cancel": "Esc で取り消し",
     "stop": "停止",
-    "drag": "ドラッグして、ほかのアプリに渡せます",
+    "carry": "ドラッグして、録画する範囲を動かす",
+    "drag": "縮小画像を、ほかのアプリへドラッグできます",
     "saveHere": "ここに保存"
   },
   "notice": {
@@ -65,6 +66,8 @@
   },
   "settings": {
     "title": "ShoClip の設定",
+    "capture": "撮影",
+    "general": "一般",
     "image": "画像",
     "video": "動画",
     "shortcut": "ショートカット",

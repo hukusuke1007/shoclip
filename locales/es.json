@@ -27,7 +27,8 @@
     "record": "Arrastra y suelta para empezar a grabar",
     "cancel": "Esc para cancelar",
     "stop": "Detener",
-    "drag": "Arrastra a otra app",
+    "carry": "Arrastra para mover el área grabada",
+    "drag": "Arrastra la miniatura a otra app",
     "saveHere": "Guardar aquí"
   },
   "notice": {
@@ -65,6 +66,8 @@
   },
   "settings": {
     "title": "Ajustes de ShoClip",
+    "capture": "Captura",
+    "general": "General",
     "image": "Imagen",
     "video": "Vídeo",
     "shortcut": "Atajo",

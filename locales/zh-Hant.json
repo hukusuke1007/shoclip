@@ -27,7 +27,8 @@
     "record": "拖移後放開即可開始錄製",
     "cancel": "按 Esc 取消",
     "stop": "停止",
-    "drag": "可拖移到其他 App",
+    "carry": "拖移以移動錄製區域",
+    "drag": "可將縮圖拖移到其他 App",
     "saveHere": "儲存在這裡"
   },
   "notice": {
@@ -65,6 +66,8 @@
   },
   "settings": {
     "title": "ShoClip 設定",
+    "capture": "擷取",
+    "general": "一般",
     "image": "影像",
     "video": "影片",
     "shortcut": "快速鍵",

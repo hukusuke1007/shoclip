@@ -28,8 +28,8 @@ fn the_first_settings_are_the_ones_we_promised() {
             "format": "mp4", "rate": 30, "rates": [15, 30, 60], "imageFormat": "png",
             "folder": "desktop", "folderName": "Desktop",
             "imageFolder": "desktop", "imageFolderName": "Desktop",
-            "shortcut": "⇧⌘6", "hasShortcut": true,
-            "imageShortcut": "⇧⌘7", "hasImageShortcut": true, "opensAtLogin": false,
+            "shortcut": "⇧⌘7", "hasShortcut": true,
+            "imageShortcut": "⇧⌘6", "hasImageShortcut": true, "opensAtLogin": false,
             "language": null, "shownLanguage": "en",
         })
     );
@@ -62,11 +62,11 @@ fn settings_survive_a_restart() {
             "folder": "other", "folderName": "clips",
             "imageFolder": "downloads", "imageFolderName": "下載項目",
             "shortcut": "⇧⌘R", "hasShortcut": true,
-            "imageShortcut": "⇧⌘7", "hasImageShortcut": true, "opensAtLogin": true,
+            "imageShortcut": "⇧⌘6", "hasImageShortcut": true, "opensAtLogin": true,
             "language": "zh-Hant", "shownLanguage": "zh-Hant",
         })
     );
-    assert_eq!(fake.state().shortcuts, ["⇧⌘R", "⇧⌘7"]);
+    assert_eq!(fake.state().shortcuts, ["⇧⌘R", "⇧⌘6"]);
 }
 
 /// 断られたキーに替えて、録画を始められなくなることを防ぐ。
@@ -82,7 +82,7 @@ fn a_refused_key_leaves_the_old_one_working() {
             "Digit5",
             json!({"reason": "used-by-system", "tried": "⇧⌘5"}),
         ),
-        ("Digit7", json!({"reason": "used-by-other", "tried": "⇧⌘7"})),
+        ("Digit6", json!({"reason": "used-by-other", "tried": "⇧⌘6"})),
         ("Escape", json!({"reason": "unknown-key"})),
     ] {
         ask(&service, json!({"type": "wait-for-keys", "waits": true})).unwrap();
@@ -90,7 +90,7 @@ fn a_refused_key_leaves_the_old_one_working() {
         let refusal = ask(&service, keys(key)).unwrap_err();
 
         assert_eq!(serde_json::to_value(refusal).unwrap(), answer);
-        assert_eq!(fake.state().shortcuts, ["⇧⌘6", "⇧⌘7"]);
+        assert_eq!(fake.state().shortcuts, ["⇧⌘7", "⇧⌘6"]);
     }
 }
 
@@ -112,9 +112,9 @@ fn a_setting_that_cannot_be_saved_is_not_changed() {
     let now = ask(&service, json!({"type": "settings"})).unwrap();
     assert_eq!(
         (&now["format"], &now["shortcut"]),
-        (&json!("mp4"), &json!("⇧⌘6"))
+        (&json!("mp4"), &json!("⇧⌘7"))
     );
-    assert_eq!(fake.state().shortcuts, ["⇧⌘6", "⇧⌘7"]);
+    assert_eq!(fake.state().shortcuts, ["⇧⌘7", "⇧⌘6"]);
 }
 
 #[test]
@@ -199,7 +199,7 @@ fn each_shortcut_is_changed_on_its_own() {
 
     assert_eq!(
         (&view["shortcut"], &view["imageShortcut"]),
-        (&json!("⇧⌘6"), &json!("⇧⌘S"))
+        (&json!("⇧⌘7"), &json!("⇧⌘S"))
     );
-    assert_eq!(fake.state().shortcuts, ["⇧⌘6", "⇧⌘S"]);
+    assert_eq!(fake.state().shortcuts, ["⇧⌘7", "⇧⌘S"]);
 }

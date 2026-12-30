@@ -27,7 +27,8 @@
     "record": "Faites glisser, puis relâchez pour enregistrer",
     "cancel": "Esc pour annuler",
     "stop": "Arrêter",
-    "drag": "Faites glisser vers une autre app",
+    "carry": "Faites glisser pour déplacer la zone enregistrée",
+    "drag": "Faites glisser la vignette vers une autre app",
     "saveHere": "Enregistrer ici"
   },
   "notice": {
@@ -65,6 +66,8 @@
   },
   "settings": {
     "title": "Réglages de ShoClip",
+    "capture": "Capture",
+    "general": "Général",
     "image": "Image",
     "video": "Vidéo",
     "shortcut": "Raccourci",

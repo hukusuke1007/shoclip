@@ -13,14 +13,14 @@ use std::time::{Duration, Instant};
 use dispatch2::{DispatchQueue, DispatchTime};
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSWorkspace;
-use shoclip_core::geometry::{Rect, frame, still};
+use shoclip_core::geometry::{Point, Rect, frame, still};
 use shoclip_core::limits::{SPARE_BYTES, longest};
 use shoclip_core::motion::Motion;
 use shoclip_core::name;
 use shoclip_core::session::{Action, Event, Id, Kind, Session, State};
 use shoclip_core::trouble::Trouble;
 use shoclip_mac::capture::{self, Recording, Shot};
-use shoclip_mac::overlay::{Choice, Content, Frame, Hud, Press, Screen, Selection};
+use shoclip_mac::overlay::{Choice, Content, Frame, Hud, Press, Screen, Selection, Spot};
 use shoclip_mac::thumbnail::Thumbnail;
 use shoclip_mac::{disk, permission};
 use shoclip_service::{Service, System};
@@ -101,6 +101,8 @@ pub fn start(app: &AppHandle, service: Arc<Service>) {
         hud: None,
         notice: 0,
         place: None,
+        spot: None,
+        grabbed: None,
         job: None,
         recording: None,
         began: None,
@@ -154,6 +156,10 @@ struct Control {
     notice: u64,
     /// 知らせを出す場所
     place: Option<(Screen, Rect)>,
+    /// 利用者が、停止ボタンか知らせを動かした先。次に撮るまで使う
+    spot: Option<Spot>,
+    /// 撮影範囲をつかんだときの、範囲と停止ボタンの場所
+    grabbed: Option<(Rect, Spot)>,
     job: Option<Job>,
     recording: Option<Recording>,
     began: Option<Instant>,
@@ -183,6 +189,7 @@ impl Control {
             Signal::Chosen(Choice::Cancel) => self.step(Event::Cancel, mtm),
             Signal::Chosen(Choice::Region(screen, region)) => {
                 self.place = Some((screen, region));
+                self.spot = None;
                 self.step(Event::Selected, mtm);
             }
             Signal::Ended(id, Ok(())) => self.step(Event::Ended(id), mtm),
@@ -234,7 +241,7 @@ impl Control {
         }
     }
 
-    /// 撮ったものを処理しているか。録画中は、赤い玉で示すので含めない。
+    /// 撮ったものを処理しているか。録画中は、赤いカニで示すので含めない。
     fn is_working(&self) -> bool {
         self.is_moving || self.framing > 0 || matches!(self.session.state(), State::Storing { .. })
     }
@@ -327,13 +334,15 @@ impl Control {
             return self.failed(id, &Trouble::Full, mtm);
         }
         // 録画から外すアプリとして見つかるように、撮り始める前に出す。
-        self.frame = Some(Frame::show(&screen, region, mtm));
+        let press: Rc<dyn Fn(Press)> = Rc::new(press);
+        self.frame = Some(Frame::show(&screen, region, &press, mtm));
         let content = Content::Recording {
             time: "0:00",
             shortcut: &settings.shortcut.to_string(),
             stop: &self.service.texts().screen.stop,
+            carry: &self.service.texts().screen.carry,
         };
-        self.hud = Some(Hud::show(&screen, region, &content, Rc::new(press), mtm));
+        self.hud = Some(Hud::show(&screen, region, None, &content, press, mtm));
         tray::start_recording(&self.app);
         tray::show_recording(&self.app, "0:00");
         self.recording = Some(capture::start(shot, move |notice| match notice {
@@ -393,8 +402,31 @@ impl Control {
         post_after(next.saturating_sub(elapsed), Signal::Tick(id));
     }
 
+    fn grab(&mut self) {
+        let spot = self.hud.as_ref().and_then(Hud::spot);
+        self.grabbed = self.place.map(|(_, region)| region).zip(spot);
+    }
+
+    /// 撮影範囲を、つかんだ所から `by` だけ動かす。停止ボタンも付いていく。
+    fn carry(&mut self, by: Point) {
+        let (Some((from, spot)), Some((screen, region))) = (self.grabbed, &mut self.place) else {
+            return;
+        };
+        let (Some(frame), Some(recording)) = (&self.frame, &self.recording) else {
+            return;
+        };
+        *region = from.moved(by, screen.size);
+        frame.move_to(screen, *region);
+        recording.move_to(region.x, region.y);
+        if let Some(hud) = &self.hud {
+            let (x, y) = (region.x - from.x, region.y - from.y);
+            hud.carry(spot, Point { x, y });
+        }
+    }
+
     /// 枠と停止ボタンを片付ける。
     fn finish(&mut self) {
+        self.grabbed = None;
         self.frame = None;
         self.recording = None;
         self.close_notice();
@@ -472,6 +504,8 @@ impl Control {
     fn press(&mut self, press: Press, mtm: MainThreadMarker) {
         match press {
             Press::Stop => self.step(Event::Stop, mtm),
+            Press::Grab => self.grab(),
+            Press::Carry(by) => self.carry(by),
             Press::Reveal => {
                 self.look(Some(Use::Reveal));
                 self.close_notice_if_idle();
@@ -628,7 +662,8 @@ impl Control {
         let text = notice.text(self.service.texts());
         let message = text.message(thumbnail.map(Thumbnail::image), notice.files());
         let content = Content::Message(message);
-        self.hud = Some(Hud::show(&screen, region, &content, Rc::new(press), mtm));
+        let press = Rc::new(press);
+        self.hud = Some(Hud::show(&screen, region, self.spot, &content, press, mtm));
         if let Some(seconds) = notice.seconds() {
             post_after(Duration::from_secs(seconds), Signal::Expired(self.notice));
         }
@@ -636,6 +671,8 @@ impl Control {
 
     fn close_notice(&mut self) {
         self.notice += 1;
+        let spot = self.hud.as_ref().and_then(Hud::chosen_spot);
+        self.spot = spot.or(self.spot);
         self.hud = None;
     }
 

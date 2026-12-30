@@ -10,13 +10,15 @@ Turn part of your screen into a video as quickly as you take a screenshot with �
 
 ## Usage
 
-1. Press ⌘⇧6 and drag over the area. Recording starts when you let go.
-2. Press ⌘⇧6 again, or click Stop next to the area.
+1. Press ⌘⇧7 and drag over the area. Recording starts when you let go.
+2. Press ⌘⇧7 again, or click Stop next to the area.
 3. Press ⌘V where you want the video. It’s also saved to your desktop.
 
-For an image, press ⌘⇧7 and drag. It’s taken when you let go, and goes to the clipboard and the desktop in the same way.
+For an image, press ⌘⇧6 and drag. It’s taken when you let go, and goes to the clipboard and the desktop in the same way.
 
 Press Esc to cancel while you’re selecting. The frame and the Stop button don’t appear in the video.
+
+To move the area while you’re recording, drag the red frame, or the arrows next to the time. The recording follows it within the same display. If the Stop button or a message is in your way, drag it somewhere else.
 
 The thumbnail that appears next to the area can be dragged into another app. After it disappears, choose Copy Last Image or Copy Last Video from the menu to bring it back.
 

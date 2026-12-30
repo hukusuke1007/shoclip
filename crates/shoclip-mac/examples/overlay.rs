@@ -24,8 +24,9 @@ fn main() {
 
     let recording = Content::Recording {
         time: "0:07",
-        shortcut: "⇧⌘6",
+        shortcut: "⇧⌘7",
         stop: &screen.stop,
+        carry: &screen.carry,
     };
     save("bar.png", draw_hud(&recording, mtm));
     let desktop = [
@@ -38,7 +39,7 @@ fn main() {
             thumbnail,
             title: &notice.copied,
             text,
-            file: "ShoClip 2026-01-02 14.32.08.mp4",
+            more: &screen.drag,
             buttons: &[show, (&notice.copy_for_agent, Press::CopyForAgent)],
             ..Message::default()
         };
@@ -58,7 +59,7 @@ fn main() {
         thumbnail,
         title: &notice.not_saved,
         text: &fill(&notice.not_saved_text, &desktop),
-        file: &notice.kept,
+        more: &notice.kept,
         buttons: &[(&notice.save_elsewhere, Press::SaveElsewhere)],
         ..Message::default()
     };

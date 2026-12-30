@@ -132,6 +132,7 @@ impl Panel {
         panel.setHidesOnDeactivate(false);
         // 「ShoClip を非表示」や、ほかのアプリの「ほかを非表示」の後でも、範囲を選べるようにする。
         panel.setCanHide(false);
+        panel.setAllowsToolTipsWhenApplicationIsInactive(true);
         panel.setAnimationBehavior(NSWindowAnimationBehavior::None);
         // どのデスクトップにいても、全画面のアプリの上でも出す。
         panel.setCollectionBehavior(
@@ -141,6 +142,11 @@ impl Panel {
                 | NSWindowCollectionBehavior::IgnoresCycle,
         );
         panel
+    }
+
+    /// 透明な所でもマウスを受け取る。
+    pub fn catch_mouse(&self) {
+        self.setIgnoresMouseEvents(BEHIND.load(Ordering::Relaxed));
     }
 }
 

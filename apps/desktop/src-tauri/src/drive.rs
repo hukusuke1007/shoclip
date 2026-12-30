@@ -12,7 +12,7 @@ use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::NSPasteboard;
 use objc2_foundation::NSString;
-use shoclip_core::geometry::Rect;
+use shoclip_core::geometry::{Point, Rect};
 use shoclip_core::session::{Event, Kind};
 use shoclip_mac::overlay::{Choice, Press, Screen, stay_behind};
 
@@ -59,6 +59,11 @@ pub fn start() -> bool {
                     let region = Rect::new(number(2), number(3), number(4), number(5));
                     Signal::Chosen(Choice::Region(*screen, region))
                 }
+                "grab" => Signal::Press(Press::Grab),
+                "carry" => Signal::Press(Press::Carry(Point {
+                    x: number(1),
+                    y: number(2),
+                })),
                 "stop" => Signal::Press(Press::Stop),
                 "agent" => Signal::Press(Press::CopyForAgent),
                 "copy" => Signal::CopyLast,

@@ -197,7 +197,7 @@ impl Settings {
         if self.shortcut.check().is_err() {
             self.shortcut = first.shortcut;
         }
-        // 前の版で、録画に今の初めのキーを選んでいることがある。
+        // 前の版で、録画に今の画像の初めのキーを使っていることがある。
         let can_use = |one: &Shortcut| one.check().is_ok() && *one != self.shortcut;
         if !can_use(&self.image_shortcut) {
             let choices = [Shortcut::image(), Shortcut::video()];

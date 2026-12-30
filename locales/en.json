@@ -27,7 +27,8 @@
     "record": "Drag and release to start recording",
     "cancel": "Esc to cancel",
     "stop": "Stop",
-    "drag": "Drag into another app",
+    "carry": "Drag to move the recorded area",
+    "drag": "Drag the thumbnail into another app",
     "saveHere": "Save Here"
   },
   "notice": {
@@ -65,6 +66,8 @@
   },
   "settings": {
     "title": "ShoClip Settings",
+    "capture": "Capture",
+    "general": "General",
     "image": "Image",
     "video": "Video",
     "shortcut": "Shortcut",

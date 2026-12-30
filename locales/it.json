@@ -27,7 +27,8 @@
     "record": "Trascina e rilascia per registrare",
     "cancel": "Esc per annullare",
     "stop": "Interrompi",
-    "drag": "Trascina in un’altra app",
+    "carry": "Trascina per spostare l’area registrata",
+    "drag": "Trascina la miniatura in un’altra app",
     "saveHere": "Salva qui"
   },
   "notice": {
@@ -65,6 +66,8 @@
   },
   "settings": {
     "title": "Impostazioni di ShoClip",
+    "capture": "Acquisizione",
+    "general": "Generali",
     "image": "Immagine",
     "video": "Video",
     "shortcut": "Scorciatoia",

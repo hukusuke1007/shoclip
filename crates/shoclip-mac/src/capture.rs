@@ -32,7 +32,7 @@ use objc2_screen_capture_kit::{
     SCStreamConfiguration, SCStreamDelegate, SCStreamFrameInfoStatus, SCStreamOutput,
     SCStreamOutputType,
 };
-use shoclip_core::geometry::Frame;
+use shoclip_core::geometry::{Frame, Rect};
 use shoclip_core::trouble::Trouble;
 
 use crate::dictionary::dictionary;
@@ -91,6 +91,11 @@ struct Work {
     first: Option<CMTime>,
     last: Option<(CFRetained<CVImageBuffer>, CMTime)>,
     phase: Phase,
+    /// 撮りたい範囲と、ScreenCaptureKit に頼んで受け入れられた範囲
+    wanted: Option<Rect>,
+    used: Option<Rect>,
+    /// 範囲を変えるように頼み、返事を待っている
+    is_moving: bool,
 }
 
 struct Parts {
@@ -157,6 +162,16 @@ impl Recording {
         let shared = self.0.clone();
         self.0.queue.exec_async(move || shared.stop());
     }
+
+    /// 撮る場所を変える。大きさは変えられない。
+    pub fn move_to(&self, x: f64, y: f64) {
+        let shared = self.0.clone();
+        self.0.queue.exec_async(move || {
+            let source = shared.shot.frame.source;
+            shared.work().0.wanted = Some(Rect { x, y, ..source });
+            shared.follow();
+        });
+    }
 }
 
 impl Shared {
@@ -202,7 +217,7 @@ impl Shared {
                 let stream = SCStream::initWithFilter_configuration_delegate(
                     SCStream::alloc(),
                     &filter,
-                    &configuration(shot),
+                    &configuration(shot, shot.frame.source),
                     Some(ProtocolObject::from_ref(output)),
                 );
                 stream
@@ -227,8 +242,46 @@ impl Shared {
         })
     }
 
+    /// 撮る場所を、頼まれた所に合わせる。前の返事を待つ間に何度動かされても、次に頼むのは最後の場所だけにする。
+    ///
+    /// 断られたら、次の画像が届いたときに頼み直す。
+    fn follow(self: &Arc<Self>) {
+        let mut guard = self.work();
+        let work = &mut guard.0;
+        // 撮り始める前に頼むと、断られることがある。
+        let can_move = work.phase == Phase::Running && work.first.is_some() && !work.is_moving;
+        let (Some(wanted), Some(parts)) = (work.wanted, &work.parts) else {
+            return;
+        };
+        if !can_move || work.used == Some(wanted) {
+            return;
+        }
+        let stream = parts.stream.clone();
+        work.is_moving = true;
+        drop(guard);
+
+        let shared = self.clone();
+        let moved = RcBlock::new(move |error: *mut NSError| {
+            let (shared, is_moved) = (shared.clone(), error.is_null());
+            shared.clone().queue.exec_async(move || {
+                let mut guard = shared.work();
+                guard.0.is_moving = false;
+                if is_moved {
+                    guard.0.used = Some(wanted);
+                    drop(guard);
+                    shared.follow();
+                }
+            });
+        });
+        let configuration = configuration(&self.shot, wanted);
+        // SAFETY: ブロックは、呼ばれるまで ScreenCaptureKit が持つ。
+        unsafe {
+            stream.updateConfiguration_completionHandler(&configuration, Some(&moved));
+        }
+    }
+
     /// 画像が1枚届いた。
-    fn receive(&self, sample: &CMSampleBuffer) {
+    fn receive(self: &Arc<Self>, sample: &CMSampleBuffer) {
         let mut guard = self.work();
         let work = &mut guard.0;
         if work.phase == Phase::Closed {
@@ -251,8 +304,9 @@ impl Shared {
         match is_written {
             Ok(()) if is_first => (self.notify)(Notice::Started),
             Ok(()) => {}
-            Err(error) => self.fail(error),
+            Err(error) => return self.fail(error),
         }
+        self.follow();
     }
 
     fn stop(self: &Arc<Self>) {
@@ -451,12 +505,8 @@ fn own_application(content: &SCShareableContent) -> Retained<NSArray<SCRunningAp
     }
 }
 
-fn configuration(shot: &Shot) -> Retained<SCStreamConfiguration> {
-    let Frame {
-        source,
-        width,
-        height,
-    } = shot.frame;
+fn configuration(shot: &Shot, source: Rect) -> Retained<SCStreamConfiguration> {
+    let Frame { width, height, .. } = shot.frame;
     // SAFETY: 値はどれも、範囲の中にある数。
     unsafe {
         let configuration = SCStreamConfiguration::new();

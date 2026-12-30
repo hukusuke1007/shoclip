@@ -4,6 +4,7 @@
   --panel: #ffffff;
   --control: #ebebeb;
   --control-hover: #dfdfdf;
+  --chosen: #ffffff;
   --ink: #1d1d1f;
   --action: #0b62d6;
   --action-hover: #0a57be;
@@ -29,6 +30,7 @@
     --panel: #1e1e1f;
     --control: #363637;
     --control-hover: #434345;
+    --chosen: #69696b;
     --ink: #ececee;
     --action: #1b69dc;
     --action-hover: #2570df;
@@ -111,6 +113,45 @@ button.main:hover {
 .note {
   white-space: pre-line;
   color: var(--warn);
+}
+
+/* macOS の、並んだ選択肢の部品（NSSegmentedControl）と同じ見た目。 */
+.panes {
+  grid-column: 1 / -1;
+  justify-self: center;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  margin: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--control);
+}
+.form .panes label {
+  position: relative;
+  grid-column: auto;
+  justify-self: stretch;
+  padding: 0 20px;
+  border-radius: var(--radius);
+  font-weight: 500;
+  line-height: 22px;
+  text-align: center;
+  cursor: pointer;
+}
+.panes label:has(:checked) {
+  background: var(--chosen);
+}
+.panes label:has(:focus-visible) {
+  outline: 3px solid var(--wait);
+}
+.panes input {
+  position: absolute;
+  inset: 0;
+  appearance: none;
+  margin: 0;
+  outline: 0;
+  cursor: pointer;
 }
 
 /* 選んだ値やキーを待つ文で、幅が変わらないようにする。 */
