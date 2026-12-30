@@ -80,7 +80,7 @@ Agents’ captures don’t touch your clipboard or your folders. They’re kept 
 
 ### Capturing from the terminal
 
-The `shoclip` command does the same from a terminal, a script, or an agent that isn’t connected through MCP. It’s inside the app, so make a link to it:
+The `shoclip` command does the same from a terminal, a script, or an agent that isn’t connected through MCP. It’s inside the app, so make a link to it. Change the path if ShoClip is somewhere else:
 
 ```sh
 mkdir -p ~/.local/bin && ln -s /Applications/ShoClip.app/Contents/MacOS/shoclip ~/.local/bin/shoclip

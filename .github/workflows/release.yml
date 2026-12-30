@@ -1,0 +1,78 @@
+name: Release
+
+# v0.2.0 のようなタグを付けると、配るファイルを作り、GitHub Releases に下書きで載せる（docs/RELEASE.md）。
+# 手で動かしたときは、ファイルを作るところまで試し、リリースは作らない。
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: タグと Cargo.toml の版が同じか
+        if: github.ref_type == 'tag'
+        run: grep -Fqx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+
+  macos:
+    needs: version
+    # 手元と同じ世代の SDK でビルドする。古い SDK では、窓やメニューの見た目が変わる。
+    runs-on: xcode-27
+    # 鍵はここに置く。main と v* のタグで動いたときだけ読める（scripts/release-secrets.sh）。
+    environment: release
+    timeout-minutes: 60
+    steps:
+      # 鍵を扱うので、GitHub 公式以外の Action とキャッシュは使わない。
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - name: 証明書と公証の鍵を置く
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: scripts/ci-signing.sh
+      - run: pnpm dist
+        env:
+          APPLE_API_KEY_PATH: ${{ runner.temp }}/notary.p8
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: target/dist/upload/*
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: macos
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: macos
+          path: upload
+      - name: 下書きを作る
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd upload
+          sha256sum -c SHA256SUMS
+          case "$GITHUB_REF_NAME" in *-*) set -- --prerelease ;; esac
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes \
+            --title "ShoClip ${GITHUB_REF_NAME#v}" "$@" -- *

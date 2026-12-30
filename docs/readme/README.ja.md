@@ -80,7 +80,7 @@ ShoClip を別の場所に置いているなら、パスを変えてください
 
 ### ターミナルから撮る
 
-`shoclip` コマンドを使うと、ターミナルやスクリプト、MCP でつないでいないエージェントからも撮れます。コマンドはアプリの中に入っているので、リンクを作ります。
+`shoclip` コマンドを使うと、ターミナルやスクリプト、MCP でつないでいないエージェントからも撮れます。コマンドはアプリの中に入っているので、リンクを作ります。ShoClip を別の場所に置いているなら、パスを変えてください。
 
 ```sh
 mkdir -p ~/.local/bin && ln -s /Applications/ShoClip.app/Contents/MacOS/shoclip ~/.local/bin/shoclip
