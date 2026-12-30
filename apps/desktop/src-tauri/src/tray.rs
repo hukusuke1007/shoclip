@@ -8,7 +8,7 @@ use objc2::rc::Retained;
 use objc2_app_kit::{NSFont, NSImage, NSStatusBarButton};
 use shoclip_core::session::{Event, Kind};
 use shoclip_core::shortcut::Shortcut;
-use shoclip_mac::menu_bar;
+use shoclip_mac::{menu_bar, menu_motion};
 use shoclip_service::texts::fill;
 use shoclip_service::{Request, Service};
 use tauri::image::Image;
@@ -56,6 +56,11 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         button.setFont(Some(&NSFont::monospacedDigitSystemFontOfSize_weight(
             0.0, 0.0,
         )));
+    })?;
+    tray.with_inner_tray_icon(|tray| {
+        if let (Some(item), Some(mtm)) = (tray.ns_status_item(), MainThreadMarker::new()) {
+            menu_motion::follow(item, mtm);
+        }
     })
 }
 

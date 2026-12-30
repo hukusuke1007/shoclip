@@ -7,6 +7,7 @@ pub mod disk;
 pub mod gif;
 pub mod join;
 pub mod menu_bar;
+pub mod menu_motion;
 pub mod overlay;
 pub mod permission;
 pub mod sheet;
