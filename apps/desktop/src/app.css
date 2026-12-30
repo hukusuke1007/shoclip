@@ -281,19 +281,10 @@ button.main:hover {
   border-radius: 8px;
   background: var(--panel);
 }
-.lines {
+.command code {
   flex: 1;
-  display: grid;
   min-width: 0;
   padding: 3px 0;
-}
-.lines > * {
-  grid-area: 1 / 1;
-}
-.lines > span {
-  color: var(--sub);
-}
-.lines code {
   font:
     11px/17px ui-monospace,
     Menlo,
@@ -303,11 +294,7 @@ button.main:hover {
   user-select: text;
   -webkit-user-select: text;
 }
-.lines code[hidden] {
-  display: block;
-  visibility: hidden;
-}
-.lines code::before {
+.command code::before {
   content: "$ ";
   color: var(--sub);
 }
@@ -321,10 +308,6 @@ button.main:hover {
 }
 .mark:hover {
   color: inherit;
-}
-.mark:disabled {
-  background: none;
-  color: var(--sub);
 }
 .mark svg,
 .run svg {

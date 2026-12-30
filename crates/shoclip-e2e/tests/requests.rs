@@ -1,6 +1,7 @@
 //! 窓からの頼みごとを、画面を使わずに確かめる。
 
 use std::fs;
+use std::process::Command;
 
 use serde_json::{Value, json};
 use shoclip_core::session::Kind;
@@ -401,8 +402,44 @@ fn a_command_runs_where_it_should() {
     );
     assert!(ran.ends_with(&format!("\nopencode mcp add shoclip -- {program}\n")));
 
-    assert_eq!(run("codex", "project"), Err(Failure::NotAllowed));
     fake.state().refuses_terminal = true;
     assert_eq!(run("codex", "user"), Err(Failure::NotRun));
     assert!(fake.state().ran.is_empty());
+}
+
+/// agy のプロジェクトの設定には、前からある登録を残して書き足す。
+#[test]
+fn agy_keeps_what_the_project_already_had() {
+    let root = tempfile::tempdir().unwrap();
+    let fake = Fake::new(root.path()).unwrap();
+    let service = fake.service().unwrap();
+    let project = root.path().join("it's a project");
+    let file = project.join(".agents/mcp_config.json");
+    fs::create_dir(&project).unwrap();
+    let register = || {
+        fake.state().picked = Some(project.clone());
+        let request = json!({"type": "run-command", "agent": "agy", "scope": "project"});
+        ask(&service, request).unwrap();
+        let script = fake.state().ran.pop().unwrap();
+        let done = Command::new("sh").args(["-c", &script]).output().unwrap();
+        let written = serde_json::from_slice::<Value>(&fs::read(&file).unwrap());
+        (done.status.success(), written.ok())
+    };
+    let program = "/Applications/ShoClip.app/Contents/MacOS/shoclip";
+    let shoclip = json!({"command": program, "args": ["mcp"]});
+
+    let fresh = json!({"mcpServers": {"shoclip": shoclip}});
+    assert_eq!(register(), (true, Some(fresh.clone())));
+    assert_eq!(register(), (true, Some(fresh)));
+
+    let other = json!({"url": "https://example.com/mcp"});
+    let before = json!({"mcpServers": {"other": other}});
+    fs::write(&file, before.to_string()).unwrap();
+    let both = json!({"mcpServers": {"other": other, "shoclip": shoclip}});
+    assert_eq!(register(), (true, Some(both)));
+
+    // 読めない設定は、書き換えない。
+    fs::write(&file, "broken {").unwrap();
+    assert_eq!(register(), (false, None));
+    assert_eq!(fs::read_to_string(&file).unwrap(), "broken {");
 }

@@ -90,26 +90,16 @@ interface CommandProps {
 function Command({ command, scope, isCopied, onCopy }: CommandProps) {
   const { agents } = useTexts();
   const run = useMutation({ mutationFn: askCommand });
-  const canRegister = Boolean(command[scope]);
   const copyName = isCopied ? agents.copied : agents.copy;
   return (
     <div className="register">
       <div className="command">
-        {/* 選んでいないほうも見えないまま重ね、登録先を替えても高さが変わらないようにする。 */}
-        <div className="lines">
-          {SCOPES.map((of) => (
-            <code key={of} hidden={of !== scope || !canRegister}>
-              {command[of]}
-            </code>
-          ))}
-          {!canRegister && <span>{agents.onlyEverywhere}</span>}
-        </div>
+        <code>{command[scope]}</code>
         <button
           type="button"
           className="mark"
           aria-label={copyName}
           title={copyName}
-          disabled={!canRegister}
           onClick={onCopy}
         >
           <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -126,7 +116,6 @@ function Command({ command, scope, isCopied, onCopy }: CommandProps) {
       <button
         type="button"
         className="run"
-        disabled={!canRegister}
         onClick={() => run.mutate({ type: "run-command", agent: command.agent, scope })}
       >
         <svg viewBox="0 0 16 16" aria-hidden="true">

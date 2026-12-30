@@ -384,7 +384,7 @@ impl Service {
 
     fn command(&self, agent: Agent, scope: Scope) -> Result<String, Failure> {
         let program = self.system.program().ok_or(Failure::NotAllowed)?;
-        agent.command(scope, &program).ok_or(Failure::NotAllowed)
+        Ok(agent.command(scope, &program))
     }
 
     /// 登録用のコマンドを、ターミナルで実行する。フォルダを選ぶのをやめたら、何もしない。
@@ -393,7 +393,7 @@ impl Service {
         let place = match scope {
             Scope::User => "~".into(),
             Scope::Project => match self.pick(Path::new(""), |texts| &texts.screen.run_here) {
-                Some(folder) => quoted(&folder),
+                Some(folder) => quoted(folder.display()),
                 None => return Ok(()),
             },
         };

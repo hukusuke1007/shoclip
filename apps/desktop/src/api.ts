@@ -44,8 +44,8 @@ export interface Settings {
   checksUpdates: boolean;
   /** エージェントが MCP で撮ることを許しているか */
   allowsAgents: boolean;
-  /** MCP の登録用のコマンド。`null` なら、その範囲には登録できない */
-  commands: ({ agent: Agent } & Record<Scope, string | null>)[];
+  /** MCP の登録用のコマンド */
+  commands: ({ agent: Agent } & Record<Scope, string>)[];
   version: string;
 }
 

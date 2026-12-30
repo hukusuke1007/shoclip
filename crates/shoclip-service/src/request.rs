@@ -1,6 +1,8 @@
+use std::fmt::Display;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 use shoclip_core::language::Language;
 use shoclip_core::session::Kind;
 use shoclip_core::settings::{Appearance, Folder, Format, ImageFormat};
@@ -134,8 +136,19 @@ pub enum Scope {
 }
 
 /// シェルが読み替える文字が入っていてもよいように、囲む。
-pub(crate) fn quoted(path: &Path) -> String {
-    format!("'{}'", path.display().to_string().replace('\'', r"'\''"))
+pub(crate) fn quoted(text: impl Display) -> String {
+    format!("'{}'", text.to_string().replace('\'', r"'\''"))
+}
+
+/// `agy mcp add` は、全体の設定にしか書けない。プロジェクトの設定には、macOS の `plutil` で書き足す。
+fn add_to_agy_project(program: &str) -> String {
+    let file = ".agents/mcp_config.json";
+    let empty = quoted(json!({"mcpServers": {}}));
+    let server = quoted(json!({"command": program, "args": ["mcp"]}));
+    format!(
+        "mkdir -p .agents; [ -s {file} ] || echo {empty} > {file}; \
+         plutil -replace mcpServers.shoclip -json {server} -r {file}"
+    )
 }
 
 impl Agent {
@@ -147,20 +160,23 @@ impl Agent {
         Self::Grok,
     ];
 
-    /// シェルに貼り付ける、1行のコマンド。その範囲に登録できないエージェントなら `None`。
-    pub(crate) fn command(self, scope: Scope, program: &Path) -> Option<String> {
+    /// シェルに貼り付ける、1行のコマンド。
+    pub(crate) fn command(self, scope: Scope, program: &Path) -> String {
+        let program = program.display().to_string();
         let add = match (self, scope) {
             (Self::Claude, Scope::User) => "claude mcp add --scope user",
             (Self::Claude, Scope::Project) => "claude mcp add --scope project",
             (Self::Codex, Scope::User) => "codex mcp add",
+            // 登録先の指定がないので、設定の置き場所をプロジェクトの中に替える。
+            (Self::Codex, Scope::Project) => "mkdir -p .codex; CODEX_HOME=.codex codex mcp add",
             (Self::Agy, Scope::User) => "agy mcp add",
-            (Self::Codex | Self::Agy, Scope::Project) => return None,
+            (Self::Agy, Scope::Project) => return add_to_agy_project(&program),
             (Self::OpenCode, Scope::User) => "opencode mcp add --global",
             (Self::OpenCode, Scope::Project) => "opencode mcp add",
             (Self::Grok, Scope::User) => "grok mcp add --scope user",
             (Self::Grok, Scope::Project) => "grok mcp add --scope project",
         };
-        Some(format!("{add} shoclip -- {} mcp", quoted(program)))
+        format!("{add} shoclip -- {} mcp", quoted(program))
     }
 }
 

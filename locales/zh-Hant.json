@@ -122,7 +122,6 @@
     "copy": "拷貝",
     "copied": "已拷貝",
     "run": "在終端機中執行",
-    "onlyEverywhere": "僅支援全域",
     "runIn": "選擇檔案夾並執行⋯",
     "notRun": "無法打開終端機"
   },

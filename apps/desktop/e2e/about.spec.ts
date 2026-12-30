@@ -68,35 +68,35 @@ test.describe("一般", () => {
 test.describe("エージェント", () => {
   test.use({ hash: "#agents" });
 
-  const program = "shoclip -- '/Applications/ShoClip.app/Contents/MacOS/shoclip' mcp";
+  const path = "/Applications/ShoClip.app/Contents/MacOS/shoclip";
+  const add = (command: string) => `${command} shoclip -- '${path}' mcp`;
 
   test("登録用のコマンドを、エージェントと登録先ごとにコピーできる", async ({ page, app }) => {
     for (const [name, everywhere, one] of [
-      ["Claude Code", "claude mcp add --scope user", "claude mcp add --scope project"],
-      ["Codex", "codex mcp add", null],
-      ["agy", "agy mcp add", null],
-      ["OpenCode", "opencode mcp add --global", "opencode mcp add"],
-      ["Grok", "grok mcp add --scope user", "grok mcp add --scope project"],
+      ["Claude Code", add("claude mcp add --scope user"), add("claude mcp add --scope project")],
+      ["Codex", add("codex mcp add"), add("mkdir -p .codex; CODEX_HOME=.codex codex mcp add")],
+      [
+        "agy",
+        add("agy mcp add"),
+        `mkdir -p .agents; [ -s .agents/mcp_config.json ] || echo '{"mcpServers":{}}' > .agents/mcp_config.json; ` +
+          `plutil -replace mcpServers.shoclip -json '{"args":["mcp"],"command":"${path}"}' -r .agents/mcp_config.json`,
+      ],
+      ["OpenCode", add("opencode mcp add --global"), add("opencode mcp add")],
+      ["Grok", add("grok mcp add --scope user"), add("grok mcp add --scope project")],
     ] as const) {
       const agent = row(page, name);
       if (name !== "Claude Code") await toggle(page, name);
-      for (const [where, add] of [
+      for (const [where, command] of [
         ["全体", everywhere],
         ["プロジェクト", one],
       ] as const) {
         await scope(page, where).check();
-        if (add === null) {
-          await expect(agent.getByText("全体にだけ登録できます")).toBeVisible();
-          await expect(agent.getByRole("button", { name: "コピー" })).toBeDisabled();
-          await expect(agent.getByRole("button", { name: /実行/ })).toBeDisabled();
-          continue;
-        }
-        await expect(agent.getByText(`${add} ${program}`, { exact: true })).toBeVisible();
+        await expect(agent.getByText(command, { exact: true })).toBeVisible();
         await agent.getByRole("button", { name: "コピー", exact: true }).click();
         // 前に写したものからは、「コピー済み」が消える。
         await expect(page.getByRole("button", { name: "コピー済み" })).toHaveCount(1);
         await expect(agent.getByRole("button", { name: "コピー済み" })).toBeVisible();
-        await expect.poll(async () => (await app.control()).copied).toBe(`${add} ${program}`);
+        await expect.poll(async () => (await app.control()).copied).toBe(command);
       }
     }
   });
@@ -124,7 +124,9 @@ test.describe("エージェント", () => {
         .evaluateAll((parts) =>
           parts.map((one) => {
             const { x, width, height } = one.getBoundingClientRect();
-            return [x, width, height].map(Math.round).join(" ");
+            // コマンドの高さは、長さに合わせて変わる。
+            const kept = one.matches(".command") ? [x, width] : [x, width, height];
+            return kept.map(Math.round).join(" ");
           }),
         );
     const lines = async () => [...new Set(await sizes())].toSorted();

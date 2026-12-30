@@ -122,7 +122,6 @@
     "copy": "Copia",
     "copied": "Copiato",
     "run": "Esegui nel Terminale",
-    "onlyEverywhere": "Solo globale",
     "runIn": "Esegui in una cartella…",
     "notRun": "Impossibile aprire Terminale"
   },

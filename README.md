@@ -55,7 +55,7 @@ ShoClip includes an MCP server. It’s on from the start, and agents can use it 
 
 In Settings > Agents, choose Claude Code, Codex, agy, OpenCode, or Grok, then click Run in Terminal. Terminal opens and runs the command shown above the button. You can also copy the command and run it yourself.
 
-Global registers ShoClip for all your projects. Project registers it for one: click Run in Folder… and pick the project’s folder. The agent’s configuration file in that folder will contain the path to ShoClip on your Mac, so think twice before committing it. Codex and agy can only be registered globally.
+Global registers ShoClip for all your projects. Project registers it for one: click Run in Folder… and pick the project’s folder. The agent’s configuration file in that folder will contain the path to ShoClip on your Mac, so think twice before committing it. Codex reads that file only in projects you’ve told it to trust.
 
 For other agents, register this as a stdio server:
 
