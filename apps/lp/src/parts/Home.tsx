@@ -55,9 +55,10 @@ export const Home = ({ locale, copy, texts }: HomeProps) => (
         <Row title={copy.both} text={copy.bothText}>
           <Short film={BOTH}>{(t) => <Both t={t} />}</Short>
         </Row>
-        <Row title={copy.before}>
+        <Row title={copy.faq}>
           <h3>{copy.q1}</h3>
           <p>{copy.a1}</p>
+          <p>{copy.a1Agents}</p>
           <h3>{copy.q2}</h3>
           <p>{copy.a2}</p>
           <h3>{copy.q3}</h3>

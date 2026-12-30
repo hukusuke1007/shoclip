@@ -309,6 +309,9 @@ kbd {
 .row p + h3 {
   margin-top: 20px;
 }
+.row p + p {
+  margin-top: 6px;
+}
 .tabs {
   display: flex;
   flex-wrap: wrap;
