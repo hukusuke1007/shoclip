@@ -102,6 +102,8 @@ Choose JPEG for smaller files. PNG keeps small text sharper.
 
 If another app uses the same shortcut, both apps respond. Change one of them.
 
+To use ⇧⌘4 in ShoClip, first turn off the macOS shortcut: **System Settings → Keyboard → Keyboard Shortcuts… → Screenshots**.
+
 ShoClip has no audio, camera, editing, or upload features. ShoClip itself never sends your captures anywhere. The only thing it goes online for is updates: it asks GitHub whether there’s a new version, and installs one only when you tell it to.
 
 ## Running it
