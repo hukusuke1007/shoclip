@@ -1,7 +1,8 @@
 This policy explains how the ShoClip app, the `shoclip` command, and this website handle information.
 
 - ShoClip has no accounts and no servers. Your captures and settings are never sent to the developer.
-- Neither the app nor this website collects usage data.
+- The app doesn’t collect usage data.
+- This website counts visits and clicks on the download buttons. It does this without cookies and without identifying you.
 
 ## The app
 
@@ -33,9 +34,21 @@ Images and videos you hand to an agent may be sent to the AI service that agent 
 
 ## This website
 
+### Visits
+
 This website is hosted on Cloudflare. Cloudflare receives your IP address in order to deliver the pages.
 
-It uses no cookies, no analytics, and no ads. If you choose light or dark mode, only that choice is saved in your browser.
+To learn how many people visit and where they come from, it uses Cloudflare Web Analytics. This records things like the page, the site you came from, your country, browser, operating system, and type of device, and how fast the page loaded. According to [Cloudflare](https://www.cloudflare.com/web-analytics/), it doesn’t use cookies or local storage, and doesn’t tell visitors apart by their IP address or browser information.
+
+### Clicks on the download buttons
+
+When you click a download button, the site adds one to that day’s count for the button and the language of the page. It doesn’t record your IP address, your browser, or anything else that could identify you along with the count.
+
+### What it saves in your browser
+
+If you choose light or dark mode, only that choice is saved in your browser. The site uses no cookies and has no ads.
+
+### Downloads
 
 You download the app from GitHub. [GitHub’s privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies to the download.
 

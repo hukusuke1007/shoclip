@@ -20,10 +20,16 @@ const HEADERS = Object.fromEntries(
     .map((line) => line.trim().split(/: (.*)/)),
 );
 
+const BEACON = "https://static.cloudflareinsights.com/beacon.min.js";
+
 /** 公開したときと同じ URL で、dist を返す。外には出ない。 */
 async function serve(context: BrowserContext) {
   await context.route("**", async (route) => {
     const { origin, pathname } = new URL(route.request().url());
+    if (route.request().url() === BEACON) {
+      await route.fulfill({ contentType: "text/javascript", body: "" });
+      return;
+    }
     const file = origin === ORIGIN ? fileOf(pathname) : undefined;
     if (!file) {
       await route.fulfill({ status: 404 });

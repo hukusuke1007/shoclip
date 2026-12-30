@@ -3,4 +3,13 @@
   "name": "shoclip",
   "pages_build_output_dir": "./dist",
   "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "shoclip-lp",
+      // サイトを公開するときに入れる。秘密ではない。
+      "database_id": "まだない",
+      "migrations_dir": "migrations",
+    },
+  ],
 }

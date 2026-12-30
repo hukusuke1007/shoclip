@@ -10,3 +10,10 @@ export const LICENSE = `${REPOSITORY}/blob/main/LICENSE`;
 export const DOWNLOADS: { mac: string; linux?: string } = {
   mac: `${REPOSITORY}/releases/latest/download/ShoClip.dmg`,
 };
+
+/** Cloudflare Web Analytics のサイトの番号。ページに載る公開の値で、秘密ではない。サイトを公開するときに入れる。 */
+export const ANALYTICS_TOKEN: string = "";
+
+/** 押された回数を数えるボタン。名前は、集計の表にそのまま残る。 */
+export const BUTTONS = ["mac-hero", "mac-end", "linux-hero", "linux-end"] as const;
+export type Button = (typeof BUTTONS)[number];

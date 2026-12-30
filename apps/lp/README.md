@@ -25,6 +25,7 @@ pnpm --filter lp preview         # 書き出したものを、公開したとき
 | `src/effects` | 見えている間だけ進む時計。React の effect はここだけで使う |
 | `src/site.ts` | サイト、リポジトリ、ダウンロードの URL |
 | `functions/index.ts` | `/` に来た人を、ブラウザーの言語のページに送る |
+| `functions/api/download.ts`、`migrations` | ダウンロードのボタンが押された回数を数える API と、その表 |
 | `public` | そのままの名前で配るファイル |
 
 - 絵は時刻だけから決まります。見えている間だけ動き、OS の「視差効果を減らす」がオンなら、止めた1枚を見せます。
@@ -37,16 +38,41 @@ pnpm --filter lp preview         # 書き出したものを、公開したとき
 
 エージェントのアイコンは、それぞれの提供元の商標です。Grok のものは [lobehub/icons](https://github.com/lobehub/lobe-icons)（MIT）から作りました。
 
+## 計測
+
+- 訪問は、Cloudflare Web Analytics で数えます（`src/visits.ts`）。Cloudflare の画面の「Web 分析」で見ます。`shoclip.pages.dev` のほかでは数えません。
+- ダウンロードのボタンは、日、ボタン、ページの言語ごとに、押された回数だけを D1 に足します。押した人の情報は残しません。
+- 実際に受け取られた回数は、GitHub がリリースのファイルごとに数えています。合計だけで、日や言語ごとの数はありません。
+
+ダウンロードの数は、次のコマンドでどちらも表示します。
+
+```sh
+pnpm --filter lp downloads           # 今日、7日間、合計
+pnpm --filter lp downloads --local   # ボタンの回数だけ、手元で試した分にする
+```
+
+手元で試すときは、初めに `apps/lp` で `npx -y wrangler@4 d1 migrations apply shoclip-lp --local` を実行し、表を作ります。
+
+数えるものを変えたら、プライバシーポリシーも直します。
+
 ## 公開
 
 `main` に入れただけでは公開されません。ダウンロードのリンクが開けるように、リポジトリとリリースの公開（[配布の手順](../../docs/RELEASE.md#最初の公開)）を先に済ませます。
 
-初めに一度だけ、ログインしてプロジェクトを作ります。
+初めに一度だけ、`apps/lp` で次の準備をします。
 
-```sh
-npx -y wrangler@4 login
-npx -y wrangler@4 pages project create shoclip --production-branch main
-```
+1. ログインして、プロジェクトとデータベースを作ります。`--force` がないと、エージェントから実行したときに Pages ではなく Workers になります。
+
+   ```sh
+   npx -y wrangler@4 login
+   npx -y wrangler@4 pages project create shoclip --production-branch main --force
+   npx -y wrangler@4 d1 create shoclip-lp
+   ```
+
+2. 表示された `database_id` を、`wrangler.jsonc` に入れます。
+3. Cloudflare の画面の「Web 分析」で `shoclip.pages.dev` を追加し、表示されたタグの `token` を、`src/site.ts` の `ANALYTICS_TOKEN` に入れます。プロジェクトの「Metrics」からは有効にしません。二重に数えるおそれがあります。
+
+どちらの番号も秘密ではありません。入れるまでは、公開のコマンドが止まります。
 
 その後は、次のコマンドで書き出しから公開まで行います。`sitemap.xml` の日付は最後のコミットから取るので、先にコミットしておきます。
 

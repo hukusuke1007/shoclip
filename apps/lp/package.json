@@ -9,7 +9,8 @@
     "preview": "npx -y wrangler@4 pages dev",
     "e2e": "playwright test",
     "og": "node scripts/og.ts",
-    "deploy": "scripts/deploy.sh"
+    "deploy": "scripts/deploy.sh",
+    "downloads": "scripts/downloads.sh"
   },
   "dependencies": {
     "react": "^19.3.1",

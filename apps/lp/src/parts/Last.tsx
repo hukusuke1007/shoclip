@@ -28,7 +28,7 @@ export function Last() {
           <Lines>{copy.last}</Lines>
         </h2>
         <p>{copy.lastText}</p>
-        <Downloads>
+        <Downloads place="end">
           <a className="get source" href={REPOSITORY}>
             {copy.source}
           </a>
