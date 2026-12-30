@@ -129,8 +129,8 @@ fn show(app: &AppHandle, label: &str, page: &str) {
             .title_bar_style(TitleBarStyle::Overlay)
             .hidden_title(true)
             .traffic_light_position(LogicalPosition::new(16.0, 25.0))
-            .inner_size(580.0, 620.0)
-            .min_inner_size(580.0, 620.0)
+            .inner_size(660.0, 580.0)
+            .min_inner_size(660.0, 580.0)
     } else {
         window
             .title("ShoClip")

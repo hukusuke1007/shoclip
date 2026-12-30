@@ -93,19 +93,32 @@ test.describe("エージェント", () => {
     }
   });
 
-  test("エージェントと登録先を替えても、ほかの部品は動かない", async ({ page }) => {
-    const places = () =>
-      page.getByRole("region", { name: "MCP" }).evaluate((section) =>
-        [...section.querySelectorAll("label, .command, .mark, .segments")].map((one) => {
-          const { x, y, width, height } = one.getBoundingClientRect();
-          return [x, y, width, height].map(Math.round).join(" ");
-        }),
+  test("エージェントと登録先を替えても、箱の大きさと登録先の場所は変わらない", async ({ page }) => {
+    const places = (parts: string) =>
+      page.getByRole("region", { name: "登録" }).evaluate(
+        (section, selector) =>
+          [...section.querySelectorAll(selector)].map((one) => {
+            const { x, y, width, height } = one.getBoundingClientRect();
+            return [x, y, width, height].map(Math.round).join(" ");
+          }),
+        parts,
       );
-    const first = await places();
-    for (const name of ["Codex", "agy", "OpenCode", "プロジェクト", "Grok", "Claude Code"]) {
+    const [frame, all] = [".group, .segments, .segments label", "label, .command, .mark"];
+    const first = await places(frame);
+    for (const name of ["Codex", "agy", "OpenCode", "Grok", "Claude Code"]) {
       await page.getByRole("radio", { name, exact: true }).check();
-      expect(await places()).toEqual(first);
+      expect(await places(frame)).toEqual(first);
     }
+    const before = await places(all);
+    await page.getByRole("radio", { name: "プロジェクト", exact: true }).check();
+    expect(await places(all)).toEqual(before);
+  });
+
+  test("エージェントは、キーでも選べる", async ({ page }) => {
+    await page.getByRole("radio", { name: "Claude Code" }).focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByText("codex mcp add")).toBeVisible();
+    await expect(page.getByRole("button", { name: "ターミナルで実行" })).toHaveCount(1);
   });
 
   test("登録用のコマンドを、ターミナルで実行できる", async ({ page, app }) => {

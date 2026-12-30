@@ -114,6 +114,7 @@
   "agents": {
     "title": "Agenti",
     "allow": "Consenti acquisizione via MCP",
+    "register": "Configurazione",
     "scope": "Ambito",
     "everywhere": "Globale",
     "project": "Progetto",

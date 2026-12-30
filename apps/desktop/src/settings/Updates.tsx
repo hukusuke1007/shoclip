@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { askUpdate, type Update, type UpdateRequest } from "../api";
 import { type Texts, useTexts } from "../texts";
+import { Group } from "./Group";
 import { Switch } from "./Switch";
 
 const UPDATE = ["update"];
@@ -59,8 +60,7 @@ export function Updates({ version, checks, onChange, note }: Props) {
     : isLatest && texts.update.latest;
 
   return (
-    <section aria-labelledby="update-title">
-      <h2 id="update-title">{texts.update.title}</h2>
+    <Group title={texts.update.title}>
       <div className="row">
         <span>{texts.update.version.replace("{version}", version)}</span>
         {!working && !failure && found && <output>{found}</output>}
@@ -85,6 +85,6 @@ export function Updates({ version, checks, onChange, note }: Props) {
         </Switch>
       )}
       {note}
-    </section>
+    </Group>
   );
 }

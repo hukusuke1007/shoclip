@@ -362,7 +362,7 @@ test("表示言語を変えると、その場で変わり、開き直しても�
 test("左の一覧は、キーでも切り替えられる", async ({ page }) => {
   await page.getByRole("radio", { name: "撮影" }).focus();
   await page.keyboard.press("ArrowDown");
-  await expect(part(page, "MCP")).toBeVisible();
+  await expect(part(page, "登録")).toBeVisible();
   await expect(format(page)).toHaveCount(0);
   await page.keyboard.press("ArrowUp");
 
@@ -380,8 +380,9 @@ test("どの言語でも、高さは変わらず、文がはみ出さない", as
       if (at === 1) await page.locator("[name=scope]").nth(1).check();
       const sizes = await page.getByRole("main").evaluate((main) => {
         const body = main.querySelector(".body");
-        const boxes = [...main.querySelectorAll(".panes label, .tabs, .row, .popup > span")];
-        const lines = [...main.querySelectorAll(".row > *")];
+        const boxes = [...main.querySelectorAll(".panes label, .title, .row, .popup > span")];
+        // エージェントの選択は、透明にして行の全体に重ねてある。
+        const lines = [...main.querySelectorAll(".row > :not([type=radio])")];
         return {
           height: main.getBoundingClientRect().height,
           scrolls: body !== null && body.scrollHeight > body.clientHeight,
@@ -389,7 +390,7 @@ test("どの言語でも、高さは変わらず、文がはみ出さない", as
           tall: lines.filter((one) => one.getBoundingClientRect().height > 24).length,
         };
       });
-      const all = { language, at, height: 620, scrolls: false, wide: 0, tall: 0 };
+      const all = { language, at, height: 580, scrolls: false, wide: 0, tall: 0 };
       expect({ language, at, ...sizes }).toEqual(all);
     }
   }

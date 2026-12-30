@@ -114,6 +114,7 @@
   "agents": {
     "title": "Agentes",
     "allow": "Permitir captura via MCP",
+    "register": "Configuração",
     "scope": "Escopo",
     "everywhere": "Global",
     "project": "Projeto",

@@ -5,7 +5,9 @@
   --control: #ebebeb;
   --control-hover: #dfdfdf;
   --side: #f3f3f4;
-  --well: #f3f3f4;
+  /* 箱の上に置く部品 */
+  --inner: #e4e4e6;
+  --inner-hover: #d9d9dc;
   --off: #c9c9ce;
   --line: #e4e4e7;
   --ink: #1d1d1f;
@@ -35,7 +37,8 @@
     --control: #363637;
     --control-hover: #434345;
     --side: #28282a;
-    --well: #161617;
+    --inner: #363637;
+    --inner-hover: #434345;
     --off: #5a5a60;
     --line: #38383b;
     --ink: #ececee;
@@ -90,7 +93,7 @@ button.main:hover {
   outline: 3px solid var(--wait);
 }
 
-/* 窓の大きさに合わせる。一番小さくしたときの高さは、一番項目の多い「エージェント」に合わせてある（windows.rs）。 */
+/* 窓の大きさに合わせる。一番小さくしたときの高さは、一番項目の多い「撮影」に合わせてある（windows.rs）。 */
 .form {
   box-sizing: border-box;
   height: 100vh;
@@ -152,17 +155,16 @@ button.main:hover {
 /* 窓のタイトルバーの代わり。つかむと窓が動く。中身と同じ色にし、左の一覧とは分ける。 */
 .header {
   padding: 0 24px;
-  border-bottom: 1px solid var(--line);
   font-size: 15px;
   font-weight: 600;
-  line-height: 45px;
+  line-height: 46px;
 }
 .body {
   min-width: 0;
-  padding: 12px 24px 16px;
+  padding: 4px 24px 16px;
   display: grid;
   align-content: start;
-  gap: 20px;
+  gap: 14px;
   overflow-y: auto;
 }
 .body > * {
@@ -174,63 +176,74 @@ button.main:hover {
   font-size: 13px;
   font-weight: 600;
 }
-.body h2 + .row {
-  margin-top: 4px;
+.title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  margin: 0 0 4px 2px;
+}
+.title svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.title h2 {
+  margin-right: auto;
+  white-space: nowrap;
+}
+.title svg,
+.agents svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* 関係のある行をまとめる箱 */
+.group {
+  --control: var(--inner);
+  --control-hover: var(--inner-hover);
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--side);
 }
 .row {
   display: flex;
   align-items: center;
   gap: 16px;
-  min-height: 40px;
+  min-height: 34px;
 }
 .row > :first-child {
   flex: none;
   margin-right: auto;
   white-space: nowrap;
 }
-section > :not(h2) + .row:not(.below) {
+.group > * + .row,
+.agents > * + * {
   border-top: 1px solid var(--line);
 }
-.row output,
-.hint {
+.row output {
   color: var(--sub);
 }
 .note {
   white-space: pre-line;
   color: var(--warn);
 }
-section > .note,
-section > .hint {
-  display: block;
-  margin-bottom: 12px;
+.group > .note {
+  margin-bottom: 10px;
 }
-/* エージェントの切り替え。選んだものを太字にすると、幅が変わって隣がずれる。 */
-.tabs {
-  display: flex;
-  gap: 16px;
-  margin: 4px 0 12px;
+/* エージェントの一覧。いつも1つだけ開くので、全体の高さは変わらない。 */
+.agents {
+  min-width: 0;
+  margin: 0;
   padding: 0;
   border: 0;
-  border-bottom: 1px solid var(--line);
 }
-.tabs label {
+.agents label {
   position: relative;
-  height: 32px;
-  margin-bottom: -1px;
-  border-bottom: 2px solid transparent;
-  color: var(--sub);
-  font-weight: 500;
-  line-height: 32px;
-  white-space: nowrap;
 }
-.tabs label:hover {
-  color: inherit;
-}
-.tabs label:has(:checked) {
-  border-color: currentColor;
-  color: inherit;
-}
-.tabs input,
+.agents input,
 .segments input {
   position: absolute;
   inset: 0;
@@ -239,10 +252,27 @@ section > .hint {
   outline: 0;
   cursor: pointer;
 }
-.tabs label:has(:focus-visible),
+.agents label:has(:focus-visible),
 .segments label:has(:focus-visible) {
   border-radius: var(--radius);
   outline: 3px solid var(--wait);
+}
+.agents label svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--sub);
+}
+.agents label:hover svg {
+  color: inherit;
+}
+.agents :checked + svg {
+  transform: rotate(90deg);
+}
+.register {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 12px;
 }
 
 /* 端末に貼るものなので、省かずに見せ、選べるようにする。*/
@@ -250,11 +280,10 @@ section > .hint {
   box-sizing: border-box;
   display: flex;
   align-items: start;
-  gap: 8px;
-  margin-bottom: 8px;
-  padding: 8px 8px 8px 12px;
+  gap: 4px;
+  padding: 8px 4px 8px 10px;
   border-radius: 8px;
-  background: var(--well);
+  background: var(--panel);
 }
 .lines {
   flex: 1;
@@ -306,6 +335,7 @@ section > .hint {
 .run {
   display: flex;
   align-items: center;
+  justify-self: end;
   gap: 6px;
   white-space: nowrap;
 }
@@ -318,7 +348,7 @@ section > .hint {
   padding: 0;
   border: 0;
   border-radius: var(--radius);
-  background: var(--well);
+  background: var(--control);
 }
 .segments label {
   position: relative;
@@ -327,12 +357,14 @@ section > .hint {
   color: var(--sub);
   font-weight: 500;
   line-height: 24px;
+  white-space: nowrap;
 }
 .segments label:hover {
   color: inherit;
 }
 .segments label:has(:checked) {
-  background: var(--control-hover);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--off);
   color: inherit;
 }
 .segments label:has(:disabled) {
@@ -348,10 +380,10 @@ label.row {
 /* 画面の明るさ。選んだ後の設定の窓を、縮図で見せる。 */
 .looks {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 120px));
-  gap: 12px;
-  margin: 10px 0 0;
-  padding: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 14px 4px 12px;
   border: 0;
 }
 .looks label {
@@ -389,7 +421,7 @@ label:hover > .look {
 /* 縁と枠の間を空けて、どちらの明るさの縮図でも見分けられるようにする。 */
 label:has(:checked) > .look {
   box-shadow:
-    0 0 0 2px var(--panel),
+    0 0 0 2px var(--side),
     0 0 0 4px var(--action);
 }
 label:has(:focus-visible) > .look {

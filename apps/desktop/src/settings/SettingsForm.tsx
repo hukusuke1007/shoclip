@@ -17,6 +17,7 @@ import { LANGUAGES, type Language, useTexts } from "../texts";
 import { About } from "./About";
 import { Agents } from "./Agents";
 import { Design } from "./Design";
+import { Group } from "./Group";
 import { type Pane, Panes, usePaneNames } from "./Panes";
 import { type Choice, Popup } from "./Popup";
 import { ShortcutField } from "./ShortcutField";
@@ -215,8 +216,7 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
       <div className="body" data-carry>
         {pane === "capture" && (
           <>
-            <section aria-labelledby="image-title">
-              <h2 id="image-title">{texts.settings.image}</h2>
+            <Group title={texts.settings.image} mark="image">
               {shortcut("image")}
               <div className="row">
                 <label htmlFor="image-format">{texts.settings.format}</label>
@@ -230,10 +230,9 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
               {note("set-image-format")}
               {folder("image")}
               {sound("image", texts.settings.sound)}
-            </section>
+            </Group>
 
-            <section aria-labelledby="video-title">
-              <h2 id="video-title">{texts.settings.video}</h2>
+            <Group title={texts.settings.video} mark="video">
               {shortcut("video")}
               <div className="row">
                 <label htmlFor="format">{texts.settings.format}</label>
@@ -260,12 +259,11 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
               {note("set-rate")}
               {folder("video")}
               {sound("video", texts.settings.recordSound)}
-            </section>
+            </Group>
 
-            <section aria-labelledby="preview-title">
-              <h2 id="preview-title">{texts.settings.preview}</h2>
+            <Group title={texts.settings.preview} mark="trash">
               {shortcut("trash", texts.notice.trash)}
-            </section>
+            </Group>
           </>
         )}
         {pane === "agents" && (
@@ -283,7 +281,7 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
               onChange={(appearance) => send({ type: "set-appearance", appearance })}
               note={note("set-appearance")}
             />
-            <section>
+            <Group>
               <div className="row">
                 <label htmlFor="language">{texts.settings.language}</label>
                 <Popup
@@ -303,7 +301,7 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
                 {texts.settings.login}
               </Switch>
               {note("set-login")}
-            </section>
+            </Group>
             <Updates
               version={settings.version}
               checks={settings.checksUpdates}

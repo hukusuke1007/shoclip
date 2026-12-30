@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Appearance } from "../api";
 import { useTexts } from "../texts";
+import { Group } from "./Group";
 
 type Choice = Appearance | "auto";
 
@@ -38,9 +39,8 @@ export function Design({ appearance, onChange, note }: Props) {
   const { design } = useTexts();
   const now: Choice = appearance ?? "auto";
   return (
-    <section aria-labelledby="design-title">
-      <h2 id="design-title">{design.title}</h2>
-      <fieldset className="looks" aria-labelledby="design-title">
+    <Group title={design.title}>
+      <fieldset className="looks" aria-label={design.title}>
         {CHOICES.map((one) => (
           <label key={one}>
             <input
@@ -66,6 +66,6 @@ export function Design({ appearance, onChange, note }: Props) {
         ))}
       </fieldset>
       {note}
-    </section>
+    </Group>
   );
 }

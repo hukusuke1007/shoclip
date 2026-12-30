@@ -114,6 +114,7 @@
   "agents": {
     "title": "エージェント",
     "allow": "MCP での撮影を許可",
+    "register": "登録",
     "scope": "登録先",
     "everywhere": "全体",
     "project": "プロジェクト",

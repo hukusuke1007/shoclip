@@ -114,6 +114,7 @@
   "agents": {
     "title": "에이전트",
     "allow": "MCP를 통한 캡처 허용",
+    "register": "등록",
     "scope": "등록 범위",
     "everywhere": "전역",
     "project": "프로젝트",
