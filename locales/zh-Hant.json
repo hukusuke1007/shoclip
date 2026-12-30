@@ -114,7 +114,7 @@
   },
   "agents": {
     "title": "AI 代理",
-    "allow": "允許透過 MCP 擷取",
+    "allow": "允許透過 MCP 和指令擷取",
     "register": "加入",
     "scope": "範圍",
     "everywhere": "全域",

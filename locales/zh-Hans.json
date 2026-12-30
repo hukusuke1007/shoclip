@@ -114,7 +114,7 @@
   },
   "agents": {
     "title": "智能体",
-    "allow": "允许通过 MCP 截取",
+    "allow": "允许通过 MCP 和命令行截取",
     "register": "添加",
     "scope": "范围",
     "everywhere": "全局",

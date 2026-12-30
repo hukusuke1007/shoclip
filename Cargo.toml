@@ -12,6 +12,7 @@ publish = false
 license = "MIT"
 
 [workspace.dependencies]
+shoclip-cli = { path = "crates/shoclip-cli" }
 shoclip-core = { path = "crates/shoclip-core" }
 shoclip-mcp = { path = "crates/shoclip-mcp" }
 shoclip-mac = { path = "crates/shoclip-mac" }

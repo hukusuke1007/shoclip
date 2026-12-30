@@ -7,7 +7,7 @@ use shoclip_core::session::Kind;
 use shoclip_core::settings::{Appearance, Folder, Settings};
 use shoclip_core::shortcut::{Purpose, Shortcut};
 
-use crate::files::{Files, NotPlaced, Record, place};
+use crate::files::{Files, KEPT_DAYS, NotPlaced, Record, place};
 use crate::request::{Agent, Failure, Refusal, Request, Scope, quoted};
 use crate::system::System;
 use crate::texts::Texts;
@@ -166,6 +166,22 @@ impl Service {
         // 覚えられなくても、動画は保存できている。
         let _ = self.files.save(&state.record);
         Ok(file)
+    }
+
+    /// 今の保存先。フォルダがあるかも見るので、画面のスレッドから呼ばない。
+    #[must_use]
+    pub fn folders(&self) -> Value {
+        let settings = self.settings();
+        let place = |kind| {
+            let path = self.place_of(settings.folder(kind));
+            let exists = path.as_ref().is_some_and(|path| path.is_dir());
+            json!({"path": path, "exists": exists})
+        };
+        json!({
+            "images": place(Kind::Image),
+            "videos": place(Kind::Video),
+            "captures": {"path": self.files.frames(), "kept_days": KEPT_DAYS},
+        })
     }
 
     fn place_of(&self, folder: &Folder) -> Option<PathBuf> {

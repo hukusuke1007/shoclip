@@ -153,7 +153,7 @@ test.describe("エージェント", () => {
   });
 
   test("許可を切ると受付をやめ、コマンドを片付ける", async ({ page, app }) => {
-    const allow = page.getByRole("checkbox", { name: "MCP での撮影を許可" });
+    const allow = page.getByRole("checkbox", { name: "MCP とコマンドでの撮影を許可" });
     await expect(allow).toBeChecked();
     await allow.click();
     await expect(allow).not.toBeChecked();

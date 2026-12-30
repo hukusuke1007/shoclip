@@ -44,6 +44,7 @@ pub fn all() -> Result<(Vec<Display>, Vec<Window>), Trouble> {
             is_plain.then(|| Window {
                 id: window.windowID(),
                 app: app.applicationName().to_string(),
+                bundle: app.bundleIdentifier().to_string(),
                 title: window
                     .title()
                     .map(|title| title.to_string())

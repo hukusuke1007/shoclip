@@ -31,7 +31,7 @@ use shoclip_mac::{disk, permission, typing};
 use shoclip_service::{Service, System};
 use tauri::AppHandle;
 
-use crate::agent::{self, Take, Taken, Wish};
+use crate::agent::{self, Owner, Take, Taken, Wish};
 use crate::leave;
 use crate::notice::{Cut, Note, Notice};
 use crate::stage::{Reel, Stage};
@@ -98,11 +98,11 @@ pub enum Signal {
     Restart,
     /// エージェントが画像を撮り始めた、または撮り終えた
     AgentShoots(bool),
-    AgentRecords(Wish, Sender<Result<(), String>>),
-    AgentStops(u64, Sender<Taken>),
-    /// エージェントの受付をやめた
-    AgentLeaves,
-    /// エージェントが頼んだ録画を、置き終えた
+    AgentRecords(Wish),
+    AgentStops(u64, Owner, Sender<Taken>),
+    /// 録画を頼んだ相手がいなくなった。`None` なら、受付をやめたので全員
+    AgentLeaves(Option<Owner>),
+    /// 頼まれた録画を、置き終えた
     AgentStored(Id, Taken),
     Quit,
     /// 終了を頼まれてから、待つ限りの時間がたった
@@ -142,7 +142,7 @@ pub fn start(app: &AppHandle, service: Arc<Service>) {
         has_last: false,
         quits: None,
         restarts: false,
-        take: None,
+        takes: BTreeMap::new(),
     };
     CONTROL.set(Some(control));
     post(Signal::Pointed);
@@ -233,8 +233,8 @@ struct Control {
     quits: Option<Instant>,
     /// 撮っているものがなくなったら、開き直す
     restarts: bool,
-    /// エージェントが頼んだ録画。1つずつ
-    take: Option<(Id, Take)>,
+    /// エージェントとコマンドが頼んだ録画。撮っているのは1つずつ
+    takes: BTreeMap<Id, Take>,
 }
 
 impl Control {
@@ -319,9 +319,9 @@ impl Control {
             Signal::Restart => self.restarts = true,
             Signal::AgentShoots(true) => self.shooting += 1,
             Signal::AgentShoots(false) => self.shooting -= 1,
-            Signal::AgentRecords(wish, begun) => self.agent_records(&wish, begun, mtm),
-            Signal::AgentStops(door, done) => self.agent_stops(door, done, mtm),
-            Signal::AgentLeaves => self.agent_leaves(mtm),
+            Signal::AgentRecords(wish) => self.agent_records(wish, mtm),
+            Signal::AgentStops(door, owner, done) => self.agent_stops(door, owner, done, mtm),
+            Signal::AgentLeaves(owner) => self.agent_leaves(owner, mtm),
             Signal::AgentStored(id, taken) => self.agent_stored(id, taken, mtm),
             Signal::Quit => self.quit(mtm),
             Signal::GiveUp => self.give_up(mtm),
@@ -476,8 +476,8 @@ impl Control {
                 if let Some(reel) = self.reel(id) {
                     reel.began = Some(Instant::now());
                 }
-                if let Some((_, take)) = self.take.as_mut().filter(|(of, _)| *of == id) {
-                    take.begin();
+                if let Some(take) = self.takes.get_mut(&id) {
+                    take.begin(id);
                 } else if self.service.settings().plays_video_sound {
                     system::play(Sound::Start);
                 }
@@ -592,8 +592,8 @@ impl Control {
         if self.session.phase(id) != Some(Phase::Recording) {
             return;
         }
-        let take = self.take.as_ref().filter(|(of, _)| *of == id);
-        let limit = take.map_or(Duration::MAX, |(_, take)| take.limit);
+        let take = self.takes.get(&id);
+        let limit = take.map_or(Duration::MAX, |take| take.limit);
         let Some(stage) = self.stages.get_mut(&id) else {
             return;
         };
@@ -652,7 +652,7 @@ impl Control {
         thread::spawn(move || job.discard());
         self.step(Event::Stored(id), mtm);
         if self.is_for_agent(id) {
-            self.end_take(Err(agent::DROPPED.into()));
+            self.end_take(id, Err(agent::DROPPED.into()));
         }
         self.close(id);
         self.leave_if_asked(mtm);
@@ -755,7 +755,7 @@ impl Control {
         self.session.on(Event::Stored(id));
         let is_agent = self.is_for_agent(id);
         if is_agent {
-            self.end_take(Err(agent::why(trouble)));
+            self.end_take(id, Err(agent::why(trouble)));
         }
         if self.quits.is_none() && !is_agent && permission::is_allowed() {
             self.say(id, &Notice::NotRecorded { trouble }, None, mtm);
@@ -769,61 +769,61 @@ impl Control {
         }
     }
 
-    /// `id` の録画を、エージェントが頼んだか。
+    /// `id` の録画を、エージェントかコマンドが頼んだか。
     fn is_for_agent(&self, id: Id) -> bool {
-        self.take
-            .as_ref()
-            .is_some_and(|(of, take)| *of == id && take.is_going())
+        self.takes.get(&id).is_some_and(Take::is_going)
     }
 
-    fn agent_records(
-        &mut self,
-        wish: &Wish,
-        begun: Sender<Result<(), String>>,
-        mtm: MainThreadMarker,
-    ) {
+    fn agent_records(&mut self, wish: Wish, mtm: MainThreadMarker) {
         let screens = Screen::all(mtm);
         let screen = screens.iter().find(|one| one.display == wish.display);
         let refusal = if !agent::is_open(wish.door) {
             agent::CLOSED
-        } else if self.take.as_ref().is_some_and(|(_, take)| take.is_going())
+        } else if self.takes.values().any(Take::is_going)
             || self.session.is_selecting()
             || self.quits.is_some()
         {
             "ShoClip is busy with another capture. Try again when it’s finished."
         } else if let Some(screen) = screen {
             if let Some(Action::Start(id)) = self.session.on(Event::Asked) {
-                self.take = Some((id, Take::new(wish.limit, begun)));
-                self.record(id, *screen, wish.region, mtm);
+                // 同じ相手が次を始めたら、前のものはもう受け取りに来ない。
+                self.takes.retain(|_, take| take.owner != wish.owner);
+                let region = wish.region;
+                self.takes.insert(id, Take::new(wish));
+                self.record(id, *screen, region, mtm);
             }
             return;
         } else {
-            "The display is no longer connected. Call list_targets again."
+            "The display is no longer connected. List the displays again."
         };
-        let _ = begun.send(Err(refusal.into()));
+        let _ = wish.begun.send(Err(refusal.into()));
     }
 
-    /// 受付をやめたら、次に許した相手にも、前に撮ったものを渡さない。
-    fn agent_leaves(&mut self, mtm: MainThreadMarker) {
-        match &mut self.take {
-            Some((id, take)) if take.is_going() => {
-                take.leave();
-                let id = *id;
-                self.step(Event::Stop(id), mtm);
-            }
-            _ => self.take = None,
+    /// 撮っている途中なら、止めて捨てる。受付をやめたときは、次に許した相手にも渡さないように、前に撮ったものも忘れる。
+    fn agent_leaves(&mut self, owner: Option<Owner>, mtm: MainThreadMarker) {
+        let is_leaving = |take: &Take| owner.is_none_or(|owner| take.owner == owner);
+        self.takes
+            .retain(|_, take| take.is_going() || !is_leaving(take));
+        let going = self.takes.iter_mut().filter(|(_, take)| is_leaving(take));
+        let going = going.map(|(id, take)| {
+            take.leave();
+            *id
+        });
+        for id in going.collect::<Vec<_>>() {
+            self.step(Event::Stop(id), mtm);
         }
     }
 
-    fn agent_stops(&mut self, door: u64, done: Sender<Taken>, mtm: MainThreadMarker) {
-        if !agent::is_open(door) || self.take.as_ref().is_some_and(|(_, take)| take.is_left()) {
+    fn agent_stops(&mut self, door: u64, owner: Owner, done: Sender<Taken>, mtm: MainThreadMarker) {
+        let take = self.takes.iter_mut().find(|(_, take)| take.owner == owner);
+        if !agent::is_open(door) || take.as_ref().is_some_and(|(_, take)| take.is_left()) {
             let _ = done.send(Err(agent::CLOSED.into()));
             return;
         }
-        let Some((id, take)) = &mut self.take else {
+        let Some((id, take)) = take else {
             let _ = done.send(Err(
-                "Nothing to stop. Call start_recording first. If the user is recording, only they can \
-                 stop it."
+                "Nothing to stop. Call start_recording first. A recording that the user, a command, or \
+                 another agent started can’t be stopped from here."
                     .into(),
             ));
             return;
@@ -833,24 +833,31 @@ impl Control {
         if is_going {
             self.step(Event::Stop(id), mtm);
         } else {
-            self.take = None;
+            self.takes.remove(&id);
         }
     }
 
-    fn end_take(&mut self, taken: Taken) {
-        if self.take.take_if(|(_, take)| take.is_left()).is_none() {
-            if let Some((_, take)) = &mut self.take {
-                take.end(taken);
+    fn end_take(&mut self, id: Id, taken: Taken) {
+        let Some(mut take) = self.takes.remove(&id) else {
+            return;
+        };
+        if take.is_left() {
+            if let Ok(file) = taken {
+                thread::spawn(move || fs::remove_file(file));
             }
-        } else if let Ok(file) = taken {
-            thread::spawn(move || fs::remove_file(file));
+            return;
+        }
+        take.end(taken);
+        // コマンドには、もう渡した。
+        if matches!(take.owner, Owner::Agent(_)) {
+            self.takes.insert(id, take);
         }
     }
 
     fn agent_stored(&mut self, id: Id, taken: Taken, mtm: MainThreadMarker) {
         self.step(Event::Stored(id), mtm);
         self.close(id);
-        self.end_take(taken);
+        self.end_take(id, taken);
         self.leave_if_asked(mtm);
     }
 

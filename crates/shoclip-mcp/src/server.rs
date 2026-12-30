@@ -12,7 +12,7 @@ use rmcp::transport::stdio;
 use rmcp::{ServerHandler, ServiceExt, tool, tool_handler, tool_router};
 use serde::Deserialize;
 
-use crate::wire::{Answer, Ask, Region, Target, ask};
+use crate::wire::{Ask, Region, Target, ask};
 
 const INSTRUCTIONS: &str = "ShoClip captures this Mac’s screen. Use take_screenshot to check how \
 something looks, and start_recording / stop_recording to check how it moves. When the user \
@@ -20,9 +20,6 @@ mentions something they just captured, use get_last_capture. For a screenshot, p
 over a whole display: only that window is captured, even when other windows cover it. A recording \
 of a window is different. It records that area of the screen, so other windows on top of it are \
 recorded too.";
-
-const UNREACHABLE: &str = "ShoClip isn’t reachable. Ask the user to open ShoClip and turn on \
-“Allow capturing via MCP” (in Japanese, 「MCP での撮影を許可」) in Settings > Agents.";
 
 struct Server {
     socket: PathBuf,
@@ -60,7 +57,11 @@ impl Server {
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn take_screenshot(&self, Parameters(target): Parameters<Target>) -> CallToolResult {
-        self.ask(Ask::Shoot { target }).await
+        self.ask(Ask::Shoot {
+            target,
+            only_file: false,
+        })
+        .await
     }
 
     #[tool(
@@ -81,8 +82,12 @@ impl Server {
             display: one.display,
             region: one.region,
         };
-        let seconds = one.seconds;
-        self.ask(Ask::Start { target, seconds }).await
+        self.ask(Ask::Start {
+            target,
+            seconds: one.seconds,
+            by: Some(std::process::id()),
+        })
+        .await
     }
 
     #[tool(
@@ -96,7 +101,10 @@ impl Server {
         )
     )]
     async fn stop_recording(&self) -> CallToolResult {
-        self.ask(Ask::Stop).await
+        self.ask(Ask::Stop {
+            by: Some(std::process::id()),
+        })
+        .await
     }
 
     #[tool(
@@ -106,7 +114,17 @@ impl Server {
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn get_last_capture(&self) -> CallToolResult {
-        self.ask(Ask::Last).await
+        self.ask(Ask::Last { only_file: false }).await
+    }
+
+    #[tool(
+        description = "Get the folders where ShoClip saves what the user captures, as absolute paths. \
+            “captures” is a different place: what agents and the shoclip command capture goes there, and is \
+            deleted after 7 days.",
+        annotations(read_only_hint = true, open_world_hint = false)
+    )]
+    async fn get_save_folders(&self) -> CallToolResult {
+        self.ask(Ask::Folders).await
     }
 }
 
@@ -130,11 +148,7 @@ impl ServerHandler for Server {
 }
 
 fn tell(socket: &Path, wanted: &Ask) -> CallToolResult {
-    let answer = ask(socket, wanted).unwrap_or_else(|error| match error.kind() {
-        io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused => Answer::refusal(UNREACHABLE),
-        // 答える前に切れた。
-        _ => Answer::refusal(format!("ShoClip closed before it could answer: {error}")),
-    });
+    let answer = ask(socket, wanted);
     if answer.is_error {
         return refusal(answer.text);
     }
@@ -181,7 +195,7 @@ mod tests {
     use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, duplex};
 
     use super::*;
-    use crate::wire::answer;
+    use crate::wire::{Answer, answer};
 
     /// 窓口に `sent` を順に送り、それぞれの答えを受け取る。`id` のないものは、答えを待たない。
     fn talk(socket: PathBuf, sent: &[Value]) -> Vec<Value> {
@@ -216,15 +230,13 @@ mod tests {
         std::thread::spawn(move || {
             for stream in listener.incoming().flatten() {
                 let _ = answer(&stream, |ask| match ask {
-                    Ask::Shoot { target } => Answer {
+                    Ask::Shoot { target, .. } => Answer {
                         text: format!("{target:?}"),
                         images: vec![image.clone()],
                         is_error: false,
                     },
-                    Ask::Start { target, .. } => Answer {
-                        text: format!("{target:?}"),
-                        ..Answer::default()
-                    },
+                    Ask::Start { target, by, .. } => Answer::new(format!("{target:?} {by:?}")),
+                    Ask::Folders => Answer::new(r#"{"images":{}}"#),
                     _ => Answer::refusal("no"),
                 });
             }
@@ -261,6 +273,7 @@ mod tests {
         let answers = greet(&[
             call(3, SHOOT, json!({"window": 7})),
             call(4, "stop_recording", json!({})),
+            call(5, "get_save_folders", json!({})),
         ]);
 
         assert_eq!(answers[0]["result"]["protocolVersion"], "2025-11-25");
@@ -272,6 +285,7 @@ mod tests {
             names.into_iter().flatten().collect::<Vec<_>>(),
             [
                 "get_last_capture",
+                "get_save_folders",
                 "list_targets",
                 RECORD,
                 "stop_recording",
@@ -283,6 +297,10 @@ mod tests {
         assert_eq!(content[1]["mimeType"], "image/png");
         assert_eq!(content[1]["data"], STANDARD.encode("PNG"));
         assert_eq!(answers[3]["result"]["isError"], true);
+        assert_eq!(
+            answers[4]["result"]["content"][0]["text"],
+            r#"{"images":{}}"#
+        );
     }
 
     /// 名前を間違えた指定を無視すると、窓のつもりで画面全体を撮る。
@@ -303,7 +321,11 @@ mod tests {
             assert!(refused.to_string().contains("windowId"), "{refused}");
         }
         let started = &answers[4]["result"]["content"][0]["text"];
-        assert!(started.as_str().unwrap().contains("Some(7)"), "{started}");
+        let started = started.as_str().unwrap();
+        assert!(started.contains("Some(7)"), "{started}");
+        // 止めるときに、ほかの窓口の録画と見分ける。
+        let own = format!("Some({})", std::process::id());
+        assert!(started.ends_with(&own), "{started}");
     }
 
     /// 接続の手順がない、2026-07-28 の版。ShoClip が動いていなければ、直し方を伝える。
@@ -328,6 +350,6 @@ mod tests {
         assert!(versions.contains(&json!("2026-07-28")), "{versions:?}");
         assert_eq!(answers[1]["result"]["isError"], true);
         let text = answers[1]["result"]["content"][0]["text"].as_str().unwrap();
-        assert!(text.contains("Settings > Agents"), "{text}");
+        assert!(text.contains("open -a ShoClip"), "{text}");
     }
 }

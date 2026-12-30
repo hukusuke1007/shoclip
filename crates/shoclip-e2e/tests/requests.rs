@@ -251,6 +251,28 @@ fn the_last_clip_is_forgotten_when_it_is_gone() {
     assert_eq!(service.last(), None);
 }
 
+/// `shoclip folders` と、MCP の `get_save_folders` の答え。
+#[test]
+fn the_folders_are_paths_that_follow_the_settings() {
+    let root = tempfile::tempdir().unwrap();
+    let service = Fake::new(root.path()).unwrap().service().unwrap();
+    let place = |name| json!({"path": root.path().join(name), "exists": true});
+    let captures = json!({"path": root.path().join("cache/frames"), "kept_days": 7});
+    assert_eq!(
+        service.folders(),
+        json!({"images": place("desktop"), "videos": place("desktop"), "captures": captures})
+    );
+
+    let request = json!({"type": "set-folder", "kind": "image", "folder": "movies"});
+    ask(&service, request).unwrap();
+    assert_eq!(service.folders()["images"], place("movies"));
+
+    // 外付けのディスクを外したときなど。
+    fs::remove_dir(root.path().join("desktop")).unwrap();
+    let gone = json!({"path": root.path().join("desktop"), "exists": false});
+    assert_eq!(service.folders()["videos"], gone);
+}
+
 #[test]
 fn a_clip_can_go_elsewhere_when_the_folder_is_gone() {
     let root = tempfile::tempdir().unwrap();

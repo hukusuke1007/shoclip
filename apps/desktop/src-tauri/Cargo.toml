@@ -18,6 +18,7 @@ drive = []
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+shoclip-cli.workspace = true
 shoclip-core.workspace = true
 shoclip-mcp.workspace = true
 shoclip-service.workspace = true

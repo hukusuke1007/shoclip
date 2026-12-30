@@ -16,7 +16,7 @@
 Show an agent what’s on your screen instead of describing it. ShoClip lives in the macOS menu bar and turns any part of the screen into an image or a video with one drag, ready to paste or drop into Claude Code, Codex, T3 Code, or cmux.
 
 - **You show the agent.** Drag over a bug, press ⌘V. Drag the capture in, or let the agent fetch it over MCP. A video then comes as images of the moments that changed, so the agent can follow along even if it can’t watch videos.
-- **The agent looks for itself.** Over [MCP](#letting-agents-capture-by-themselves), an agent can take screenshots and record windows to check its own work.
+- **The agent looks for itself.** Over [MCP](#letting-agents-capture-by-themselves) or with [the `shoclip` command](#capturing-from-the-terminal), an agent can take screenshots and record windows to check its own work.
 - **It works for people too.** Paste the same clip into Slack, X, or a GitHub pull request.
 
 ## Usage
@@ -72,10 +72,54 @@ Change the path if ShoClip is somewhere else. Then ask for something like “tak
 | `start_recording` | Records a window’s area, a display, or a part of either. With neither named, it’s the main display. Other windows on top are recorded too. Stops by itself after 2 minutes unless told otherwise |
 | `stop_recording` | Returns images of the moments that changed, and the MP4 |
 | `get_last_capture` | Returns the last thing you captured |
+| `get_save_folders` | Returns the folders your own captures are saved in, and the one for agents’ captures |
 
-While this is on, any program running under your account can capture your screen through ShoClip without its own permission, and what an agent captures goes to that agent’s AI service. If you don’t need it, turn off Allow capturing via MCP in Settings > Agents. The crab moves its claws when an agent takes a screenshot. When it records, you see the same red frame and Stop button as usual, and you can stop it.
+While this is on, any program running under your account can capture your screen through ShoClip without its own permission, by MCP or with the `shoclip` command. What an agent captures goes to that agent’s AI service. If you don’t need it, turn off Allow capturing via MCP and commands in Settings > Agents. The crab moves its claws when an agent takes a screenshot. When it records, you see the same red frame and Stop button as usual, and you can stop it.
 
 Agents’ captures don’t touch your clipboard or your folders. They’re kept in `~/Library/Caches/app.product.shoclip/frames/` for 7 days.
+
+### Capturing from the terminal
+
+The `shoclip` command does the same from a terminal, a script, or an agent that isn’t connected through MCP. It’s inside the app, so make a link to it:
+
+```sh
+mkdir -p ~/.local/bin && ln -s /Applications/ShoClip.app/Contents/MacOS/shoclip ~/.local/bin/shoclip
+```
+
+If your shell can’t find `shoclip` after that, add `~/.local/bin` to your `PATH`. ShoClip has to be running.
+
+The most useful one records a test while it runs:
+
+```sh
+shoclip record --window "MyApp" -o after.mp4 -- pnpm test:e2e
+```
+
+| Command | What it does |
+| --- | --- |
+| `shoclip shot` | Takes a screenshot and prints the path of the PNG |
+| `shoclip record -- <command>` | Records an MP4 while the command runs, and exits with the command’s exit code |
+| `shoclip list` | Lists the displays and the open windows with their IDs |
+| `shoclip last` | Prints the path of the last thing you captured. With `--frames`, prints images of the moments that changed in a video |
+| `shoclip folders` | Prints the folders captures are saved in |
+
+- `shot` and `record` capture the main display unless you pass `--window` or `--display`. `--region x,y,width,height` narrows it down.
+- `--window` takes an ID, or a part of the app’s name or the window’s title. If two or more windows match, nothing is captured and you get a list to choose from.
+- If the window isn’t open yet, `record` starts the command first and begins recording when the window appears.
+- `-o` saves to a file of your choice, replacing one with the same name. Without it, the capture is only kept for 7 days, in the same folder as agents’ captures.
+- `record` stops at 10 minutes. If you press Stop or it reaches the limit, the command keeps running.
+
+To have an agent use it, add this to your `AGENTS.md` or `CLAUDE.md`:
+
+```md
+To check how the app looks, run `shoclip shot --window <app or title>` and read the PNG it prints.
+To record a test, run `shoclip record --window <app or title> -o after.mp4 -- <test command>`.
+```
+
+If you use Claude Code’s sandbox, allow ShoClip’s socket in `settings.json`:
+
+```json
+{ "sandbox": { "network": { "allowUnixSockets": ["~/Library/Application Support/app.product.shoclip/agent.sock"] } } }
+```
 
 ### Settings
 
@@ -93,7 +137,7 @@ Choose Settings from the menu bar icon.
 | Appearance | Auto (follows macOS), Light, or Dark |
 | Language | English, French, Portuguese, Italian, Spanish, Japanese, Korean, and Chinese (Simplified and Traditional). Follows macOS at first, or English if your language isn’t supported |
 | Open at login | On at first |
-| Allow capturing via MCP | On at first |
+| Allow capturing via MCP and commands | On at first |
 | Check for new versions automatically | On at first |
 
 Choose JPEG for smaller files. PNG keeps small text sharper.

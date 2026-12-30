@@ -114,7 +114,7 @@
   },
   "agents": {
     "title": "Agenti",
-    "allow": "Consenti acquisizione via MCP",
+    "allow": "Consenti acquisizione via MCP e riga di comando",
     "register": "Configurazione",
     "scope": "Ambito",
     "everywhere": "Globale",

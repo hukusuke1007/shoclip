@@ -12,8 +12,40 @@ pub struct Display {
 pub struct Window {
     pub id: u32,
     pub app: String,
+    /// アプリのバンドル ID
+    pub bundle: String,
     pub title: String,
     pub place: Rect,
+}
+
+/// `wanted` に当てはまる窓。ID か、アプリ名か題名で探す。1つに決まらなければ、当てはまるものをすべて返す。
+///
+/// `host` は、頼んだコマンドを動かしているアプリのバンドル ID。その窓の題名には、フォルダの名前や、`wanted` を含む
+/// コマンドそのものが出ていることが多い。撮りたい窓と取り違えないように、アプリ名だけで探す。
+#[must_use]
+pub fn find<'a>(windows: &'a [Window], wanted: &str, host: Option<&str>) -> Vec<&'a Window> {
+    if let Ok(id) = wanted.parse::<u32>()
+        && let Some(window) = windows.iter().find(|one| one.id == id)
+    {
+        return vec![window];
+    }
+    let wanted = wanted.trim().to_lowercase();
+    if wanted.is_empty() {
+        return Vec::new();
+    }
+    let matching = |is: fn(&str, &str) -> bool| {
+        let windows = windows.iter().filter(|one| {
+            let is_host = host == Some(one.bundle.as_str());
+            is(&one.app.to_lowercase(), &wanted)
+                || !is_host && is(&one.title.to_lowercase(), &wanted)
+        });
+        windows.collect::<Vec<_>>()
+    };
+    let same = matching(|name, wanted| name == wanted);
+    if same.len() == 1 {
+        return same;
+    }
+    matching(|name, wanted| name.contains(wanted))
 }
 
 /// 窓が一番大きく重なっている画面と、その画面の中での、窓の見えている範囲。
@@ -75,6 +107,61 @@ mod tests {
 
         let nowhere = Rect::new(5000.0, 0.0, 400.0, 300.0);
         assert_eq!(shown_on(nowhere, &displays), None);
+    }
+
+    fn window(id: u32, app: &str, title: &str) -> Window {
+        Window {
+            id,
+            app: app.into(),
+            bundle: format!("com.example.{app}"),
+            title: title.into(),
+            place: Rect::new(0.0, 0.0, 800.0, 600.0),
+        }
+    }
+
+    /// `wanted` で見つかる窓の ID。
+    fn found(windows: &[Window], wanted: &str) -> Vec<u32> {
+        let host = Some("com.example.Terminal");
+        find(windows, wanted, host)
+            .iter()
+            .map(|one| one.id)
+            .collect()
+    }
+
+    #[test]
+    fn a_window_is_found_by_its_id_or_a_part_of_its_name() {
+        let windows = [
+            window(10, "Safari", "2048 で遊ぶ"),
+            window(11, "Notes", "Safari の使い方"),
+            window(12, "MyApp", "設定"),
+        ];
+        assert_eq!(found(&windows, "12"), [12]);
+        assert_eq!(found(&windows, "myapp"), [12]);
+        assert_eq!(found(&windows, "設"), [12]);
+        // その ID の窓がなければ、名前とみなす。
+        assert_eq!(found(&windows, "2048"), [10]);
+        // 同じ名前の窓が1つなら、名前の一部が当てはまるものより先に選ぶ。
+        assert_eq!(found(&windows, "safari"), [10]);
+        // 1つに決まらない。
+        assert_eq!(found(&windows, "saf"), [10, 11]);
+        assert!(found(&windows, "Chrome").is_empty());
+        assert!(found(&windows, " ").is_empty());
+    }
+
+    #[test]
+    fn two_windows_with_the_same_name_are_both_returned() {
+        let windows = [window(1, "MyApp", "A"), window(2, "MyApp", "B")];
+        assert_eq!(found(&windows, "MyApp"), [1, 2]);
+        assert_eq!(found(&windows, "B"), [2]);
+    }
+
+    /// 窓が出るのを待っている間に、頼んだコマンドを動かしているターミナルを撮らない。
+    #[test]
+    fn the_title_of_the_terminal_running_the_command_is_ignored() {
+        let own = window(1, "Terminal", "shoclip record --window MyApp -- pnpm e2e");
+        assert!(found(std::slice::from_ref(&own), "MyApp").is_empty());
+        assert_eq!(found(std::slice::from_ref(&own), "terminal"), [1]);
+        assert_eq!(found(&[own, window(2, "MyApp", "")], "MyApp"), [2]);
     }
 
     #[test]

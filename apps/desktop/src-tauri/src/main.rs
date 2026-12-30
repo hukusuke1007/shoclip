@@ -14,6 +14,7 @@ mod update;
 mod windows;
 
 use std::error::Error;
+use std::process::ExitCode;
 use std::sync::Arc;
 
 use objc2::MainThreadMarker;
@@ -49,14 +50,16 @@ async fn call(
     answer
 }
 
-fn main() {
-    // エージェントが起動する。画面を持たず、起動中の ShoClip に取り次ぐだけ。
-    if std::env::args().nth(1).as_deref() == Some("mcp") {
-        if let Err(error) = shoclip_mcp::serve(agent::socket()) {
-            eprintln!("{error}");
-            std::process::exit(1);
-        }
-        return;
+/// `shoclip` コマンドとして動かされたか。インストールすると、コマンドはアプリの実行ファイルへのリンクになる。
+/// リンクからは、引数がなくても、アプリを起動せずに使い方を出す。
+fn is_command() -> bool {
+    std::env::args_os().len() > 1 || std::env::current_exe().is_ok_and(|exe| exe.is_symlink())
+}
+
+fn main() -> ExitCode {
+    // 画面を持たず、起動中の ShoClip に取り次ぐだけ。
+    if is_command() {
+        return shoclip_cli::run(&agent::socket());
     }
     let builder = if system::is_driven() {
         // 使っているアプリを二重起動とみなし、その設定の窓を前に出してしまう。
@@ -91,6 +94,7 @@ fn main() {
             RunEvent::Reopen { .. } => windows::reopen(app),
             _ => {}
         });
+    ExitCode::SUCCESS
 }
 
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn Error>> {

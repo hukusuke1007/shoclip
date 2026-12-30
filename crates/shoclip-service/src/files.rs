@@ -10,8 +10,9 @@ use serde::{Deserialize, Serialize};
 use shoclip_core::name;
 use shoclip_core::settings::Settings;
 
-/// 保存できなかった録画と、エージェントに渡したコマを、残しておく長さ。
-const KEEP: Duration = Duration::from_secs(7 * 24 * 60 * 60);
+/// 保存できなかった録画と、エージェントやコマンドのために撮ったものを、残しておく日数。
+pub(crate) const KEPT_DAYS: u64 = 7;
+const KEEP: Duration = Duration::from_secs(KEPT_DAYS * 24 * 60 * 60);
 /// 同じ秒の名前がこれより多くあるのは、何かがおかしい。
 const MOST_NAMES: u32 = 1000;
 

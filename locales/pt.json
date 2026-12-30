@@ -114,7 +114,7 @@
   },
   "agents": {
     "title": "Agentes",
-    "allow": "Permitir captura via MCP",
+    "allow": "Permitir captura via MCP e linha de comando",
     "register": "Configuração",
     "scope": "Escopo",
     "everywhere": "Global",

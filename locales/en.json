@@ -114,7 +114,7 @@
   },
   "agents": {
     "title": "Agents",
-    "allow": "Allow capturing via MCP",
+    "allow": "Allow capturing via MCP and commands",
     "register": "Setup",
     "scope": "Scope",
     "everywhere": "Global",
