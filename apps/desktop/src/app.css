@@ -317,10 +317,6 @@ label.row {
   }
 }
 
-.links {
-  display: flex;
-  gap: 8px;
-}
 .about {
   display: grid;
   justify-items: center;
@@ -332,8 +328,40 @@ label.row {
   margin-top: 8px;
   font-size: 15px;
 }
-.about .links {
-  margin: 12px 0 16px;
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px 0 20px;
+}
+.links button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.links svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+/* X の印は枠いっぱいの形なので、並べると大きく見える。 */
+.links .x {
+  width: 12px;
+  height: 12px;
+}
+.links .license {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .about > details {
   width: 100%;

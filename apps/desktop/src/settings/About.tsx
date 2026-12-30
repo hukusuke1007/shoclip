@@ -3,6 +3,7 @@ import { type SyntheticEvent, useState } from "react";
 import icon from "../../app-icon.svg?no-inline";
 import { type Link, openLink } from "../api";
 import { useTexts } from "../texts";
+import { LinkIcon } from "./LinkIcon";
 
 const ACCOUNT = "@hobbydevelop";
 
@@ -37,12 +38,15 @@ export function About({ version }: { version: string }) {
       <p>{update.version.replace("{version}", version)}</p>
       <div className="links">
         <button type="button" onClick={open("github")}>
+          <LinkIcon link="github" />
           GitHub
         </button>
         <button type="button" aria-label={`${about.x} ${ACCOUNT}`} onClick={open("x")}>
+          <LinkIcon link="x" />
           {ACCOUNT}
         </button>
         <button type="button" aria-label={`${about.license} MIT`} onClick={open("license")}>
+          <LinkIcon link="license" />
           MIT License
         </button>
       </div>
