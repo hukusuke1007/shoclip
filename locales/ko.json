@@ -70,6 +70,7 @@
     "rate": "프레임 속도",
     "folder": "저장 위치",
     "other": "기타…",
+    "pickFolder": "폴더 선택…",
     "language": "언어",
     "automatic": "자동(시스템)",
     "login": "로그인 시 열기",

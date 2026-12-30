@@ -70,6 +70,7 @@
     "rate": "Images par seconde",
     "folder": "Enregistrer dans",
     "other": "Autre…",
+    "pickFolder": "Choisir un dossier…",
     "language": "Langue",
     "automatic": "Automatique (système)",
     "login": "Ouvrir avec la session",

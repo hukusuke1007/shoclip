@@ -163,6 +163,19 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
               else if (chosen !== "other") send({ type: "set-folder", kind, folder: chosen });
             }}
           />
+          {/* 続けて押したときに、選ぶ画面を2つ出さない。 */}
+          <button
+            type="button"
+            className="pick"
+            aria-label={texts.settings.pickFolder}
+            title={texts.settings.pickFolder}
+            disabled={pick.isPending}
+            onClick={() => send({ type: "pick-folder", kind })}
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M1.8 12.2V4.3a1 1 0 0 1 1-1h3.1l1.6 1.8h5.7a1 1 0 0 1 1 1v6.1a1 1 0 0 1-1 1H2.8a1 1 0 0 1-1-1z" />
+            </svg>
+          </button>
         </div>
         {isRefused && note("set-folder", "pick-folder")}
       </>

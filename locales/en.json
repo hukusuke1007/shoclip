@@ -70,6 +70,7 @@
     "rate": "Frame rate",
     "folder": "Save to",
     "other": "Other…",
+    "pickFolder": "Choose Folder…",
     "language": "Language",
     "automatic": "Automatic (system)",
     "login": "Open at login",

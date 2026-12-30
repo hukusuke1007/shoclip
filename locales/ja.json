@@ -70,6 +70,7 @@
     "rate": "フレームレート",
     "folder": "保存先",
     "other": "その他…",
+    "pickFolder": "フォルダを選ぶ…",
     "language": "表示言語",
     "automatic": "自動（OS設定）",
     "login": "ログイン時に開く",

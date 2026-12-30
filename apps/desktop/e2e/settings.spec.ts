@@ -8,6 +8,8 @@ const format = (page: Page) => popup(part(page, "動画"), "形式");
 const imageFormat = (page: Page) => popup(part(page, "画像"), "形式");
 const folder = (page: Page) => popup(part(page, "動画"), "保存先");
 const imageFolder = (page: Page) => popup(part(page, "画像"), "保存先");
+const pickFolder = (page: Page, name: string) =>
+  part(page, name).getByRole("button", { name: "フォルダを選ぶ…" });
 const open = (page: Page, name: string) => page.getByRole("radio", { name, exact: true }).check();
 const shortcut = (page: Page) =>
   part(page, "動画").getByRole("button", { name: /^ショートカット/ });
@@ -81,6 +83,16 @@ test("保存先に、ほかのフォルダを選べる", async ({ page, app }) =
   await expect(folder(page).locator("option:checked")).toHaveText("clips");
   await folder(page).selectOption("movies");
   await expect(folder(page)).toHaveValue("movies");
+});
+
+test("保存先は、横のフォルダのボタンからも選べる", async ({ page, app }) => {
+  await app.control({ picked: "clips" });
+  await pickFolder(page, "画像").click();
+  await expect(imageFolder(page).locator("option:checked")).toHaveText("clips");
+  await expect(folder(page)).toHaveValue("desktop");
+
+  await pickFolder(page, "動画").click();
+  await expect(folder(page).locator("option:checked")).toHaveText("clips");
 });
 
 test("画像と動画の保存先は、別々に変わり、開き直しても残る", async ({ page, app }) => {
@@ -278,7 +290,9 @@ test("フォルダを選んでいる間も、ほかの設定を変えられる",
   await format(page).selectOption("gif");
 
   await expect(format(page)).toHaveValue("gif");
+  await expect(pickFolder(page, "動画")).toBeDisabled();
   answer.resolve();
+  await expect(pickFolder(page, "動画")).toBeEnabled();
 });
 
 test("返事を待つ間に押し直した項目は、最後に押したとおりになる", async ({ page, app }) => {
