@@ -14,14 +14,14 @@
 	</array>
 	<!-- 初めて保存するときに、macOS が許可を求める文 -->
 	<key>NSDesktopFolderUsageDescription</key>
-	<string>録画した動画を保存します。</string>
+	<string>撮った動画と画像を保存します。</string>
 	<key>NSDownloadsFolderUsageDescription</key>
-	<string>録画した動画を保存します。</string>
+	<string>撮った動画と画像を保存します。</string>
 	<key>NSDocumentsFolderUsageDescription</key>
-	<string>録画した動画を保存します。</string>
+	<string>撮った動画と画像を保存します。</string>
 	<key>NSRemovableVolumesUsageDescription</key>
-	<string>録画した動画を保存します。</string>
+	<string>撮った動画と画像を保存します。</string>
 	<key>NSNetworkVolumesUsageDescription</key>
-	<string>録画した動画を保存します。</string>
+	<string>撮った動画と画像を保存します。</string>
 </dict>
 </plist>
