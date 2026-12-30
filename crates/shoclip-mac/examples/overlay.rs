@@ -6,7 +6,9 @@ fn main() {
     use objc2::MainThreadMarker;
     use shoclip_core::geometry::Point;
     use shoclip_core::language::Language;
-    use shoclip_mac::overlay::{Content, Message, Mood, Press, Screen, draw_hud, draw_selection};
+    use shoclip_mac::overlay::{
+        Content, Message, Mood, Press, Screen, draw_catch, draw_hud, draw_selection,
+    };
     use shoclip_mac::thumbnail::Thumbnail;
     use shoclip_service::texts::{Texts, fill};
 
@@ -30,6 +32,7 @@ fn main() {
         carry: &screen.carry,
     };
     save("bar.png", draw_hud(&recording, mtm));
+    save("catch.png", draw_catch(293.0, 190.0, mtm));
     let file = [std::path::PathBuf::from("clip")];
     let agent = Some((notice.for_agent.as_str(), Press::CopyForAgent));
     let elsewhere = Some((notice.save_elsewhere.as_str(), Press::SaveElsewhere));

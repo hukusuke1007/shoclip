@@ -4,23 +4,22 @@ use std::rc::Rc;
 
 use objc2::rc::Retained;
 use objc2::{AnyThread, MainThreadMarker};
-use objc2_app_kit::{
-    NSBezierPath, NSCellImagePosition, NSFont, NSImage, NSImageScaling, NSImageView,
-    NSLineCapStyle, NSLineJoinStyle, NSView,
-};
+use objc2_app_kit::{NSCellImagePosition, NSFont, NSImage, NSImageScaling, NSImageView, NSView};
 use objc2_core_foundation::{CGPoint, CGSize};
 use objc2_core_graphics::CGImage;
-use objc2_foundation::NSRect;
 use shoclip_core::geometry::Rect;
 
 use super::crab::{CRAB, Crab};
 use super::grip::{Grip, Moves};
 use super::handle::{Handle, LIFT, Offer};
 use super::hud::{Made, Message, Mood, Press};
-use super::parts::{Boxed, Button, Color, RADIUS, fill, label, name, rect, text};
+use super::parts::{Boxed, Button, Color, EDGE, RADIUS, edge, fill, label, name, rect, text};
+use crate::glyph::{AGENT, CHECK, FOLDER, glyph};
 
 const PHOTO: f64 = 216.0;
 const TAG: f64 = 24.0;
+/// 写真の白いふち。暗い画面の上でも、写真の端が分かる。
+const PAPER: f64 = 3.0;
 /// 写真がないときの、札の幅の上限。
 const WIDEST: f64 = 340.0;
 const BUTTON: f64 = 32.0;
@@ -32,26 +31,6 @@ const ASIDE: f64 = 54.0;
 /// 写真がないときの、札の下の端からカニの絵の上の端まで。ハサミの上の余白だけ詰める。
 const UNDER: f64 = -2.0;
 
-type Line = &'static [(f64, f64)];
-const CHECK: &[Line] = &[&[(3.0, 8.5), (6.5, 12.0), (13.0, 4.5)]];
-const FOLDER: &[Line] = &[&[
-    (1.8, 12.3),
-    (1.8, 3.6),
-    (2.4, 3.0),
-    (6.0, 3.0),
-    (7.5, 4.8),
-    (13.6, 4.8),
-    (14.2, 5.4),
-    (14.2, 12.6),
-    (13.6, 13.2),
-    (2.4, 13.2),
-    (1.8, 12.3),
-]];
-const PROMPT: &[Line] = &[
-    &[(2.0, 4.0), (6.0, 8.0), (2.0, 12.0)],
-    &[(8.5, 12.5), (14.0, 12.5)],
-];
-
 pub(super) fn card(
     message: &Message<'_>,
     press: &Rc<dyn Fn(Press)>,
@@ -61,7 +40,7 @@ pub(super) fn card(
     let button = |title: &str, what: Press| {
         let button = new_button(title, what, press, mtm);
         if what == Press::CopyForAgent {
-            button.setImage(Some(&icon(PROMPT, 16.0)));
+            button.setImage(Some(&glyph(AGENT, 16.0, 5.0, Color::DARK.ns())));
             button.setImagePosition(NSCellImagePosition::ImageLeading);
             button.setImageHugsTitle(true);
         }
@@ -114,7 +93,7 @@ pub(super) fn card(
     let below = size.height - GAP - BUTTON;
     if let Some(title) = message.reveal {
         let reveal = new_button("", Press::Reveal, press, mtm);
-        reveal.setImage(Some(&icon(FOLDER, 16.0)));
+        reveal.setImage(Some(&glyph(FOLDER, 16.0, 0.0, Color::DARK.ns())));
         reveal.setImagePosition(NSCellImagePosition::ImageOnly);
         reveal.setToolTip(Some(&text(title)));
         name(&reveal, title);
@@ -140,8 +119,10 @@ fn new_button(
     mtm: MainThreadMarker,
 ) -> Retained<Button> {
     let press = press.clone();
-    let colors = (Color::DARK, Color::CONTROL);
-    Button::new(title, colors, move || press(what), mtm)
+    let colors = (Color::WHITE, Color::WHITE_HOVER, Color::DARK);
+    let button = Button::new(title, colors, move || press(what), mtm);
+    edge(&button, Color::DARK, EDGE);
+    button
 }
 
 /// 写真の高さ。細長い範囲でも、札とカニが重ならない高さを取る。
@@ -150,7 +131,10 @@ fn height(image: Option<&CGImage>) -> f64 {
     let ratio = image.map_or(0.625, |image| {
         CGImage::height(Some(image)) as f64 / CGImage::width(Some(image)).max(1) as f64
     });
-    (PHOTO * ratio).round().clamp(88.0, 162.0)
+    let around = (EDGE + PAPER) * 2.0;
+    ((PHOTO - around) * ratio + around)
+        .round()
+        .clamp(88.0, 162.0)
 }
 
 fn photo(
@@ -159,11 +143,18 @@ fn photo(
 ) -> (Retained<Boxed>, Option<Retained<NSImage>>) {
     let tall = height(message.thumbnail);
     let photo = Boxed::new(Rect::new(0.0, LIFT, PHOTO, tall), mtm);
-    let all = rect(Rect::new(0.0, 0.0, PHOTO, tall));
-    let back = Boxed::new(Rect::new(0.0, 0.0, PHOTO, tall), mtm);
+    let paper = Boxed::new(Rect::new(0.0, 0.0, PHOTO, tall), mtm);
+    fill(&paper, &Color::WHITE.ns(), GAP);
+    edge(&paper, Color::DARK, EDGE);
+    photo.addSubview(&paper);
+    let around = EDGE + PAPER;
+    let (width, tall_inside) = (PHOTO - around * 2.0, tall - around * 2.0);
+    // 高さの端数で、絵の横に細いすき間が空かないように、少しはみ出させる。
+    let all = rect(Rect::new(-1.0, -1.0, width + 2.0, tall_inside + 2.0));
+    let back = Boxed::new(Rect::new(around, around, width, tall_inside), mtm);
     let is_busy = message.mood == Mood::Busy;
     let color = if is_busy { Color::WHITE } else { Color::DARK };
-    fill(&back, &color.ns(), GAP);
+    fill(&back, &color.ns(), GAP - around);
     if let Some(layer) = back.layer() {
         layer.setMasksToBounds(true);
     }
@@ -202,18 +193,24 @@ fn photo(
 fn tag(message: &Message<'_>, widest: f64, mtm: MainThreadMarker) -> Retained<Boxed> {
     let (is_done, is_sad) = (message.mood == Mood::Done, message.mood == Mood::Sad);
     let font = NSFont::systemFontOfSize_weight(13.0, 0.3);
-    let color = if is_sad { Color::WHITE } else { Color::INK };
-    let title = label(message.title, &font, color, mtm);
+    let (back, ink) = if is_sad {
+        (Color::BAD, Color::WHITE)
+    } else {
+        (Color::WHITE, Color::DARK)
+    };
+    let title = label(message.title, &font, ink, mtm);
     let CGSize { width, height } = title.frame().size;
     let left = if is_done { 26.0 } else { GAP };
     let width = width.ceil().min(widest - left - GAP);
     let tag = Boxed::new(Rect::new(0.0, 0.0, left + width + GAP, TAG), mtm);
-    let back = if is_sad { Color::BAD } else { Color::DARK };
     fill(&tag, &back.ns(), RADIUS);
+    // 面の色と逆の縁を付けて、どの背景でも端が分かるようにする。
+    edge(&tag, ink, EDGE);
     title.setFrame(rect(Rect::new(left, (TAG - height) / 2.0, width, height)));
     tag.addSubview(&title);
     if is_done {
-        let check = NSImageView::imageViewWithImage(&icon(CHECK, 14.0), mtm);
+        let check =
+            NSImageView::imageViewWithImage(&glyph(CHECK, 14.0, 0.0, Color::DARK.ns()), mtm);
         check.setFrame(rect(Rect::new(8.0, 5.0, 14.0, 14.0)));
         tag.addSubview(&check);
     }
@@ -229,26 +226,4 @@ fn track(value: f64, photo: &NSView, mtm: MainThreadMarker) -> (Retained<Boxed>,
     track.addSubview(&done);
     photo.addSubview(&track);
     (done, full)
-}
-
-/// 16 の升目に引いた線の印。
-fn icon(lines: &'static [Line], side: f64) -> Retained<NSImage> {
-    let draw = block2::RcBlock::new(move |_: NSRect| {
-        Color::INK.ns().setStroke();
-        let scale = side / 16.0;
-        let at = |(x, y): (f64, f64)| CGPoint::new(x * scale, y * scale);
-        for line in lines {
-            let path = NSBezierPath::new();
-            path.moveToPoint(at(line[0]));
-            for point in &line[1..] {
-                path.lineToPoint(at(*point));
-            }
-            path.setLineWidth(1.5);
-            path.setLineCapStyle(NSLineCapStyle::Round);
-            path.setLineJoinStyle(NSLineJoinStyle::Round);
-            path.stroke();
-        }
-        objc2::runtime::Bool::YES
-    });
-    NSImage::imageWithSize_flipped_drawingHandler(CGSize::new(side, side), true, &draw)
 }

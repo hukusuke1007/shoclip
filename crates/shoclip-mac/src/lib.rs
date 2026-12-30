@@ -17,4 +17,5 @@ pub mod thumbnail;
 
 mod canvas;
 mod dictionary;
+mod glyph;
 mod video;

@@ -1,6 +1,6 @@
 //! 知らせの写真。どこをつかんでも、ファイルをほかのアプリへドラッグできる。
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
 
@@ -10,17 +10,18 @@ use objc2::{
     AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, Message, define_class, msg_send,
 };
 use objc2_app_kit::{
-    NSAnimationContext, NSCursor, NSDragOperation, NSDraggingContext, NSDraggingDestination,
-    NSDraggingInfo, NSDraggingItem, NSDraggingSession, NSDraggingSource, NSEvent, NSImage,
-    NSPasteboardTypeFileURL, NSPopUpMenuWindowLevel, NSTrackingAreaOptions, NSView,
+    NSAnimationContext, NSBezierPath, NSCursor, NSDragOperation, NSDraggingContext,
+    NSDraggingDestination, NSDraggingInfo, NSDraggingItem, NSDraggingSession, NSDraggingSource,
+    NSEvent, NSImage, NSPasteboardTypeFileURL, NSPopUpMenuWindowLevel, NSTrackingAreaOptions,
+    NSView,
 };
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
-use objc2_foundation::{NSArray, NSPoint};
+use objc2_foundation::{NSArray, NSPoint, NSRect};
 use shoclip_core::geometry::Rect;
 
 use super::crab::Crab;
 use super::hud::Press;
-use super::parts::{Boxed, Panel, name, rect, track};
+use super::parts::{Boxed, Color, Panel, name, png, rect, track};
 use crate::clipboard::url;
 
 /// マウスを載せると浮く高さ。部品の一番上に、この分を空けておく。
@@ -42,6 +43,9 @@ impl Drop for Held {
         self.net.orderOut(None);
     }
 }
+
+/// 戻せる範囲が、知らせの外に広がる幅。
+const AROUND: f64 = 14.0;
 
 /// どこかへドラッグしている途中か。
 pub(super) fn is_dragged() -> bool {
@@ -139,25 +143,93 @@ define_class!(
     #[unsafe(super(NSView))]
     #[thread_kind = MainThreadOnly]
     #[name = "ShoClipNet"]
+    #[ivars = Catch]
     struct Net;
 
     unsafe impl NSObjectProtocol for Net {}
 
+    impl Net {
+        #[unsafe(method(drawRect:))]
+        fn draw(&self, _dirty: NSRect) {
+            if self.ivars().is_over.get() {
+                self.paint();
+            }
+        }
+    }
+
     unsafe impl NSDraggingDestination for Net {
         #[unsafe(method(draggingEntered:))]
         fn entered(&self, _: &ProtocolObject<dyn NSDraggingInfo>) -> NSDragOperation {
+            self.turn(true);
             NSDragOperation::None
+        }
+
+        #[unsafe(method(draggingExited:))]
+        fn exited(&self, _: Option<&ProtocolObject<dyn NSDraggingInfo>>) {
+            self.turn(false);
         }
     }
 );
 
+struct Catch {
+    /// 写真が、戻せる範囲に入っているか
+    is_over: Cell<bool>,
+    crab: Retained<Crab>,
+}
+
+impl Net {
+    fn new(size: CGSize, crab: Retained<Crab>, mtm: MainThreadMarker) -> Retained<Self> {
+        let this = Self::alloc(mtm).set_ivars(Catch {
+            is_over: Cell::new(false),
+            crab,
+        });
+        let place = CGRect::new(CGPoint::ZERO, size);
+        // SAFETY: `NSView` の決まった初期化を呼ぶだけ。
+        unsafe { msg_send![super(this), initWithFrame: place] }
+    }
+
+    /// 範囲に入ったら、囲みを出し、カニのハサミを閉じる。
+    fn turn(&self, is_over: bool) {
+        self.ivars().is_over.set(is_over);
+        self.ivars().crab.open(!is_over);
+        self.setNeedsDisplay(true);
+    }
+
+    /// 戻せる範囲を囲む。どの背景でも見えるように、中は灰色、線は白に暗い縁を付ける。
+    fn paint(&self) {
+        let CGSize { width, height } = self.bounds().size;
+        let area = Rect::new(3.0, 3.0, width - 6.0, height - 6.0);
+        let path = NSBezierPath::bezierPathWithRoundedRect_xRadius_yRadius(rect(area), 16.0, 16.0);
+        Color::RIM.fade(0.16).setFill();
+        path.fill();
+        for (color, width) in [(Color::DARK, 6.0), (Color::WHITE, 3.5)] {
+            color.ns().setStroke();
+            path.setLineWidth(width);
+            path.stroke();
+        }
+    }
+}
+
+/// 戻せる範囲の囲みを、画面に出さずに描く。`size` は知らせの大きさ。見た目の確認に使う。
+#[must_use]
+pub fn draw_catch(width: f64, height: f64, mtm: MainThreadMarker) -> Option<Vec<u8>> {
+    let size = CGSize::new(width + AROUND * 2.0, height + AROUND * 2.0);
+    let net = Net::new(size, Crab::new(0.0, 0.0, false, mtm), mtm);
+    net.turn(true);
+    png(&net)
+}
+
 /// 写真を運んでいる間、知らせの場所を覆う。透明な所も受け取らないと、写真のあった所から下のアプリに落ちる。
-fn net(over: CGRect, mtm: MainThreadMarker) -> Retained<Panel> {
+fn net(notice: CGRect, crab: Retained<Crab>, mtm: MainThreadMarker) -> Retained<Panel> {
+    let over = CGRect::new(
+        CGPoint::new(notice.origin.x - AROUND, notice.origin.y - AROUND),
+        CGSize::new(
+            notice.size.width + AROUND * 2.0,
+            notice.size.height + AROUND * 2.0,
+        ),
+    );
     let panel = Panel::new(over, NSPopUpMenuWindowLevel + 1, false, mtm);
-    let this = Net::alloc(mtm).set_ivars(());
-    let place = CGRect::new(CGPoint::ZERO, over.size);
-    // SAFETY: `NSView` の決まった初期化を呼ぶだけ。
-    let view: Retained<Net> = unsafe { msg_send![super(this), initWithFrame: place] };
+    let view = Net::new(over.size, crab, mtm);
     // SAFETY: macOS が持つ定数を読むだけ。
     let file = unsafe { NSPasteboardTypeFileURL };
     view.registerForDraggedTypes(&NSArray::from_slice(&[file]));
@@ -247,7 +319,7 @@ impl Handle {
         };
         HELD.set(Some(Held {
             _handle: self.retain(),
-            net: net(window.frame(), self.mtm()),
+            net: net(window.frame(), self.ivars().crab.clone(), self.mtm()),
         }));
         (self.ivars().tell)(Press::Taken);
         self.beginDraggingSessionWithItems_event_source(

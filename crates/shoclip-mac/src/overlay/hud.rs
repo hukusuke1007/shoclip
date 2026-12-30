@@ -18,7 +18,7 @@ use super::card::card;
 use super::crab::Crab;
 use super::grip::{Grip, Moves, within};
 use super::handle::is_dragged;
-use super::parts::{Boxed, Button, Color, Panel, fill, label, png, rect, text};
+use super::parts::{Boxed, Button, Color, Panel, edge, fill, label, png, rect, text};
 use super::screen::Screen;
 
 const BAR: f64 = 40.0;
@@ -294,7 +294,7 @@ fn bar(
 
     let stop = Button::new(
         stop,
-        (Color::STOP, Color::STOP_HOVER),
+        (Color::STOP, Color::STOP_HOVER, Color::INK),
         move || press(Press::Stop),
         mtm,
     );
@@ -305,6 +305,7 @@ fn bar(
 
     view.setFrameSize(CGSize::new(x, BAR));
     fill(&view, &Color::DARK.ns(), PADDING);
+    edge(&view, Color::RIM, 1.0);
     Made {
         view,
         time: Some(clock),

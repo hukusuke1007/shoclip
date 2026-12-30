@@ -6,14 +6,56 @@ use objc2::rc::Retained;
 use objc2::runtime::Bool;
 use objc2_app_kit::{
     NSBitmapImageRep, NSColor, NSCompositingOperation, NSGraphicsContext, NSImage,
-    NSRectFillUsingOperation,
+    NSImageSymbolConfiguration, NSRectFillUsingOperation,
 };
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_core_graphics::{CGContext, CGImage};
-use objc2_foundation::{NSData, NSRect};
+use objc2_foundation::{NSData, NSRect, NSString};
+
+use crate::canvas;
+use crate::glyph::{AGENT, glyph};
 
 /// 一辺の長さ（ポイント）。
 const SIDE: f64 = 22.0;
+
+/// メニューの項目の左に置く印。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mark {
+    /// SF Symbols の名前
+    Symbol(&'static str),
+    Agent,
+}
+
+/// 印の一辺（ポイント）。
+const MARK: f64 = 18.0;
+/// 印の一辺（ピクセル）。
+pub const MARK_PIXELS: u32 = 36;
+
+/// 印を RGBA の画素にする。色はメニューが付けるので、濃さだけに意味がある。
+#[must_use]
+pub fn mark(mark: Mark) -> Option<Vec<u8>> {
+    let image = match mark {
+        Mark::Agent => glyph(AGENT, 16.0, 0.0, NSColor::blackColor()),
+        Mark::Symbol(name) => {
+            let name = NSString::from_str(name);
+            let image = NSImage::imageWithSystemSymbolName_accessibilityDescription(&name, None)?;
+            let look = NSImageSymbolConfiguration::configurationWithPointSize_weight(13.0, 0.0);
+            image.imageWithSymbolConfiguration(&look)?
+        }
+    };
+    let side = f64::from(MARK_PIXELS);
+    let canvas = canvas::empty(side, side)?;
+    canvas.setSize(CGSize::new(MARK, MARK));
+    let size = image.size();
+    let corner = CGPoint::new((MARK - size.width) / 2.0, (MARK - size.height) / 2.0);
+    canvas::paint(&canvas, || image.drawInRect(CGRect::new(corner, size)))?;
+    let wide = usize::try_from(canvas.bytesPerRow()).ok()?;
+    let (row, rows) = (MARK_PIXELS as usize * 4, MARK_PIXELS as usize);
+    // SAFETY: 1行 `wide` バイトで、`rows` 行ある。`canvas` は、写し終えるまで残る。
+    let pixels = unsafe { std::slice::from_raw_parts(canvas.bitmapData(), wide * rows) };
+    let rows = pixels.chunks(wide).flat_map(|line| &line[..row]);
+    Some(rows.copied().collect())
+}
 
 /// 処理中に順に出す形。`strip` は、同じ大きさのコマを横に並べた PNG。
 #[must_use]

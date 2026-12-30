@@ -19,6 +19,8 @@ pub use screen::Screen;
 pub use selection::{Choice, Selection};
 
 #[doc(hidden)]
+pub use handle::draw_catch;
+#[doc(hidden)]
 pub use hud::draw as draw_hud;
 #[doc(hidden)]
 pub use hud::part_at;

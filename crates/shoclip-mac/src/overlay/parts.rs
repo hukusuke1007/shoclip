@@ -18,6 +18,8 @@ use objc2_foundation::{NSAttributedString, NSDictionary, NSRect, NSString};
 use shoclip_core::geometry::Rect;
 
 pub(super) const RADIUS: f64 = 6.0;
+/// 白い面に付ける、暗い縁の太さ。
+pub(super) const EDGE: f64 = 1.5;
 
 /// 0xRRGGBB
 #[derive(Clone, Copy)]
@@ -31,7 +33,10 @@ impl Color {
     pub const BAD: Self = Self(0x9c_2a12);
     pub const TRACK: Self = Self(0xc9_cdd3);
     pub const SUB: Self = Self(0xbc_bcc3);
-    pub const CONTROL: Self = Self(0x3a_3a3e);
+    /// 白いボタンに、マウスを載せたとき
+    pub const WHITE_HOVER: Self = Self(0xda_dadf);
+    /// 暗い面の縁
+    pub const RIM: Self = Self(0x6a_6a70);
     pub const STOP: Self = Self(0xd4_2a1e);
     pub const STOP_HOVER: Self = Self(0xb9_2015);
     pub const FRAME: Self = Self(0xff_4a3d);
@@ -83,6 +88,14 @@ pub(super) fn fill(view: &NSView, color: &NSColor, radius: f64) {
     if let Some(layer) = view.layer() {
         layer.setBackgroundColor(Some(&color.CGColor()));
         layer.setCornerRadius(radius);
+    }
+}
+
+/// 面の内側に縁を付ける。`fill` の後に呼ぶ。
+pub(super) fn edge(view: &NSView, color: Color, width: f64) {
+    if let Some(layer) = view.layer() {
+        layer.setBorderColor(Some(&color.ns().CGColor()));
+        layer.setBorderWidth(width);
     }
 }
 
@@ -200,9 +213,10 @@ define_class!(
 );
 
 impl Button {
+    /// 色は、面、マウスを載せたときの面、文字の順。
     pub fn new(
         title: &str,
-        (color, hover): (Color, Color),
+        (color, hover, ink): (Color, Color, Color),
         press: impl Fn() + 'static,
         mtm: MainThreadMarker,
     ) -> Retained<Self> {
@@ -221,7 +235,7 @@ impl Button {
                 &[NSFontAttributeName, NSForegroundColorAttributeName],
                 &[
                     (*NSFont::systemFontOfSize_weight(13.0, 0.3)).as_ref(),
-                    (*Color::INK.ns()).as_ref(),
+                    (*ink.ns()).as_ref(),
                 ],
             )
         };

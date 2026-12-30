@@ -8,11 +8,11 @@ use objc2::rc::Retained;
 use objc2_app_kit::{NSFont, NSImage, NSStatusBarButton};
 use shoclip_core::session::{Event, Kind};
 use shoclip_core::shortcut::Shortcut;
-use shoclip_mac::menu_bar;
+use shoclip_mac::menu_bar::{self, Mark};
 use shoclip_service::texts::fill;
 use shoclip_service::{Request, Service};
 use tauri::image::Image;
-use tauri::menu::{IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::menu::{IconMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Wry, include_image};
 
@@ -21,6 +21,8 @@ use crate::store::is_image;
 use crate::{update, windows};
 
 const TRAY: &str = "tray";
+/// まだ何も撮っていないときの、選べない項目
+const NOTHING: &str = "nothing";
 const CLIP: Image<'_> = include_image!("icons/tray-clip.png");
 /// 録画中の形の元にする
 const CRAB: &[u8] = include_bytes!("../icons/tray-clip.png");
@@ -131,8 +133,11 @@ fn change(app: &AppHandle, change: impl FnOnce(&TrayIcon) -> tauri::Result<()>) 
 fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let service = app.state::<Arc<Service>>();
     let texts = &service.texts().menu;
-    let item =
-        |id: &str, text: &str, key: Option<&str>| MenuItem::with_id(app, id, text, true, key);
+    let item = |id: &str, text: &str, key: Option<&str>| {
+        let item = IconMenuItem::with_id(app, id, text, id != NOTHING, None, key)?;
+        item.set_icon_templated(mark(id))?;
+        tauri::Result::Ok(item)
+    };
     let settings = service.settings();
     let line = || PredefinedMenuItem::separator(app);
     let key = accelerator(&settings.image_shortcut);
@@ -141,7 +146,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let record = item("record", &texts.record, Some(&key))?;
 
     let menu = Menu::with_items(app, &[&shoot, &record, &line()?])?;
-    let mut clips: Vec<MenuItem<Wry>> = Vec::new();
+    let mut clips: Vec<IconMenuItem<Wry>> = Vec::new();
     if crate::control::has_unsaved() {
         clips.push(item("save", &texts.save_unsaved, None)?);
     }
@@ -155,7 +160,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         }
     }
     if clips.is_empty() {
-        clips.push(MenuItem::new(app, &texts.nothing, false, None::<&str>)?);
+        clips.push(item(NOTHING, &texts.nothing, None)?);
     }
     let clips: Vec<&dyn IsMenuItem<Wry>> = clips.iter().map(|one| one as _).collect();
     menu.append_items(&clips)?;
@@ -169,6 +174,25 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         &item("quit", &texts.quit, Some("Command+Q"))?,
     ])?;
     Ok(menu)
+}
+
+/// 項目の左に置く印。項目の `id` で決める。
+fn mark(id: &str) -> Option<Image<'static>> {
+    let mark = match id {
+        "shoot" => Mark::Symbol("camera.viewfinder"),
+        "record" => Mark::Symbol("record.circle"),
+        "save" => Mark::Symbol("square.and.arrow.down"),
+        "copy" => Mark::Symbol("doc.on.doc"),
+        "agent" => Mark::Agent,
+        "reveal" => Mark::Symbol("folder"),
+        NOTHING => Mark::Symbol("photo.on.rectangle"),
+        "update" => Mark::Symbol("arrow.down.circle"),
+        "settings" => Mark::Symbol("gearshape"),
+        "quit" => Mark::Symbol("power"),
+        _ => return None,
+    };
+    let side = menu_bar::MARK_PIXELS;
+    menu_bar::mark(mark).map(|pixels| Image::new_owned(pixels, side, side))
 }
 
 /// 設定か許可の窓を使っている間、画面の左上に出すメニュー。
@@ -257,6 +281,18 @@ mod tests {
         let frames = menu_bar::moving(CRAB_MOVING).len();
 
         assert_eq!(frames, shoclip_core::motion::FRAMES as usize);
+    }
+
+    #[test]
+    fn every_item_has_a_visible_mark() {
+        for id in [
+            "shoot", "record", "save", "copy", "agent", "reveal", NOTHING, "update", "settings",
+            "quit",
+        ] {
+            let mark = mark(id).unwrap_or_else(|| panic!("{id} の印がない"));
+            let inked = mark.rgba().chunks(4).filter(|pixel| pixel[3] > 0);
+            assert!(inked.count() > 50, "{id}");
+        }
     }
 
     #[test]
