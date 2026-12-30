@@ -6,9 +6,12 @@ use std::path::{Path, PathBuf};
 use shoclip_core::geometry::{Frame, gif_size};
 use shoclip_core::settings::{Folder, Format};
 use shoclip_mac::capture::Shot;
+use shoclip_mac::clipboard::{self, Picture};
 use shoclip_mac::thumbnail::Thumbnail;
 use shoclip_mac::{gif, sheet, still};
 use shoclip_service::{Service, name_of};
+
+use crate::system;
 
 /// 1回の録画。
 #[derive(Clone)]
@@ -18,15 +21,47 @@ pub struct Job {
     pub stem: String,
 }
 
-pub struct Stored {
+/// 保存したものと、その見た目。取り違えないように、組にして渡す。
+pub struct Clip {
+    pub file: PathBuf,
     pub thumbnail: Option<Thumbnail>,
+    /// 画像なら、その中身
+    picture: Option<Picture>,
+}
+
+impl Clip {
+    /// ファイルを読むので、画面のスレッドから呼ばない。
+    pub fn new(file: PathBuf, thumbnail: Option<Thumbnail>) -> Self {
+        let picture = is_image(&file).then(|| clipboard::read(&file)).flatten();
+        Self {
+            file,
+            thumbnail,
+            picture,
+        }
+    }
+
+    pub fn open(file: PathBuf) -> Self {
+        let thumbnail = Thumbnail::of(&file);
+        Self::new(file, thumbnail)
+    }
+
+    /// クリップボードに入れる。
+    pub fn copy(&self) -> bool {
+        match &self.picture {
+            Some(picture) => system::copy_image(&self.file, picture),
+            None => system::copy(&[&self.file]),
+        }
+    }
+}
+
+pub struct Stored {
     /// 保存先の名前
     pub folder: String,
     pub result: Result<Saved, Unsaved>,
 }
 
 pub struct Saved {
-    pub file: PathBuf,
+    pub clip: Clip,
     /// GIF にできず、MP4 のまま保存した
     pub fell_back: bool,
 }
@@ -36,6 +71,7 @@ pub struct Saved {
 pub struct Unsaved {
     pub file: PathBuf,
     pub stem: String,
+    pub thumbnail: Option<Thumbnail>,
 }
 
 pub fn store(service: &Service, job: Job, id: u64, progress: impl Fn(f64)) -> Stored {
@@ -57,32 +93,33 @@ pub fn store(service: &Service, job: Job, id: u64, progress: impl Fn(f64)) -> St
             }
         }
     }
-    let (folder, result) = place(service, file, job.stem, fell_back);
-    Stored {
+    let unsaved = Unsaved {
+        file,
+        stem: job.stem,
         thumbnail,
-        folder,
-        result,
-    }
+    };
+    place(service, unsaved, fell_back)
 }
 
-/// 設定の保存先に移し、保存先の名前と結果を返す。
-fn place(
-    service: &Service,
-    file: PathBuf,
-    stem: String,
-    fell_back: bool,
-) -> (String, Result<Saved, Unsaved>) {
+/// 設定の保存先に移す。
+fn place(service: &Service, unsaved: Unsaved, fell_back: bool) -> Stored {
     // 起動したままでも、古いものを残し続けない。
     service.files().sweep();
     let folder = service.settings().folder;
-    let result = match service.place(&file, &folder, &stem) {
-        Ok(file) => Ok(Saved { file, fell_back }),
+    let result = match service.place(&unsaved.file, &folder, &unsaved.stem) {
+        Ok(file) => Ok(Saved {
+            clip: Clip::new(file, unsaved.thumbnail),
+            fell_back,
+        }),
         Err(error) => {
             eprintln!("保存できませんでした: {}", error.0);
-            Err(Unsaved { file, stem })
+            Err(unsaved)
         }
     };
-    (name_of(&folder), result)
+    Stored {
+        folder: name_of(&folder),
+        result,
+    }
 }
 
 /// 画像を撮って、保存する。
@@ -97,12 +134,12 @@ pub fn shoot(
 ) -> Result<Stored, String> {
     let file = service.files().recording(id, "png");
     let thumbnail = still::take(display, frame, &file)?;
-    let (folder, result) = place(service, file, stem, false);
-    Ok(Stored {
+    let unsaved = Unsaved {
+        file,
+        stem,
         thumbnail,
-        folder,
-        result,
-    })
+    };
+    Ok(place(service, unsaved, false))
 }
 
 pub fn is_image(file: &Path) -> bool {
@@ -112,11 +149,12 @@ pub fn is_image(file: &Path) -> bool {
 /// 別の場所に移した結果。
 pub struct Moved {
     pub folder: String,
-    /// 移し終えた、元のファイル
+    /// 移し終えたか、もうなくなっていた、元のファイル
     pub done: Vec<PathBuf>,
-    /// 最後に移した動画
-    pub last: Option<PathBuf>,
-    pub has_failed: bool,
+    /// 最後に移したもの
+    pub last: Option<Clip>,
+    /// 移せなかったものの縮小画像
+    pub failed: Option<Option<Thumbnail>>,
 }
 
 pub fn move_all(service: &Service, unsaved: &[Unsaved], folder: &Path) -> Moved {
@@ -124,17 +162,22 @@ pub fn move_all(service: &Service, unsaved: &[Unsaved], folder: &Path) -> Moved 
         folder: name_of(&Folder::Other(folder.into())),
         done: Vec::new(),
         last: None,
-        has_failed: false,
+        failed: None,
     };
     for one in unsaved {
+        // 長く動かしている間に掃除されたか、自分で取り出している。
+        if matches!(one.file.try_exists(), Ok(false)) {
+            moved.done.push(one.file.clone());
+            continue;
+        }
         match service.place_in(&one.file, folder, &one.stem) {
             Ok(file) => {
                 moved.done.push(one.file.clone());
-                moved.last = Some(file);
+                moved.last = Some(Clip::new(file, one.thumbnail.clone()));
             }
             Err(error) => {
                 eprintln!("保存できませんでした: {}", error.0);
-                moved.has_failed = true;
+                moved.failed = Some(one.thumbnail.clone());
             }
         }
     }

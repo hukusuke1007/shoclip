@@ -6,12 +6,19 @@ use objc2::AnyThread;
 use objc2::rc::Retained;
 use objc2_app_kit::NSBitmapImageRep;
 use objc2_av_foundation::{AVAssetImageGenerator, AVURLAsset};
-use objc2_core_foundation::{CGPoint, CGRect, CGSize};
+use objc2_core_foundation::{
+    CFBoolean, CFDictionary, CFNumber, CFRetained, CFString, CFType, CGPoint, CGRect, CGSize,
+};
 use objc2_core_graphics::CGImage;
 use objc2_core_media::CMTime;
 use objc2_foundation::{NSString, NSURL};
+use objc2_image_io::{
+    CGImageSource, kCGImageSourceCreateThumbnailFromImageAlways,
+    kCGImageSourceThumbnailMaxPixelSize,
+};
 
 use crate::canvas::{empty, paint};
+use crate::clipboard::url;
 
 /// `seconds` に出ている1枚。`side` は、長いほうの辺のピクセル数の上限。
 #[must_use]
@@ -38,16 +45,39 @@ pub fn frame_at(video: &Path, seconds: f64, side: Option<f64>) -> Option<Retaine
 /// 縮小画像の長いほうの辺。2倍の画面で、知らせの幅に足りる。
 const SIDE: f64 = 224.0;
 
+fn small(file: &Path) -> Option<CFRetained<CGImage>> {
+    let side = CFNumber::new_f64(SIDE);
+    // SAFETY: キーは ImageIO が持つ定数で、値はその求める型に合わせてある。
+    unsafe {
+        let source = CGImageSource::with_url((*url(file)?).as_ref(), None)?;
+        let options = CFDictionary::<CFString, CFType>::from_slices(
+            &[
+                kCGImageSourceCreateThumbnailFromImageAlways,
+                kCGImageSourceThumbnailMaxPixelSize,
+            ],
+            &[CFBoolean::new(true).as_ref(), side.as_ref()],
+        );
+        source.thumbnail_at_index(0, Some(options.as_opaque()))
+    }
+}
+
 /// 知らせに出す、小さな1枚目。
+#[derive(Clone)]
 pub struct Thumbnail(Retained<CGImage>);
 
 // SAFETY: `CGImage` は作った後に変わらず、どのスレッドからも読める。
 unsafe impl Send for Thumbnail {}
 
 impl Thumbnail {
+    /// 動画、GIF、画像の、どれからでも作る。
     #[must_use]
-    pub fn of(video: &Path) -> Option<Self> {
-        frame_at(video, 0.0, Some(SIDE)).map(Self)
+    pub fn of(file: &Path) -> Option<Self> {
+        let is_video = file.extension().is_some_and(|kind| kind == "mp4");
+        if is_video {
+            frame_at(file, 0.0, Some(SIDE)).map(Self)
+        } else {
+            small(file).map(|image| Self(image.into()))
+        }
     }
 
     /// 小さく描き直す。元の画像を持ち続けると、画面全体で 20 MB を超える。
@@ -69,5 +99,28 @@ impl Thumbnail {
     #[must_use]
     pub fn image(&self) -> &CGImage {
         &self.0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gif::{Encoder, Frame};
+
+    #[test]
+    fn a_picture_file_becomes_a_small_thumbnail() {
+        let root = tempfile::tempdir().unwrap();
+        let file = root.path().join("clip.gif");
+        let mut encoder =
+            Encoder::new(std::fs::File::create(&file).unwrap(), 600, 300, &[]).unwrap();
+        encoder
+            .write_frame(&Frame::from_rgb(600, 300, &[200, 0, 0].repeat(600 * 300)))
+            .unwrap();
+        drop(encoder);
+
+        let thumbnail = Thumbnail::of(&file).unwrap();
+        let image = Some(thumbnail.image());
+        assert_eq!((CGImage::width(image), CGImage::height(image)), (224, 112));
+        assert!(Thumbnail::of(&root.path().join("ない.png")).is_none());
     }
 }

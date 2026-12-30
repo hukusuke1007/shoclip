@@ -12,7 +12,7 @@ use objc2_app_kit::{
     NSCursor, NSDragOperation, NSDraggingContext, NSDraggingItem, NSDraggingSession,
     NSDraggingSource, NSEvent, NSImageView, NSTrackingAreaOptions,
 };
-use objc2_core_foundation::CGPoint;
+use objc2_core_foundation::{CGPoint, CGSize};
 use objc2_foundation::NSArray;
 use shoclip_core::geometry::Rect;
 
@@ -104,6 +104,15 @@ impl Handle {
     fn items(&self) -> Vec<Retained<NSDraggingItem>> {
         let urls = self.ivars().iter().filter_map(|file| url(file));
         let picture = self.image();
+        let mut place = self.bounds();
+        if let Some(size) = picture.as_ref().map(|picture| picture.size()) {
+            // 枠いっぱいに渡すと、細長い絵が引き伸ばされる。
+            let scale = (place.size.width / size.width).min(place.size.height / size.height);
+            let (width, height) = (size.width * scale, size.height * scale);
+            place.origin.x += (place.size.width - width) / 2.0;
+            place.origin.y += (place.size.height - height) / 2.0;
+            place.size = CGSize::new(width, height);
+        }
         urls.map(|url| {
             let item = NSDraggingItem::initWithPasteboardWriter(
                 NSDraggingItem::alloc(),
@@ -111,10 +120,7 @@ impl Handle {
             );
             // SAFETY: 中身は `NSImage`。
             unsafe {
-                item.setDraggingFrame_contents(
-                    self.bounds(),
-                    picture.as_deref().map(AsRef::as_ref),
-                );
+                item.setDraggingFrame_contents(place, picture.as_deref().map(AsRef::as_ref));
             }
             item
         })

@@ -20,6 +20,8 @@ pub enum Notice<'a> {
     NotRecorded {
         reason: &'a str,
     },
+    /// 別の場所に保存しようとしたら、もうなかった
+    Lost,
     Copied {
         file: &'a PathBuf,
     },
@@ -118,6 +120,11 @@ impl Notice<'_> {
             Self::NotRecorded { reason } => {
                 text("撮れませんでした", (*reason).into(), String::new())
             }
+            Self::Lost => text(
+                "見つかりませんでした",
+                "撮ったものは、もう残っていません".into(),
+                String::new(),
+            ),
             Self::Copied { file } => text(COPIED, name(file), String::new()),
             Self::MakingFrames => text(
                 "エージェント用にコピー中",
@@ -145,6 +152,7 @@ impl Notice<'_> {
             Self::Converting
             | Self::Unsaved { .. }
             | Self::NotRecorded { .. }
+            | Self::Lost
             | Self::MakingFrames => &[],
         }
     }
@@ -155,7 +163,9 @@ impl Notice<'_> {
             Self::Converting | Self::MakingFrames => None,
             // 読んで、押すまでの時間を取る。閉じても、メニューから保存できる。
             Self::Unsaved { .. } | Self::NotRecorded { .. } => Some(20),
-            Self::Saved { .. } | Self::Copied { .. } | Self::ForAgent { .. } => Some(6),
+            Self::Saved { .. } | Self::Copied { .. } | Self::ForAgent { .. } | Self::Lost => {
+                Some(6)
+            }
         }
     }
 }

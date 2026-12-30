@@ -13,17 +13,28 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{NSArray, NSData, NSDataReadingOptions, NSString, NSURL};
 
+/// 画像の中身。
+pub struct Picture(Retained<NSData>);
+
+// SAFETY: 中身は `NSMutableData` ではなく、作った後に変わらない。どのスレッドからも読める。
+unsafe impl Send for Picture {}
+
+/// 画像を読む。ネットワークの先だと待つので、画面のスレッドから呼ばない。
+///
+/// 手元のディスクなら、読み込まずにファイルを直に見せる。読むと、画面全体では1枚で 10 MB 近くになる。
+#[must_use]
+pub fn read(file: &Path) -> Option<Picture> {
+    let options = NSDataReadingOptions::MappedIfSafe;
+    let data = NSData::dataWithContentsOfURL_options_error(&*url(file)?, options);
+    data.ok().map(Picture)
+}
+
 /// 画像を1枚、ファイルとしても、画像としても貼れるように入れる。入れられたら `true` を返す。
 ///
 /// ファイルを受け取らず、画像だけを受け取るアプリがある。両方あるとき、ブラウザーとターミナルはファイルを選ぶ。
 #[must_use]
-pub fn copy_image(file: &Path, pasteboard: &NSPasteboard) -> bool {
+pub fn copy_image(file: &Path, picture: &Picture, pasteboard: &NSPasteboard) -> bool {
     let Some(url) = url(file) else { return false };
-    // 読み込まずに、ファイルを直に見せる。読むと、画面全体では1枚で 10 MB 近くになる。
-    let options = NSDataReadingOptions::MappedIfSafe;
-    let Ok(data) = NSData::dataWithContentsOfURL_options_error(&url, options) else {
-        return false;
-    };
     let item = NSPasteboardItem::new();
     // SAFETY: どちらも AppKit が持つ定数。
     let (as_file, as_png) = unsafe { (NSPasteboardTypeFileURL, NSPasteboardTypePNG) };
@@ -31,7 +42,7 @@ pub fn copy_image(file: &Path, pasteboard: &NSPasteboard) -> bool {
         return false;
     };
     item.setString_forType(&address, as_file)
-        && item.setData_forType(&data, as_png)
+        && item.setData_forType(&picture.0, as_png)
         && write(&[ProtocolObject::from_ref(&*item)], pasteboard)
 }
 
@@ -92,7 +103,7 @@ mod tests {
         let file = root.path().join("画像 1.png");
         std::fs::write(&file, b"PNG").unwrap();
         let pasteboard = NSPasteboard::pasteboardWithUniqueName();
-        assert!(copy_image(&file, &pasteboard));
+        assert!(copy_image(&file, &read(&file).unwrap(), &pasteboard));
 
         let items = pasteboard.pasteboardItems().unwrap();
         assert_eq!(items.count(), 1);

@@ -3,7 +3,7 @@
 //! 画面の部品はメインスレッドでしか使えないので、起きたことはすべて [`post`] で集め、順に処理する。
 
 use std::cell::RefCell;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -25,7 +25,7 @@ use tauri::AppHandle;
 
 use crate::leave;
 use crate::notice::{Cut, Note, Notice};
-use crate::store::{self, Job, Moved, Stored, Unsaved};
+use crate::store::{self, Clip, Job, Moved, Stored, Unsaved};
 use crate::system::{self, Desktop};
 use crate::{tray, windows};
 
@@ -38,12 +38,17 @@ pub enum Signal {
     NotShot(Id, String),
     Progress(Id, f64),
     Stored(Id, Stored),
-    /// 別の場所に保存した。取り消したら `None`
-    Moved(Option<Moved>),
-    /// 前回の動画があるかを見た。`Some` なら、それを使ってすること
-    Looked(Option<PathBuf>, Option<Use>),
+    /// 別の保存先を選んだ。取り消したら `None`
+    Picked(Option<PathBuf>),
+    Moved(Moved),
+    /// 前回のものがあるかを見た
+    Looked {
+        is_there: bool,
+    },
+    /// 前回のものを使う用意ができた
+    Opened(Clip, Use),
     /// エージェント用のコマの画像ができた。番号は、頼んだときのもの
-    Framed(u64, PathBuf, Vec<PathBuf>),
+    Framed(u64, Clip, Vec<PathBuf>),
     Tick(Id),
     Expired(u64),
     Press(Press),
@@ -57,13 +62,21 @@ pub enum Signal {
     #[cfg(feature = "drive")]
     Show(fn(&AppHandle)),
     Quit,
+    /// 終了を頼まれてから、待つ限りの時間がたった
+    GiveUp,
 }
 
-/// 前回の動画ですること。
+/// 終了を頼まれてから、保存を待つ長さ。保存先が応答しないと、いつまでも終われない。
+const LEAVE_LIMIT: Duration = Duration::from_secs(60);
+
+/// 前回のものですること。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Use {
     Copy,
-    CopyForAgent,
+    /// 知らせのボタンから頼まれたら、同じ場所に次の知らせを出す
+    CopyForAgent {
+        is_beside: bool,
+    },
     Reveal,
 }
 
@@ -87,12 +100,12 @@ pub fn start(app: &AppHandle, service: Arc<Service>) {
         recording: None,
         began: None,
         cut: None,
-        thumbnail: None,
         copying: 0,
         unsaved: Vec::new(),
+        is_picking: false,
         is_moving: false,
         has_last: false,
-        quits: false,
+        quits: None,
     };
     CONTROL.set(Some(control));
     post(Signal::Pointed);
@@ -139,16 +152,17 @@ struct Control {
     began: Option<Instant>,
     /// 頼まれる前に止めた理由
     cut: Option<Cut>,
-    thumbnail: Option<Thumbnail>,
     /// 今作っているエージェント用のコピーの番号。後からほかのものをコピーしたら、古いほうは入れない
     copying: u64,
     unsaved: Vec<Unsaved>,
-    /// 別の場所を選んでもらっているか、そこへ写している
+    /// 別の保存先を選んでもらっている
+    is_picking: bool,
+    /// 別の保存先へ写している
     is_moving: bool,
     /// メニューに「前回の動画」を出しているか
     has_last: bool,
-    /// 保存が終わったら終了する
-    quits: bool,
+    /// 保存が終わったら終了する。頼まれた時刻
+    quits: Option<Instant>,
 }
 
 impl Control {
@@ -176,26 +190,27 @@ impl Control {
             }
             Signal::Stored(id, stored) => self.stored(id, stored, mtm),
             Signal::Moved(moved) => self.moved(moved, mtm),
-            Signal::Looked(last, wanted) => self.looked(last, wanted, mtm),
+            Signal::Picked(folder) => self.picked(folder),
+            Signal::Looked { is_there } => {
+                if self.has_last != is_there {
+                    self.refresh();
+                }
+            }
+            Signal::Opened(clip, wanted) => self.opened(clip, wanted, mtm),
             Signal::Framed(copying, clip, frames) => self.framed(copying, &clip, &frames, mtm),
             Signal::Tick(id) => self.tick(id, mtm),
             Signal::Expired(notice) => self.expired(notice),
             Signal::Press(press) => self.press(press, mtm),
-            Signal::SaveElsewhere => self.save_elsewhere(),
-            Signal::CopyLast => {
-                self.place = None;
-                self.look(Some(Use::Copy));
-            }
-            Signal::CopyLastForAgent => {
-                self.place = None;
-                self.look(Some(Use::CopyForAgent));
-            }
+            Signal::SaveElsewhere => self.save_elsewhere(mtm),
+            Signal::CopyLast => self.look(Some(Use::Copy)),
+            Signal::CopyLastForAgent => self.look(Some(Use::CopyForAgent { is_beside: false })),
             Signal::RevealLast => self.look(Some(Use::Reveal)),
             Signal::Pointed => self.look(None),
             Signal::Refresh => self.refresh(),
             #[cfg(feature = "drive")]
             Signal::Show(show) => show(&self.app),
             Signal::Quit => self.quit(mtm),
+            Signal::GiveUp => self.give_up(mtm),
         }
         leave::set_busy(self.is_busy());
     }
@@ -345,10 +360,9 @@ impl Control {
         let Some(job) = self.job.take() else {
             return self.step(Event::Stored(id), mtm);
         };
-        self.thumbnail = None;
         if job.format == shoclip_core::settings::Format::Gif {
-            self.thumbnail = Thumbnail::of(&job.shot.file);
-            self.say(&Notice::Converting, self.place, mtm);
+            let thumbnail = Thumbnail::of(&job.shot.file);
+            self.say(&Notice::Converting, thumbnail.as_ref(), mtm);
         }
         let service = self.service.clone();
         thread::spawn(move || {
@@ -360,11 +374,11 @@ impl Control {
 
     fn stored(&mut self, id: Id, stored: Stored, mtm: MainThreadMarker) {
         self.step(Event::Stored(id), mtm);
-        self.thumbnail = stored.thumbnail;
         let folder = stored.folder;
         match stored.result {
             Ok(saved) => {
-                self.copy(&[&saved.file]);
+                let clip = saved.clip;
+                self.copy(&clip);
                 let note = if saved.fell_back {
                     Some(Note::FellBack)
                 } else {
@@ -372,20 +386,24 @@ impl Control {
                 };
                 let notice = Notice::Saved {
                     folder: &folder,
-                    file: &saved.file,
+                    file: &clip.file,
                     note,
                 };
-                self.say(&notice, self.place, mtm);
+                self.say(&notice, clip.thumbnail.as_ref(), mtm);
                 self.refresh();
                 self.leave_if_asked(mtm);
             }
             Err(unsaved) => {
                 // 終了を頼まれていても、残った録画を知らせるために続ける。
-                self.quits = false;
-                leave::stay(mtm);
+                self.stay(mtm);
+                let thumbnail = unsaved.thumbnail.clone();
                 self.unsaved.push(unsaved);
                 self.unsaved_changed();
-                self.say(&Notice::Unsaved { folder: &folder }, self.place, mtm);
+                self.say(
+                    &Notice::Unsaved { folder: &folder },
+                    thumbnail.as_ref(),
+                    mtm,
+                );
             }
         }
     }
@@ -396,11 +414,10 @@ impl Control {
         self.job = None;
         self.session.on(Event::Ended(id));
         self.session.on(Event::Stored(id));
-        if self.quits {
+        if self.quits.is_some() {
             self.leave_if_asked(mtm);
         } else if permission::is_allowed() {
-            self.thumbnail = None;
-            self.say(&Notice::NotRecorded { reason }, self.place, mtm);
+            self.say(&Notice::NotRecorded { reason }, None, mtm);
         } else {
             windows::show_permission(&self.app);
         }
@@ -413,115 +430,125 @@ impl Control {
                 self.look(Some(Use::Reveal));
                 self.close_notice_if_idle();
             }
-            Press::CopyForAgent => self.look(Some(Use::CopyForAgent)),
-            Press::SaveElsewhere => self.save_elsewhere(),
+            Press::CopyForAgent => self.look(Some(Use::CopyForAgent { is_beside: true })),
+            Press::SaveElsewhere => self.save_elsewhere(mtm),
         }
     }
 
-    /// 前回の動画がまだあるかを、別のスレッドで見る。
+    /// 前回のものがまだあるかを、別のスレッドで見る。
     fn look(&self, wanted: Option<Use>) {
         let service = self.service.clone();
-        thread::spawn(move || post(Signal::Looked(service.look(), wanted)));
+        thread::spawn(move || {
+            let last = service.look();
+            let is_there = last.is_some();
+            post(Signal::Looked { is_there });
+            if let (Some(file), Some(wanted)) = (last, wanted) {
+                post(Signal::Opened(Clip::open(file), wanted));
+            }
+        });
     }
 
-    fn looked(&mut self, last: Option<PathBuf>, wanted: Option<Use>, mtm: MainThreadMarker) {
-        if self.has_last != last.is_some() {
-            self.refresh();
-        }
-        let (Some(file), Some(wanted)) = (last, wanted) else {
-            return;
-        };
+    fn opened(&mut self, clip: Clip, wanted: Use, mtm: MainThreadMarker) {
         match wanted {
-            Use::Reveal => system::reveal(&file),
-            // 待つ間に次の録画を始めたら、その動画をクリップボードから追い出さない。
-            Use::Copy | Use::CopyForAgent if self.is_busy() => {}
+            Use::Reveal => system::reveal(&clip.file),
+            // 待つ間に次のものを撮り始めたら、それをクリップボードから追い出さない。
+            _ if self.is_busy() => {}
             Use::Copy => {
-                if self.copy(&[&file]) {
-                    self.thumbnail = None;
-                    self.say(&Notice::Copied { file: &file }, self.place, mtm);
+                self.place = None;
+                if self.copy(&clip) {
+                    let notice = Notice::Copied { file: &clip.file };
+                    self.say(&notice, clip.thumbnail.as_ref(), mtm);
                 }
             }
-            Use::CopyForAgent => self.copy_for_agent(file, mtm),
+            Use::CopyForAgent { is_beside } => {
+                if !is_beside {
+                    self.place = None;
+                }
+                self.copy_for_agent(clip, mtm);
+            }
         }
     }
 
-    fn copy(&mut self, files: &[&Path]) -> bool {
+    fn copy(&mut self, clip: &Clip) -> bool {
         self.copying += 1;
-        match files {
-            [file] if store::is_image(file) => system::copy_image(file),
-            _ => system::copy(files),
-        }
+        clip.copy()
     }
 
     /// 動画と、代表のコマの画像を、一緒にクリップボードに入れる。
-    fn copy_for_agent(&mut self, clip: PathBuf, mtm: MainThreadMarker) {
-        if self.place.is_none() {
-            self.thumbnail = None;
-        }
-        self.say(&Notice::MakingFrames, self.place, mtm);
+    fn copy_for_agent(&mut self, clip: Clip, mtm: MainThreadMarker) {
+        self.say(&Notice::MakingFrames, clip.thumbnail.as_ref(), mtm);
         self.copying += 1;
         let (service, copying) = (self.service.clone(), self.copying);
         thread::spawn(move || {
-            let frames = store::frames(&service, &clip);
+            let frames = store::frames(&service, &clip.file);
             post(Signal::Framed(copying, clip, frames));
         });
     }
 
-    fn framed(&mut self, copying: u64, clip: &Path, frames: &[PathBuf], mtm: MainThreadMarker) {
+    fn framed(&mut self, copying: u64, clip: &Clip, frames: &[PathBuf], mtm: MainThreadMarker) {
         if copying != self.copying {
             return;
         }
-        let files: Vec<_> = std::iter::once(clip)
-            .chain(frames.iter().map(PathBuf::as_path))
-            .collect();
-        self.copy(&files);
+        let files: Vec<_> = std::iter::once(&clip.file).chain(frames).cloned().collect();
+        self.copying += 1;
+        system::copy(&files.iter().map(PathBuf::as_path).collect::<Vec<_>>());
         if self.session.state() == State::Idle {
-            let files: Vec<_> = files.into_iter().map(Path::to_owned).collect();
-            self.say(&Notice::ForAgent { files: &files }, self.place, mtm);
+            let notice = Notice::ForAgent { files: &files };
+            self.say(&notice, clip.thumbnail.as_ref(), mtm);
         }
     }
 
-    /// 残っている録画を、選んでもらったフォルダにすべて移す。
-    fn save_elsewhere(&mut self) {
-        if self.unsaved.is_empty() || self.is_moving {
+    /// 残っているものを、選んでもらったフォルダにすべて移す。
+    fn save_elsewhere(&mut self, mtm: MainThreadMarker) {
+        if self.is_picking {
+            // 選ぶ画面が、ほかの窓の後ろに隠れている。
+            system::activate(mtm);
+        }
+        if self.unsaved.is_empty() || self.is_picking || self.is_moving {
             return;
         }
         self.close_notice_if_idle();
-        self.is_moving = true;
-        let (service, desktop) = (self.service.clone(), Desktop::new(&self.app));
-        let unsaved = self.unsaved.clone();
+        self.is_picking = true;
+        let desktop = Desktop::new(&self.app);
         thread::spawn(move || {
             let start = desktop.movies().unwrap_or_default();
-            let moved = desktop
-                .pick_folder(&start)
-                .map(|folder| store::move_all(&service, &unsaved, &folder));
-            post(Signal::Moved(moved));
+            post(Signal::Picked(desktop.pick_folder(&start)));
         });
     }
 
-    fn moved(&mut self, moved: Option<Moved>, mtm: MainThreadMarker) {
+    fn picked(&mut self, folder: Option<PathBuf>) {
+        self.is_picking = false;
+        let Some(folder) = folder else { return };
+        self.is_moving = true;
+        let (service, unsaved) = (self.service.clone(), self.unsaved.clone());
+        thread::spawn(move || post(Signal::Moved(store::move_all(&service, &unsaved, &folder))));
+    }
+
+    fn moved(&mut self, moved: Moved, mtm: MainThreadMarker) {
         self.is_moving = false;
-        if let Some(moved) = moved {
-            self.unsaved.retain(|one| !moved.done.contains(&one.file));
-            self.unsaved_changed();
-            let is_idle = self.session.state() == State::Idle;
-            if let Some(file) = moved.last.filter(|_| is_idle) {
-                self.copy(&[&file]);
-                let folder = &moved.folder;
-                let notice = Notice::Saved {
-                    folder,
-                    file: &file,
-                    note: None,
-                };
-                self.say(&notice, self.place, mtm);
+        self.unsaved.retain(|one| !moved.done.contains(&one.file));
+        self.unsaved_changed();
+        if moved.failed.is_some() {
+            self.stay(mtm);
+        }
+        if self.session.state() == State::Idle {
+            let folder = &moved.folder;
+            if let Some(clip) = &moved.last {
+                self.copy(clip);
             }
-            if moved.has_failed {
-                self.quits = false;
-                leave::stay(mtm);
-                if is_idle {
-                    let folder = &moved.folder;
-                    self.say(&Notice::Unsaved { folder }, self.place, mtm);
+            match (moved.failed, &moved.last) {
+                (Some(thumbnail), _) => {
+                    self.say(&Notice::Unsaved { folder }, thumbnail.as_ref(), mtm);
                 }
+                (None, Some(clip)) => {
+                    let notice = Notice::Saved {
+                        folder,
+                        file: &clip.file,
+                        note: None,
+                    };
+                    self.say(&notice, clip.thumbnail.as_ref(), mtm);
+                }
+                (None, None) => self.say(&Notice::Lost, None, mtm),
             }
         }
         self.leave_if_asked(mtm);
@@ -532,8 +559,8 @@ impl Control {
         self.refresh();
     }
 
-    /// `place` がなければ、メニューバーの下に出す。
-    fn say(&mut self, notice: &Notice<'_>, place: Option<(Screen, Rect)>, mtm: MainThreadMarker) {
+    /// 撮った範囲のそばに出す。それが分からなければ、メニューバーの下に出す。
+    fn say(&mut self, notice: &Notice<'_>, thumbnail: Option<&Thumbnail>, mtm: MainThreadMarker) {
         self.close_notice();
         let below_menu = || {
             let screen = Screen::all(mtm).into_iter().next()?;
@@ -543,7 +570,7 @@ impl Control {
             ))
         };
         // 録画していたディスプレイが、抜かれていることがある。
-        let place = place.filter(|(screen, _)| {
+        let place = self.place.filter(|(screen, _)| {
             let screens = Screen::all(mtm);
             screens.iter().any(|one| one.display == screen.display)
         });
@@ -551,8 +578,7 @@ impl Control {
             return;
         };
         let text = notice.text();
-        let thumbnail = self.thumbnail.as_ref().map(Thumbnail::image);
-        let message = text.message(thumbnail, notice.files());
+        let message = text.message(thumbnail.map(Thumbnail::image), notice.files());
         let content = Content::Message(message);
         self.hud = Some(Hud::show(&screen, region, &content, Rc::new(press), mtm));
         if let Some(seconds) = notice.seconds() {
@@ -591,16 +617,33 @@ impl Control {
 
     /// 録画中なら、止めて保存してから終わる。
     fn quit(&mut self, mtm: MainThreadMarker) {
-        self.quits = true;
+        self.quits = Some(Instant::now());
         if self.is_busy() {
             self.step(Event::Stop, mtm);
+            post_after(LEAVE_LIMIT, Signal::GiveUp);
         } else {
             self.leave_if_asked(mtm);
         }
     }
 
+    /// 終わるのをやめる。残ったものを知らせるために続ける。
+    fn stay(&mut self, mtm: MainThreadMarker) {
+        self.quits = None;
+        leave::stay(mtm);
+    }
+
+    /// 保存を待たずに終わる。撮ったものは、キャッシュのフォルダに残る。
+    fn give_up(&self, mtm: MainThreadMarker) {
+        if self
+            .quits
+            .is_some_and(|asked| asked.elapsed() >= LEAVE_LIMIT)
+        {
+            leave::leave(&self.app, mtm);
+        }
+    }
+
     fn leave_if_asked(&self, mtm: MainThreadMarker) {
-        if self.quits && !self.is_busy() {
+        if self.quits.is_some() && !self.is_busy() {
             leave::set_busy(false);
             leave::leave(&self.app, mtm);
         }

@@ -15,7 +15,7 @@ use objc2_foundation::{NSArray, NSString, NSURL};
 use objc2_service_management::{SMAppService, SMAppServiceStatus};
 use shoclip_core::session::{Event, Kind};
 use shoclip_core::shortcut::Shortcut;
-use shoclip_mac::clipboard;
+use shoclip_mac::clipboard::{self, Picture};
 use shoclip_service::System;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{
@@ -178,8 +178,8 @@ pub fn copy(files: &[&Path]) -> bool {
     clipboard::copy(files, &pasteboard())
 }
 
-pub fn copy_image(file: &Path) -> bool {
-    clipboard::copy_image(file, &pasteboard())
+pub fn copy_image(file: &Path, picture: &Picture) -> bool {
+    clipboard::copy_image(file, picture, &pasteboard())
 }
 
 fn pasteboard() -> Retained<NSPasteboard> {

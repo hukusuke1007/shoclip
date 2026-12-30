@@ -151,6 +151,16 @@ fn copy(from: &Path, to: &Path) -> io::Result<()> {
     copied
 }
 
+/// 共有フォルダによっては、ディスクまで書いたかを確かめる頼みに対応しない。写し終えてはいるので、失敗にしない。
+fn flushed(result: io::Result<()>) -> io::Result<()> {
+    /// `EINVAL`、`ENOTTY`、`ENOTSUP`、`EOPNOTSUPP`
+    const NOT_SUPPORTED: [i32; 4] = [22, 25, 45, 102];
+    result.or_else(|error| match error.raw_os_error() {
+        Some(code) if NOT_SUPPORTED.contains(&code) => Ok(()),
+        _ => Err(error),
+    })
+}
+
 /// `to` と同じフォルダに、隠しファイルとして写す。
 fn copy_beside(from: &Path, to: &Path) -> io::Result<PathBuf> {
     // 共有フォルダでは、ほかの人が先に同じ名前のリンクを置ける。推測できない名前にし、あれば開かない。
@@ -159,7 +169,7 @@ fn copy_beside(from: &Path, to: &Path) -> io::Result<PathBuf> {
     let mut source = File::open(from)?;
     let mut target =
         File::create_new(&part).map_err(|error| io::Error::other(error.to_string()))?;
-    let copied = io::copy(&mut source, &mut target).and_then(|_| target.sync_all());
+    let copied = io::copy(&mut source, &mut target).and_then(|_| flushed(target.sync_all()));
     copied.map(|()| part.clone()).inspect_err(|_| {
         let _ = fs::remove_file(&part);
     })
@@ -235,6 +245,13 @@ mod tests {
         fs::write(root.path().join("from"), "録画").unwrap();
         copy(&root.path().join("from"), &folder.join("clip.mp4")).unwrap();
         assert_eq!(names(), ["clip.mp4"]);
+    }
+
+    #[test]
+    fn a_share_that_cannot_flush_still_receives_the_clip() {
+        assert!(flushed(Err(io::Error::from_raw_os_error(45))).is_ok());
+        // ディスクがいっぱい。
+        assert!(flushed(Err(io::Error::from_raw_os_error(28))).is_err());
     }
 
     /// 保存できなかった録画は、次の起動で同じ番号の録画を始めても残る。
