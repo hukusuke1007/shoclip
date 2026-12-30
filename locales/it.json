@@ -106,6 +106,7 @@
     "shootText": "Trascina per acquisire un’area, poi passala al tuo agente.",
     "give": "Passa all’agente",
     "drag": "Trascina e rilascia",
+    "message": "Fai il grafico blu",
     "changeKeys": "Cambia i tasti",
     "agents": "Anche il tuo agente può acquisire",
     "agentsText": "Configura MCP qui o nelle Impostazioni: il tuo agente acquisirà lo schermo da solo.",

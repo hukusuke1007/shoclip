@@ -1,6 +1,6 @@
 import { useTexts } from "../../texts";
 import { Chart, RANGE } from "./Chart";
-import { go, mix, seen, snap } from "./motion";
+import { go, isBlinkOn, mix, seen, snap } from "./motion";
 import {
   AppWindow,
   between,
@@ -11,6 +11,7 @@ import {
   Photo,
   photoBox,
   Pointer,
+  Typed,
   WIDTH,
 } from "./parts";
 
@@ -28,9 +29,9 @@ const [GRABBED, DROPPED] = [1.2, 2.6];
 
 const middle = (box: Box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
 
-/** カニが差し出す写真を、エージェントの入力欄へドラッグして渡す。 */
+/** カニが差し出す写真を、エージェントの入力欄へドラッグして渡し、頼みごとを書く。 */
 export function Give({ t, length }: { t: number; length: number }) {
-  const { agents } = useTexts();
+  const { agents, tutorial } = useTexts();
   const isHeld = t > GRABBED && t < DROPPED;
   const carried = between(HELD, MOVED, go(t, GRABBED + 0.1, 2.2));
   const photo = t < DROPPED ? carried : between(MOVED, SMALL, go(t, DROPPED, DROPPED + 0.3));
@@ -64,9 +65,13 @@ export function Give({ t, length }: { t: number; length: number }) {
         </Notice>
       </Fade>
       {/* 渡したものに続けて、頼みごとを書ける。 */}
-      {t > DROPPED + 0.4 && Math.floor(t * 2.5) % 2 === 0 && (
-        <rect x={46} y={215} width={1.5} height={13} fill="var(--ink)" />
-      )}
+      <Typed
+        x={SMALL.x + 1}
+        y={226}
+        text={tutorial.message}
+        at={go(t, 3.2, 4.5)}
+        hasCaret={t > DROPPED + 0.4 && isBlinkOn(t)}
+      />
       <Pointer x={mix(300, hand.x, come)} y={mix(258, hand.y, come)} isDown={isHeld} />
     </Fade>
   );

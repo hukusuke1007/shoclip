@@ -44,6 +44,40 @@ function Plate({ rx, opacity = 1, ...box }: Box & { rx: number; opacity?: number
   );
 }
 
+/** 打った文と、エージェントの答えの大きさ */
+export const LETTER = 11;
+
+interface TypedProps {
+  x: number;
+  y: number;
+  text: string;
+  /** 打ち終えた割合。0 から 1 */
+  at: number;
+  /** カーソルを出すか */
+  hasCaret: boolean;
+}
+
+/** 打っている途中の文 */
+export function Typed({ x, y, text, at, hasCaret }: TypedProps) {
+  const typed = text.slice(0, Math.round(text.length * at));
+  return (
+    <>
+      <text x={x} y={y} fontSize={LETTER}>
+        {typed}
+      </text>
+      {hasCaret && (
+        <rect
+          x={x + widthOf(typed, LETTER) + 1.5}
+          y={y - 10}
+          width={1.5}
+          height={13}
+          fill="var(--ink)"
+        />
+      )}
+    </>
+  );
+}
+
 function Mark({ path, x, y, size }: { path: string; x: number; y: number; size: number }) {
   return (
     <path

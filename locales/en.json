@@ -106,6 +106,7 @@
     "shootText": "Drag over an area to capture it, then hand the capture to your agent.",
     "give": "Give it to your agent",
     "drag": "Drag and drop",
+    "message": "Make the chart blue",
     "changeKeys": "Change the keys",
     "agents": "Your agent can capture too",
     "agentsText": "Set up MCP here, or later in Settings, and your agent can capture the screen by itself.",

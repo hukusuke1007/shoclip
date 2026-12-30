@@ -106,6 +106,7 @@
     "shootText": "拖移選取區域即可擷取，擷取的內容可直接交給 AI 代理。",
     "give": "交給 AI 代理",
     "drag": "拖放",
+    "message": "把圖表改成藍色",
     "changeKeys": "更改按鍵",
     "agents": "AI 代理也能擷取",
     "agentsText": "在此處或稍後在設定中加入 MCP，AI 代理就能自行擷取螢幕。",

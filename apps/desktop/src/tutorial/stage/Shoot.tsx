@@ -23,12 +23,12 @@ import {
 /** 動画、渡す、キーを変える場面が始まる時刻 */
 const VIDEO = 4.8;
 const GIVE = 11.8;
-const CHANGE = 16.4;
+const CHANGE = 17.6;
 /** 場面の中で、範囲を選び終える時刻 */
 const CHOSEN = 2.35;
 
 export const SHOOT: Film = {
-  length: 21.2,
+  length: 22.4,
   cuts: [
     { at: 0, still: 3.6 },
     { at: VIDEO, still: VIDEO + CHOSEN + 1 },

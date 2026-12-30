@@ -62,6 +62,7 @@ test("絵は自分で進み、行を押すとその場面から見せる", async
   await button(page, "エージェントに渡す ドラッグ＆ドロップ").click();
   await expect(current(page)).toHaveText("エージェントに渡すドラッグ＆ドロップ");
   await expect(page.locator(".stage")).toContainText("エージェント");
+  await expect(page.locator(".stage")).toContainText("グラフを青にして", { timeout: 10_000 });
 
   await button(page, "保存先はデスクトップ").click();
   await expect(current(page)).toHaveText("画像デスクトップ");

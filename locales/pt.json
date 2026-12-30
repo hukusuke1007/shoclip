@@ -106,6 +106,7 @@
     "shootText": "Arraste para capturar uma área e entregue a captura ao seu agente.",
     "give": "Entregar ao agente",
     "drag": "Arrastar e soltar",
+    "message": "Deixe o gráfico azul",
     "changeKeys": "Mudar as teclas",
     "agents": "Seu agente também captura",
     "agentsText": "Configure o MCP aqui, ou depois nos Ajustes, e seu agente poderá capturar a tela sozinho.",

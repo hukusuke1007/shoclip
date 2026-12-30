@@ -1,6 +1,6 @@
 import { useTexts } from "../../texts";
-import { type Film, go, mix, seen, snap, widthOf } from "./motion";
-import { AppWindow, around, between, type Box, Fade, MenuBar, Photo } from "./parts";
+import { type Film, go, isBlinkOn, mix, seen, snap } from "./motion";
+import { AppWindow, around, between, type Box, Fade, LETTER, MenuBar, Photo, Typed } from "./parts";
 
 export const ASK: Film = { length: 10.5, cuts: [{ at: 0, still: 9 }] };
 
@@ -9,8 +9,7 @@ const WINDOW: Box = { x: 296, y: 44, width: 234, height: 206 };
 const FORM: Box = { x: 325, y: 84, width: 176, height: 126 };
 const RANGE = around(FORM, 10);
 
-/** 端末の文の大きさ、左端、1行目 */
-const SIZE = 11;
+/** 端末の文の左端と、1行目 */
 const LEFT = TERMINAL.x + 32;
 const TOP = TERMINAL.y + 44;
 /** 端末に出る写真 */
@@ -24,7 +23,6 @@ const SMALL: Box = {
 /** 頼まれたエージェントが、画面を撮って確かめ、ボタンのずれを直す。 */
 export function Ask({ t }: { t: number }) {
   const { tutorial } = useTexts();
-  const typed = tutorial.ask.slice(0, Math.round(tutorial.ask.length * go(t, 0.4, 1.8)));
   const fly = go(t, 3.5, 4.3);
   return (
     <>
@@ -32,18 +30,13 @@ export function Ask({ t }: { t: number }) {
       <AppWindow {...WINDOW} />
       <Form off={mix(16, 0, go(t, 6.6, 7.2))} />
       <path className="prompt" d={`M${LEFT - 17} ${TOP - 7.5}l4 4-4 4`} />
-      <text x={LEFT} y={TOP} fontSize={SIZE}>
-        {typed}
-      </text>
-      {t < 2.1 && Math.floor(t * 2.5) % 2 === 0 && (
-        <rect
-          x={LEFT + widthOf(typed, SIZE) + 1.5}
-          y={TOP - 10}
-          width={1.5}
-          height={13}
-          fill="var(--ink)"
-        />
-      )}
+      <Typed
+        x={LEFT}
+        y={TOP}
+        text={tutorial.ask}
+        at={go(t, 0.4, 1.8)}
+        hasCaret={t < 2.1 && isBlinkOn(t)}
+      />
       <Fade opacity={seen(t, 2.7, 3.6, 0.15)}>
         <Corners />
       </Fade>
@@ -79,7 +72,7 @@ function Line({ at, opacity, isDone, isCode, children }: LineProps) {
   return (
     <Fade opacity={opacity}>
       <circle cx={LEFT - 14} cy={at - 4} r={3} fill={isDone ? "var(--ink)" : "var(--off)"} />
-      <text x={LEFT} y={at} fontSize={SIZE} className={isCode ? "code" : undefined}>
+      <text x={LEFT} y={at} fontSize={LETTER} className={isCode ? "code" : undefined}>
         {children}
       </text>
     </Fade>

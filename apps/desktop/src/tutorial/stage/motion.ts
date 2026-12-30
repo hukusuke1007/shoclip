@@ -28,6 +28,9 @@ export function snap(t: number, from: number, to: number): [number, number] {
   return [Math.max(0, swing), Math.max(0, -swing)];
 }
 
+/** 点滅するカーソルが、見えているところか。 */
+export const isBlinkOn = (t: number) => Math.floor(t * 2.5) % 2 === 0;
+
 const pen = document.createElement("canvas").getContext("2d");
 
 /** 絵の中の文の幅。言語で長さが変わるので、面の大きさを合わせる。 */
