@@ -65,6 +65,10 @@ test("絵は自分で進み、行を押すとその場面から見せる", async
 
   await button(page, "保存先はデスクトップ").click();
   await expect(current(page)).toHaveText("画像デスクトップ");
+  // 保存先を変えた後に撮ったものは、変えた先のフォルダに入る。
+  await button(page, "保存先の変更 設定 › 撮影").click();
+  await expect(page.locator(".stage .folder")).toHaveCount(2);
+  await expect(page.locator(".stage")).toContainText("ダウンロード");
 });
 
 test("設定で変えたキーと保存先を出す", async ({ page }) => {

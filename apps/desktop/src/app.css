@@ -787,6 +787,13 @@ summary span {
   fill: #1c1c1e;
   fill-opacity: 0.72;
 }
+/* macOS のフォルダと同じ、水色にする。 */
+.stage .folder {
+  fill: #3d94d2;
+}
+.stage .front {
+  fill: #6dbbee;
+}
 .words h1 {
   margin-bottom: 4px;
   font-size: 20px;

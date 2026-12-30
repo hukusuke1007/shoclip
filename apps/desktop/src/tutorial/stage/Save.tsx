@@ -3,6 +3,7 @@ import { Chart, RANGE } from "./Chart";
 import { type Film, go, mix, seen } from "./motion";
 import {
   between,
+  type Box,
   Fade,
   MENU_ROW,
   MenuBar,
@@ -16,12 +17,13 @@ import {
   SettingsWindow,
 } from "./parts";
 
-/** 動画の場面と、保存先を変える場面が始まる時刻 */
+/** 動画の場面、保存先を変える場面、変えた後にもう一度撮る場面が始まる時刻 */
 const VIDEO = 2.7;
 const CHANGE = 5.6;
+const AGAIN = 9.5;
 
 export const SAVE: Film = {
-  length: 11,
+  length: 13.2,
   cuts: [
     { at: 0, still: 2.4 },
     { at: VIDEO, still: VIDEO + 0.8 },
@@ -38,26 +40,37 @@ export function Save({ t }: { t: number }) {
       <Drop t={t} y={60} name="10.32.05.png" isVideo={false} />
       <Drop t={t - VIDEO} y={160} name="10.32.48.mp4" isVideo />
       <ChangeFolder t={t - CHANGE} />
+      <Refile t={t - AGAIN} />
       <MenuBar />
     </>
   );
 }
 
-interface DropProps {
+/** `width` の幅で置いた写真 */
+const small = (x: number, y: number, width: number): Box => ({
+  x: x - width / 2,
+  y,
+  width,
+  height: (width * RANGE.height) / RANGE.width,
+});
+
+interface HandProps {
   t: number;
-  /** デスクトップでの場所 */
-  y: number;
-  name: string;
-  isVideo: boolean;
+  /** 写真が入る場所 */
+  to: Box;
+  /** 入った写真が消える時刻 */
+  end: number;
+  isVideo?: boolean;
+  /** 途中で持ち上げる高さ */
+  lift?: number;
 }
 
-/** カニが持っている写真が、デスクトップのファイルになる。 */
-function Drop({ t, y, name, isVideo }: DropProps) {
+/** カニが持っている写真が、`to` に入る。 */
+function Hand({ t, to, end, isVideo = false, lift = 0 }: HandProps) {
   const held = photoBox(CENTER.x, CENTER.y, RANGE);
-  const width = 62;
-  const file = { x: 494 - width / 2, y, width, height: (width * RANGE.height) / RANGE.width };
   const fly = go(t, 1.1, 1.85);
-  const now = between(held, file, fly);
+  const way = between(held, to, fly);
+  const now = { ...way, y: way.y - lift * Math.sin(Math.PI * fly) };
   const open = fly > 0 ? mix(10, 0, go(t, 1.5, 2)) : 0;
   const photo = (
     <>
@@ -76,13 +89,57 @@ function Drop({ t, y, name, isVideo }: DropProps) {
           {fly === 0 && photo}
         </Notice>
       </Fade>
-      {fly > 0 && <Fade opacity={seen(t, 1, SAVE.length - (isVideo ? VIDEO : 0))}>{photo}</Fade>}
-      <Fade opacity={seen(t, 1.75, SAVE.length - (isVideo ? VIDEO : 0))}>
+      {fly > 0 && <Fade opacity={seen(t, 1, end)}>{photo}</Fade>}
+    </>
+  );
+}
+
+interface DropProps {
+  t: number;
+  /** デスクトップでの場所 */
+  y: number;
+  name: string;
+  isVideo: boolean;
+}
+
+/** 撮ったものが、デスクトップのファイルになる。 */
+function Drop({ t, y, name, isVideo }: DropProps) {
+  const end = SAVE.length - (isVideo ? VIDEO : 0);
+  return (
+    <>
+      <Hand t={t} to={small(494, y, 62)} end={end} isVideo={isVideo} />
+      <Fade opacity={seen(t, 1.75, end)}>
         {["ShoClip 2026-12-31", name].map((line, row) => (
           <text key={line} x={494} y={y + 52 + row * 11} className="file">
             {line}
           </text>
         ))}
+      </Fade>
+    </>
+  );
+}
+
+/** 保存先を変えた後に撮ったものは、そのフォルダに入る。 */
+function Refile({ t }: { t: number }) {
+  const { folders } = useTexts();
+  const end = SAVE.length - AGAIN;
+  const [x, y] = [396, 118];
+  const opacity = seen(t, 0, end);
+  return (
+    <>
+      <Fade opacity={opacity}>
+        <path
+          className="folder"
+          d={`M${x - 36} ${y + 6}a6 6 0 0 1 6-6h17l7 7h36a6 6 0 0 1 6 6v36h-72z`}
+        />
+      </Fade>
+      {/* 横からではなく、フォルダの口から入れる。 */}
+      <Hand t={t} to={small(x, y + 11, 56)} end={end} lift={52} />
+      <Fade opacity={opacity}>
+        <rect className="folder front" x={x - 36} y={y + 22} width={72} height={34} rx={6} />
+        <text x={x} y={y + 71} className="file">
+          {folders.downloads}
+        </text>
       </Fade>
     </>
   );
@@ -107,7 +164,7 @@ function ChangeFolder({ t }: { t: number }) {
     pick,
   );
   return (
-    <Fade opacity={seen(t, 0, SAVE.length - CHANGE)}>
+    <Fade opacity={seen(t, 0, AGAIN - CHANGE + 0.1)}>
       <SettingsWindow {...PLACE} name={settings.folder}>
         {(right) => (
           <>
