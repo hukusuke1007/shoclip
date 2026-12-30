@@ -212,6 +212,13 @@ impl Service {
                     Err(Failure::NotAllowed)
                 }
             })?,
+            Request::SetMinutes { minutes } => self.change(|settings| {
+                if settings.set_minutes(minutes) {
+                    Ok(())
+                } else {
+                    Err(Failure::NotAllowed)
+                }
+            })?,
             Request::SetImageFormat { format } => self.change(|settings| {
                 settings.image_format = format;
                 Ok(())
@@ -346,6 +353,8 @@ impl Service {
             "format": settings.format,
             "rate": settings.rate(),
             "rates": settings.format.rates(),
+            "minutes": settings.minutes(),
+            "lengths": settings.format.lengths(),
             "imageFormat": settings.image_format,
             "folder": choice(folder),
             "folderName": texts.folder(folder),

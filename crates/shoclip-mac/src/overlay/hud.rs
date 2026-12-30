@@ -14,6 +14,7 @@ use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_core_graphics::CGImage;
 use objc2_foundation::NSRect;
 use objc2_quartz_core::CATransaction;
+use shoclip_core::clock::room;
 use shoclip_core::geometry::{Point, Rect, Side, Size, apart, beside};
 
 use super::card::card;
@@ -479,8 +480,8 @@ fn bar(
     put(&grip, 28.0, 32.0, 4.0);
 
     let font = NSFont::monospacedDigitSystemFontOfSize_weight(17.0, 0.3);
-    // 10分までの幅を取り、桁が増えても停止ボタンを動かさない。
-    let clock = label("00:00", &font, Color::INK, mtm);
+    // 1時間までの幅を取り、桁が増えても停止ボタンを動かさない。
+    let clock = label(room(time), &font, Color::INK, mtm);
     let size = clock.frame().size;
     clock.setStringValue(&text(time));
     put(&clock, size.width, size.height, PADDING);

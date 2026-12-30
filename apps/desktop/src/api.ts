@@ -14,6 +14,10 @@ export interface Settings {
   rate: number;
   /** 今の形式で選べるフレームレート */
   rates: number[];
+  /** 今の形式の長さの上限（分）。`null` なら制限なし */
+  minutes: number | null;
+  /** 今の形式で選べる上限 */
+  lengths: (number | null)[];
   imageFormat: "png" | "jpeg";
   folder: Folder;
   folderName: string;
@@ -89,6 +93,7 @@ export type SettingsRequest =
   | { type: "settings" }
   | { type: "set-format"; format: Settings["format"] }
   | { type: "set-rate"; rate: number }
+  | { type: "set-minutes"; minutes: number | null }
   | { type: "set-image-format"; format: Settings["imageFormat"] }
   | { type: "set-folder"; kind: Kind; folder: Exclude<Folder, "other"> }
   | { type: "pick-folder"; kind: Kind }

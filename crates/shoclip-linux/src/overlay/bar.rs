@@ -1,5 +1,6 @@
 //! 録画中に出す、時間と停止ボタン。
 
+use shoclip_core::clock::room;
 use shoclip_core::geometry::{Point, Rect, Size};
 
 use super::hud::{Part, Press, What};
@@ -16,7 +17,7 @@ pub(super) struct Bar {
     time: Words,
     stop: Words,
     carry: String,
-    /// 10分までの幅を取り、桁が増えても停止ボタンを動かさない
+    /// 1時間までの幅を取り、桁が増えても停止ボタンを動かさない
     clock: f64,
 }
 
@@ -36,7 +37,7 @@ impl Bar {
             time: clock(time),
             stop: Words::new(stop, 13.0, Kind::Strong),
             carry: carry.to_owned(),
-            clock: clock("00:00").size().width,
+            clock: clock(room(time)).size().width,
         }
     }
 

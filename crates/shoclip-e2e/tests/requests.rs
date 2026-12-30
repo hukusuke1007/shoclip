@@ -36,6 +36,7 @@ fn the_first_settings_are_the_ones_we_promised() {
         settings(&service),
         json!({
             "format": "mp4", "rate": 30, "rates": [15, 30, 60], "imageFormat": "png",
+            "minutes": null, "lengths": [1, 5, 10, 30, 60, null],
             "folder": "desktop", "folderName": "Desktop",
             "imageFolder": "desktop", "imageFolderName": "Desktop",
             "shortcut": usual("7"), "hasShortcut": true,
@@ -58,6 +59,7 @@ fn settings_survive_a_restart() {
     for request in [
         json!({"type": "set-format", "format": "gif"}),
         json!({"type": "set-rate", "rate": 10}),
+        json!({"type": "set-minutes", "minutes": 3}),
         json!({"type": "set-image-format", "format": "jpeg"}),
         json!({"type": "pick-folder", "kind": "video"}),
         json!({"type": "set-folder", "kind": "image", "folder": "downloads"}),
@@ -86,6 +88,7 @@ fn settings_survive_a_restart() {
         after,
         json!({
             "format": "gif", "rate": 10, "rates": [10, 20], "imageFormat": "jpeg",
+            "minutes": 3, "lengths": [1, 3, 5, 10],
             "folder": "other", "folderName": root.path().join("clips"),
             "imageFolder": "downloads", "imageFolderName": "下載項目",
             "shortcut": usual("R"), "hasShortcut": true,
@@ -245,6 +248,10 @@ fn the_page_cannot_name_a_path_or_a_strange_rate() {
         assert!(serde_json::from_value::<shoclip_service::Request>(request).is_err());
     }
     let refusal = ask(&service, json!({"type": "set-rate", "rate": 1000})).unwrap_err();
+    assert_eq!(json!(refusal), json!({"reason": "not-allowed"}));
+
+    ask(&service, json!({"type": "set-format", "format": "gif"})).unwrap();
+    let refusal = ask(&service, json!({"type": "set-minutes", "minutes": null})).unwrap_err();
     assert_eq!(json!(refusal), json!({"reason": "not-allowed"}));
 }
 

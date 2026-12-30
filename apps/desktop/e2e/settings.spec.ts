@@ -79,6 +79,26 @@ test("形式を変えると選べるフレームレートが変わり、開き�
   await expect(popup(page, "フレームレート")).toHaveValue("60");
 });
 
+test("長さの上限は、形式ごとに選べて、開き直しても残る", async ({ page }) => {
+  const length = popup(page, "長さの上限");
+  const chosen = length.locator("option:checked");
+  await expect(chosen).toHaveText("制限なし");
+  await length.selectOption("30分");
+  await expect(chosen).toHaveText("30分");
+  await format(page).selectOption("gif");
+  await expect(length.locator("option")).toHaveText(["1分", "3分", "5分", "10分"]);
+  await expect(chosen).toHaveText("1分");
+  await length.selectOption("5分");
+  await expect(chosen).toHaveText("5分");
+
+  await page.reload();
+  await expect(chosen).toHaveText("5分");
+  await format(page).selectOption("mp4");
+  await expect(chosen).toHaveText("30分");
+  await length.selectOption("制限なし");
+  await expect(chosen).toHaveText("制限なし");
+});
+
 test("保存先に、ほかのフォルダを選べる", async ({ page, app }) => {
   // 取り消したら、変わらない。
   await folder(page).selectOption("pick");

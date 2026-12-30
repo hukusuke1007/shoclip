@@ -278,6 +278,27 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
                 />
               </div>
               {note("set-rate")}
+              <div className="row">
+                <label htmlFor="length">{texts.settings.length}</label>
+                <Popup
+                  id="length"
+                  value={String(settings.minutes)}
+                  choices={settings.lengths.map((minutes) => ({
+                    value: String(minutes),
+                    text: minutes
+                      ? texts.settings.minutes.replace("{minutes}", String(minutes))
+                      : texts.settings.unlimited,
+                    isApart: !minutes,
+                  }))}
+                  onChange={(chosen) =>
+                    send({
+                      type: "set-minutes",
+                      minutes: chosen === "null" ? null : Number(chosen),
+                    })
+                  }
+                />
+              </div>
+              {note("set-minutes")}
               {folder("video")}
               {sound("video", texts.settings.recordSound)}
             </Group>

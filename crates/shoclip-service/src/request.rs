@@ -24,6 +24,10 @@ pub enum Request {
     SetRate {
         rate: u32,
     },
+    /// 長さの上限（分）。`null` なら制限なし
+    SetMinutes {
+        minutes: Option<u32>,
+    },
     SetImageFormat {
         format: ImageFormat,
     },

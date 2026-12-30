@@ -1,8 +1,9 @@
 //! 撮影1回分の、画面に出しているもの。撮り始めてから、撮った後の知らせが消えるまで持つ。
 
 use std::path::PathBuf;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
+use shoclip_core::clock::clock;
 use shoclip_core::geometry::{Point, Rect, Side};
 
 use crate::notice::Cut;
@@ -49,13 +50,16 @@ pub struct Reel {
     pub frame: Frame,
     pub recording: Recording,
     pub began: Option<Instant>,
+    /// 長さの上限。始めたときに決め、途中で設定を変えても変えない
+    pub longest: Option<Duration>,
+    /// 停止ボタンの隣で、時間のために空けてある字数
+    pub room: usize,
 }
 
 impl Reel {
     /// 経過時間。
     pub fn time(&self) -> String {
-        let seconds = self.began.map_or(0, |began| began.elapsed().as_secs());
-        format!("{}:{:02}", seconds / 60, seconds % 60)
+        clock(self.began.map_or(0, |began| began.elapsed().as_secs()))
     }
 }
 

@@ -35,6 +35,15 @@ impl Format {
             Self::Gif => &[10, 20],
         }
     }
+
+    /// 選べる長さの上限（分）。`None` は制限なし。長い GIF は何 GB にもなるので、制限なしを選べない。
+    #[must_use]
+    pub const fn lengths(self) -> &'static [Option<u32>] {
+        match self {
+            Self::Mp4 => &[Some(1), Some(5), Some(10), Some(30), Some(60), None],
+            Self::Gif => &[Some(1), Some(3), Some(5), Some(10)],
+        }
+    }
 }
 
 /// 画像の形式。
@@ -95,6 +104,11 @@ pub struct Settings {
     pub mp4_rate: u32,
     #[serde(deserialize_with = "or_empty")]
     pub gif_rate: u32,
+    /// 長さの上限（分）。`None` は制限なし
+    #[serde(deserialize_with = "or_empty")]
+    pub mp4_minutes: Option<u32>,
+    #[serde(deserialize_with = "or_empty")]
+    pub gif_minutes: Option<u32>,
     #[serde(deserialize_with = "or_empty")]
     pub image_format: ImageFormat,
     #[serde(deserialize_with = "or_empty")]
@@ -148,6 +162,8 @@ impl Default for Settings {
             format: Format::default(),
             mp4_rate: 30,
             gif_rate: 20,
+            mp4_minutes: None,
+            gif_minutes: Some(1),
             image_format: ImageFormat::default(),
             folder: Folder::default(),
             image_folder: None,
@@ -171,6 +187,14 @@ impl Settings {
         match self.format {
             Format::Mp4 => self.mp4_rate,
             Format::Gif => self.gif_rate,
+        }
+    }
+
+    #[must_use]
+    pub const fn minutes(&self) -> Option<u32> {
+        match self.format {
+            Format::Mp4 => self.mp4_minutes,
+            Format::Gif => self.gif_minutes,
         }
     }
 
@@ -222,6 +246,18 @@ impl Settings {
         can_use
     }
 
+    /// 今の形式の長さの上限を変える。選べない値なら変えずに `false` を返す。
+    pub fn set_minutes(&mut self, minutes: Option<u32>) -> bool {
+        let can_use = self.format.lengths().contains(&minutes);
+        if can_use {
+            match self.format {
+                Format::Mp4 => self.mp4_minutes = minutes,
+                Format::Gif => self.gif_minutes = minutes,
+            }
+        }
+        can_use
+    }
+
     /// ファイルから読んだ、使えない値を初めの値に戻す。
     #[must_use]
     pub fn repaired(mut self) -> Self {
@@ -231,6 +267,12 @@ impl Settings {
         }
         if !Format::Gif.rates().contains(&self.gif_rate) {
             self.gif_rate = first.gif_rate;
+        }
+        if !Format::Mp4.lengths().contains(&self.mp4_minutes) {
+            self.mp4_minutes = first.mp4_minutes;
+        }
+        if !Format::Gif.lengths().contains(&self.gif_minutes) {
+            self.gif_minutes = first.gif_minutes;
         }
         if self.shortcut.check().is_err() {
             self.shortcut = first.shortcut;
@@ -268,6 +310,20 @@ mod tests {
         assert_eq!(settings.rate(), 60);
     }
 
+    #[test]
+    fn only_an_mp4_can_go_on_without_a_limit() {
+        let mut settings = Settings::default();
+        assert_eq!(settings.minutes(), None);
+        assert!(settings.set_minutes(Some(30)));
+        settings.format = Format::Gif;
+        assert_eq!(settings.minutes(), Some(1));
+        assert!(!settings.set_minutes(None));
+        assert!(settings.set_minutes(Some(3)));
+        settings.format = Format::Mp4;
+
+        assert_eq!(settings.minutes(), Some(30));
+    }
+
     /// 前の版の設定には、画像の保存先がない。
     #[test]
     fn each_kind_keeps_its_own_folder() {
@@ -286,6 +342,8 @@ mod tests {
         let mut broken = Settings {
             mp4_rate: 0,
             gif_rate: 1000,
+            mp4_minutes: Some(0),
+            gif_minutes: None,
             ..Settings::default()
         };
         broken.shortcut.key = "Escape".into();

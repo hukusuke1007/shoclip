@@ -18,11 +18,10 @@ use std::time::Duration;
 use serde_json::{Value, json};
 use shoclip_core::geometry::{Rect, Size, still};
 use shoclip_core::language::Language;
-use shoclip_core::limits::longest;
+use shoclip_core::limits::AGENT_LONGEST;
 use shoclip_core::name;
 use shoclip_core::places::{Display, Window, find, part, shown_on};
 use shoclip_core::session::{Event, Id};
-use shoclip_core::settings::Format;
 use shoclip_core::trouble::Trouble;
 use shoclip_mcp::{Answer, Ask, Region, Target, answer, hears_stop, say};
 use shoclip_service::Service;
@@ -385,7 +384,7 @@ fn begin(
 
 fn start(owner: Owner, door: u64, target: Target, seconds: Option<u32>) -> Result<Answer, String> {
     let limit = Duration::from_secs(u64::from(seconds.unwrap_or(SECONDS).max(1)));
-    let limit = limit.min(longest(Format::Mp4));
+    let limit = limit.min(AGENT_LONGEST);
     begin((owner, door), target, limit, None)?;
     let seconds = limit.as_secs();
     Ok(Answer::new(format!(
@@ -404,8 +403,7 @@ fn stop(service: &Service, owner: Owner, door: u64) -> Result<Answer, String> {
 fn record(door: u64, target: Target, stream: &UnixStream) -> Result<Answer, String> {
     let owner = Owner::Command(COMMANDS.fetch_add(1, Ordering::Relaxed));
     let (done, taken) = channel();
-    let limit = longest(Format::Mp4);
-    let id = begin((owner, door), target, limit, Some(done))?;
+    let id = begin((owner, door), target, AGENT_LONGEST, Some(done))?;
     // 相手がもう切っていたら、次に読むときに分かる。
     let _ = say(stream, &Answer::new("Recording."));
     let taken = thread::scope(|scope| {

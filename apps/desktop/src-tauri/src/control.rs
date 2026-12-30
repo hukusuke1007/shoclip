@@ -13,8 +13,9 @@ use std::sync::mpsc::Sender;
 use std::thread;
 use std::time::{Duration, Instant};
 
+use shoclip_core::clock::{clock, room};
 use shoclip_core::geometry::{Rect, frame, still};
-use shoclip_core::limits::{SPARE_BYTES, longest};
+use shoclip_core::limits::SPARE_BYTES;
 use shoclip_core::motion::{FRAMES, Motion};
 use shoclip_core::name;
 use shoclip_core::session::{Action, Event, Id, Kind, Phase, Session};
@@ -27,7 +28,7 @@ use crate::agent::{self, Owner, Take, Taken, Wish};
 use crate::leave;
 use crate::notice::{Cut, Note, Notice};
 use crate::os::capture::{self, Shot};
-use crate::os::overlay::{Choice, Content, Frame, Hud, Press, Screen, Selection};
+use crate::os::overlay::{Choice, Content, Frame, Hud, Press, Screen, Selection, Spot};
 use crate::os::sound::Sound;
 use crate::os::thumbnail::Thumbnail;
 use crate::os::{self, MainThreadMarker, desktop, disk, keys, permission, typing};
@@ -566,19 +567,14 @@ impl Control {
         // 録画から外すアプリとして見つかるように、撮り始める前に出す。
         let press: Rc<dyn Fn(Press)> = Rc::new(press(id));
         let frame = Frame::show(&screen, region, &press, mtm);
-        let content = Content::Recording {
-            time: "0:00",
-            stop: &self.service.texts().screen.stop,
-            carry: &self.service.texts().screen.carry,
-        };
-        let hud = Hud::show(
-            &screen,
-            region,
-            None,
-            &self.others(id),
-            &content,
-            press,
-            mtm,
+        let hud = self.show_bar(id, (&screen, region), None, &clock(0), mtm);
+        // エージェントの録画の長さは、頼まれたときに決まっている。
+        let longest = self.takes.get(&id).map_or_else(
+            || {
+                let minutes = settings.minutes()?;
+                Some(Duration::from_secs(u64::from(minutes) * 60))
+            },
+            |take| Some(take.limit),
         );
         let recording = capture::start(shot, move |notice| match notice {
             capture::Notice::Started => post(Signal::Session(Event::Started(id))),
@@ -591,7 +587,47 @@ impl Control {
                 frame,
                 recording,
                 began: None,
+                longest,
+                room: room(&clock(0)).len(),
             });
+        }
+    }
+
+    /// 時間と停止ボタンを出す。
+    fn show_bar(
+        &self,
+        id: Id,
+        (screen, region): (&Screen, Rect),
+        spot: Option<Spot>,
+        time: &str,
+        mtm: MainThreadMarker,
+    ) -> Hud {
+        let words = &self.service.texts().screen;
+        let content = Content::Recording {
+            time,
+            stop: &words.stop,
+            carry: &words.carry,
+        };
+        let press = Rc::new(press(id));
+        Hud::show(screen, region, spot, &self.others(id), &content, press, mtm)
+    }
+
+    /// 時間の字数が増えて入らなくなったら、同じ所に、広げて出し直す。
+    fn widen_bar(&mut self, id: Id, time: &str, mtm: MainThreadMarker) {
+        let Some(stage) = self.stages.get(&id) else {
+            return;
+        };
+        let (Some((screen, region)), Some(hud)) = (stage.place, &stage.hud) else {
+            return;
+        };
+        let (spot, chosen) = (hud.spot(), hud.chosen_spot());
+        let hud = self.show_bar(id, (&screen, region), spot, time, mtm);
+        if let Some(stage) = self.stages.get_mut(&id) {
+            stage.hud = Some(hud);
+            stage.spot = chosen.or(stage.spot);
+            if let Some(reel) = &mut stage.reel {
+                reel.room = time.len();
+            }
         }
     }
 
@@ -623,8 +659,6 @@ impl Control {
         if self.session.phase(id) != Some(Phase::Recording) {
             return;
         }
-        let take = self.takes.get(&id);
-        let limit = take.map_or(Duration::MAX, |take| take.limit);
         let Some(stage) = self.stages.get_mut(&id) else {
             return;
         };
@@ -635,20 +669,26 @@ impl Control {
         else {
             return;
         };
+        let time = reel.time();
         if let Some(hud) = &stage.hud {
-            hud.set_time(&reel.time());
+            hud.set_time(&time);
         }
         let elapsed = began.elapsed();
-        let longest = longest(reel.job.format).min(limit);
-        stage.cut = if elapsed >= longest {
-            let minutes = longest.as_secs() / 60;
-            Some(Cut::Longest { minutes })
-        } else {
-            is_full(&reel.job.shot).then_some(Cut::Full)
+        // つかんでいる間は、出し直さない。
+        let is_tight = time.len() > reel.room && stage.grabbed.is_none();
+        stage.cut = match reel.longest.filter(|longest| elapsed >= *longest) {
+            Some(longest) => {
+                let minutes = longest.as_secs() / 60;
+                Some(Cut::Longest { minutes })
+            }
+            None => is_full(&reel.job.shot).then_some(Cut::Full),
         };
         if stage.cut.is_some() {
             self.step(Event::Stop(id), mtm);
             return;
+        }
+        if is_tight {
+            self.widen_bar(id, &time, mtm);
         }
         self.show_time();
         let next = Duration::from_secs(elapsed.as_secs() + 1);

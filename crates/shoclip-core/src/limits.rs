@@ -2,8 +2,6 @@
 
 use std::time::Duration;
 
-use crate::settings::Format;
-
 /// これより小さいドラッグは、押しただけとみなす（ポイント）。
 pub const MIN_SIDE: f64 = 16.0;
 
@@ -19,11 +17,5 @@ pub const PREVIEW_SIDE: f64 = 1568.0;
 /// 録画中のディスクの空きがこれより減ったら、止めて保存する（バイト）。使い切ると、撮れた分も書き終えられない。
 pub const SPARE_BYTES: u64 = 500_000_000;
 
-/// 録画の長さの上限。届いたら止めて、そこまでを保存する。
-#[must_use]
-pub const fn longest(format: Format) -> Duration {
-    match format {
-        Format::Mp4 => Duration::from_secs(10 * 60),
-        Format::Gif => Duration::from_secs(60),
-    }
-}
+/// エージェントとコマンドが頼む録画の長さの上限。利用者の録画の上限は、設定にある。
+pub const AGENT_LONGEST: Duration = Duration::from_secs(10 * 60);

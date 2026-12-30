@@ -355,8 +355,7 @@ fn times(at: f64, seconds: f64) -> String {
 
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn clock(seconds: f64) -> String {
-    let seconds = seconds as u64;
-    format!("{}:{:02}", seconds / 60, seconds % 60)
+    shoclip_core::clock::clock(seconds as u64)
 }
 
 pub(super) struct SliderState {
@@ -455,6 +454,7 @@ mod tests {
         assert_eq!(times(5.9, 6.4), "0:05 / 0:06");
         assert_eq!(times(75.0, 600.0), "1:15 / 10:00");
         assert_eq!(times(0.1, 0.2), "0:00 / 0:01");
+        assert_eq!(times(75.0, 3725.0), "1:15 / 1:02:05");
     }
 
     #[test]
