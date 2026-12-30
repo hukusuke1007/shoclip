@@ -8,7 +8,7 @@
 
 Show an agent what’s on your screen instead of describing it. ShoClip lives in the macOS menu bar and turns any part of the screen into an image or a video with one drag, ready to paste or drop into Claude Code, Codex, T3 Code, or cmux.
 
-- **You show the agent.** Drag over a bug, press ⌘V. For a video, the agent also gets images of the moments that changed, so it can follow along even if it can’t watch videos.
+- **You show the agent.** Drag over a bug, press ⌘V. Drag the capture in, or let the agent fetch it over MCP. A video then comes as images of the moments that changed, so the agent can follow along even if it can’t watch videos.
 - **The agent looks for itself.** Over [MCP](#letting-agents-capture-by-themselves), an agent can take screenshots and record windows to check its own work.
 - **It works for people too.** Paste the same clip into Slack, X, or a GitHub pull request.
 
@@ -34,16 +34,15 @@ The crab in the menu bar moves its claws while ShoClip is processing a capture.
 
 Paste an image with ⌘V right after you take it, or drag it out of the crab’s claws. If you change your mind, drop it back on the crab. Esc closes every finished capture on screen.
 
-For a video, choose Copy Last Video for Agent from the menu. The clipboard then holds the video and images that show, with timestamps, the moments when the screen changed. Agents that can’t watch videos can follow along from the images.
+Agents that can’t watch videos can still follow one: once they’re [connected through MCP](#letting-agents-capture-by-themselves), ask them to “look at what I just captured.” They get images that show, with timestamps, the moments when the screen changed.
 
 T3 Code receives the files as attachments. Terminals such as cmux and Ghostty receive their paths, which Claude Code and Codex can read.
 
 ### Letting agents capture by themselves
 
-ShoClip includes an MCP server. It’s off until you turn it on.
+ShoClip includes an MCP server. It’s on from the start, and agents can use it once you register it with them.
 
-1. In Settings > Agents, turn on Allow capturing via MCP.
-2. Next to Setup command, choose Claude Code, Codex, agy, OpenCode, or Grok. The command appears below it. Click Copy, and run it in a terminal.
+In Settings > Agents, next to Setup command, choose Claude Code, Codex, agy, OpenCode, or Grok. The command appears below it. Click Copy, and run it in a terminal.
 
 For other agents, register this as a stdio server:
 
@@ -61,7 +60,7 @@ Change the path if ShoClip is somewhere else. Then ask for something like “tak
 | `stop_recording` | Returns images of the moments that changed, and the MP4 |
 | `get_last_capture` | Returns the last thing you captured |
 
-While this is on, any program running under your account can capture your screen through ShoClip without its own permission, and what an agent captures goes to that agent’s AI service. Turn it off when you don’t need it. The crab moves its claws when an agent takes a screenshot. When it records, you see the same red frame and Stop button as usual, and you can stop it.
+While this is on, any program running under your account can capture your screen through ShoClip without its own permission, and what an agent captures goes to that agent’s AI service. If you don’t need it, turn off Allow capturing via MCP in Settings > Agents. The crab moves its claws when an agent takes a screenshot. When it records, you see the same red frame and Stop button as usual, and you can stop it.
 
 Agents’ captures don’t touch your clipboard or your folders. They’re kept in `~/Library/Caches/app.product.shoclip/frames/` for 7 days.
 

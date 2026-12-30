@@ -9,7 +9,6 @@
     "record": "Screen Recording",
     "stopAll": "Stop All Recordings",
     "saveUnsaved": "Save Unsaved Items…",
-    "copyForAgent": "Copy Last Video for Agent",
     "showImage": "Show Last Image in Finder",
     "showVideo": "Show Last Video in Finder",
     "nothing": "Nothing Captured Yet",
@@ -40,9 +39,6 @@
     "show": "Show in Finder",
     "play": "Play",
     "pause": "Pause",
-    "makingFrames": "Copying for agent",
-    "copiedForAgent": "Copied for agent",
-    "onlyVideo": "Copied video only",
     "notSaved": "Couldn’t save",
     "saveElsewhere": "Save Elsewhere…",
     "lost": "Not found"

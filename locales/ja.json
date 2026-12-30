@@ -9,7 +9,6 @@
     "record": "画面収録",
     "stopAll": "すべての画面収録を停止",
     "saveUnsaved": "保存できなかったものを保存…",
-    "copyForAgent": "前回の動画をエージェント用にコピー",
     "showImage": "前回の画像を Finder に表示",
     "showVideo": "前回の動画を Finder に表示",
     "nothing": "まだ何も撮っていません",
@@ -40,9 +39,6 @@
     "show": "Finder に表示",
     "play": "再生",
     "pause": "一時停止",
-    "makingFrames": "エージェント用にコピー中",
-    "copiedForAgent": "エージェント用にコピー済み",
-    "onlyVideo": "動画だけコピー済み",
     "notSaved": "保存できませんでした",
     "saveElsewhere": "別の場所に保存…",
     "lost": "見つかりませんでした"

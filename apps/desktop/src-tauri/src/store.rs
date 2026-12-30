@@ -43,11 +43,6 @@ impl Clip {
         }
     }
 
-    pub fn open(file: PathBuf) -> Self {
-        let thumbnail = Thumbnail::of(&file);
-        Self::new(file, thumbnail)
-    }
-
     /// クリップボードに入れる。
     pub fn copy(&self) -> bool {
         match &self.picture {

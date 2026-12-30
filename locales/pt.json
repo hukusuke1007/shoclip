@@ -9,7 +9,6 @@
     "record": "Gravação de Tela",
     "stopAll": "Parar todas as gravações",
     "saveUnsaved": "Salvar Itens Não Salvos…",
-    "copyForAgent": "Copiar Último Vídeo para Agente de IA",
     "showImage": "Mostrar Última Imagem no Finder",
     "showVideo": "Mostrar Último Vídeo no Finder",
     "nothing": "Nada Capturado Ainda",
@@ -40,9 +39,6 @@
     "show": "Mostrar no Finder",
     "play": "Reproduzir",
     "pause": "Pausar",
-    "makingFrames": "Copiando para o agente",
-    "copiedForAgent": "Copiado para o agente",
-    "onlyVideo": "Só o vídeo copiado",
     "notSaved": "Não foi possível salvar",
     "saveElsewhere": "Salvar em Outro Lugar…",
     "lost": "Não encontrado"

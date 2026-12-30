@@ -136,7 +136,7 @@ impl Default for Settings {
             language: None,
             has_set_login: false,
             check_updates: true,
-            allows_agents: false,
+            allows_agents: true,
         }
     }
 }

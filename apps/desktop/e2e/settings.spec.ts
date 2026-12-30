@@ -321,7 +321,6 @@ test("左の一覧は、キーでも切り替えられる", async ({ page }) => 
 
 test("どの言語でも、高さは変わらず、文がはみ出さない", async ({ page }) => {
   await page.getByRole("radio").nth(1).check();
-  await page.getByRole("checkbox", { name: "MCP での撮影を許可" }).click();
   await page.getByRole("button", { name: "コピー" }).click();
   await expect(page.getByRole("status")).toBeVisible();
 

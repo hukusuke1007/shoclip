@@ -13,36 +13,23 @@ use objc2_core_graphics::{CGContext, CGImage};
 use objc2_foundation::{NSData, NSRect, NSString};
 
 use crate::canvas;
-use crate::glyph::{AGENT, glyph};
 
 /// 一辺の長さ（ポイント）。
 const SIDE: f64 = 22.0;
-
-/// メニューの項目の左に置く印。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Mark {
-    /// SF Symbols の名前
-    Symbol(&'static str),
-    Agent,
-}
 
 /// 印の一辺（ポイント）。
 const MARK: f64 = 18.0;
 /// 印の一辺（ピクセル）。
 pub const MARK_PIXELS: u32 = 36;
 
-/// 印を RGBA の画素にする。色はメニューが付けるので、濃さだけに意味がある。
+/// メニューの項目の左に置く印を、RGBA の画素にする。`symbol` は SF Symbols の名前。色はメニューが付けるので、
+/// 濃さだけに意味がある。
 #[must_use]
-pub fn mark(mark: Mark) -> Option<Vec<u8>> {
-    let image = match mark {
-        Mark::Agent => glyph(AGENT, 16.0, 0.0, NSColor::blackColor()),
-        Mark::Symbol(name) => {
-            let name = NSString::from_str(name);
-            let image = NSImage::imageWithSystemSymbolName_accessibilityDescription(&name, None)?;
-            let look = NSImageSymbolConfiguration::configurationWithPointSize_weight(13.0, 0.0);
-            image.imageWithSymbolConfiguration(&look)?
-        }
-    };
+pub fn mark(symbol: &str) -> Option<Vec<u8>> {
+    let name = NSString::from_str(symbol);
+    let image = NSImage::imageWithSystemSymbolName_accessibilityDescription(&name, None)?;
+    let look = NSImageSymbolConfiguration::configurationWithPointSize_weight(13.0, 0.0);
+    let image = image.imageWithSymbolConfiguration(&look)?;
     let side = f64::from(MARK_PIXELS);
     let canvas = canvas::empty(side, side)?;
     canvas.setSize(CGSize::new(MARK, MARK));

@@ -38,7 +38,7 @@ fn the_first_settings_are_the_ones_we_promised() {
             "shortcut": "⇧⌘7", "hasShortcut": true,
             "imageShortcut": "⇧⌘6", "hasImageShortcut": true, "changedShortcuts": [], "systemUsesKeys": true, "opensAtLogin": false,
             "language": null, "shownLanguage": "en",
-            "checksUpdates": true, "allowsAgents": false,
+            "checksUpdates": true, "allowsAgents": true,
             "version": "0.1.0",
         })
     );
@@ -60,7 +60,7 @@ fn settings_survive_a_restart() {
         json!({"type": "set-login", "opens": true}),
         json!({"type": "set-language", "language": "zh-Hant"}),
         json!({"type": "set-check-updates", "checks": false}),
-        json!({"type": "set-agents", "allows": true}),
+        json!({"type": "set-agents", "allows": false}),
     ] {
         ask(&service, request).unwrap();
     }
@@ -75,7 +75,7 @@ fn settings_survive_a_restart() {
             "shortcut": "⇧⌘R", "hasShortcut": true,
             "imageShortcut": "⇧⌘6", "hasImageShortcut": true, "changedShortcuts": ["video"], "systemUsesKeys": true, "opensAtLogin": true,
             "language": "zh-Hant", "shownLanguage": "zh-Hant",
-            "checksUpdates": false, "allowsAgents": true,
+            "checksUpdates": false, "allowsAgents": false,
             "version": "0.1.0",
         })
     );

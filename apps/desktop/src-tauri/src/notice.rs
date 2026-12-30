@@ -23,11 +23,6 @@ pub enum Notice<'a> {
     },
     /// 別の場所に保存しようとしたら、もうなかった
     Lost,
-    MakingFrames,
-    /// 動画と、コマの画像
-    ForAgent {
-        files: &'a [PathBuf],
-    },
 }
 
 #[derive(Clone, Copy)]
@@ -71,9 +66,6 @@ impl Notice<'_> {
             Self::Unsaved { .. } => Some(say.not_saved.clone()),
             Self::NotRecorded { trouble } => Some(reason(trouble, texts).into()),
             Self::Lost => Some(say.lost.clone()),
-            Self::MakingFrames => Some(say.making_frames.clone()),
-            Self::ForAgent { files: [_] } => Some(say.only_video.clone()),
-            Self::ForAgent { .. } => Some(say.copied_for_agent.clone()),
         };
         Text { title, texts }
     }
@@ -81,9 +73,9 @@ impl Notice<'_> {
     pub fn message<'a>(&'a self, text: &'a Text, thumbnail: Option<&'a Thumbnail>) -> Message<'a> {
         let say = &text.texts.notice;
         let mood = match self {
-            Self::Converting | Self::MakingFrames => Mood::Busy,
+            Self::Converting => Mood::Busy,
             Self::Unsaved { .. } | Self::NotRecorded { .. } | Self::Lost => Mood::Sad,
-            Self::Saved { .. } | Self::ForAgent { .. } => Mood::Done,
+            Self::Saved { .. } => Mood::Done,
         };
         let is_video = !matches!(self.files(), [file, ..] if is_image(file));
         let is_gif = matches!(self.files(), [file, ..] if file.extension().is_some_and(|kind| kind == "gif"));
@@ -113,19 +105,18 @@ impl Notice<'_> {
     pub fn files(&self) -> &[PathBuf] {
         match self {
             Self::Saved { file, .. } | Self::Unsaved { file } => std::slice::from_ref(*file),
-            Self::ForAgent { files } => files,
-            Self::Converting | Self::NotRecorded { .. } | Self::Lost | Self::MakingFrames => &[],
+            Self::Converting | Self::NotRecorded { .. } | Self::Lost => &[],
         }
     }
 
     /// 出しておく長さ。`None` なら、次の知らせまで出しておく。
     pub const fn seconds(&self) -> Option<u64> {
         match self {
-            Self::Converting | Self::MakingFrames => None,
+            Self::Converting => None,
             // 読んで、押すまでの時間を取る。閉じても、メニューから保存できる。
             Self::Unsaved { .. } | Self::NotRecorded { .. } => Some(20),
             // 渡す先のアプリを探して、つかむまでの時間を取る。
-            Self::Saved { .. } | Self::ForAgent { .. } => Some(10),
+            Self::Saved { .. } => Some(10),
             Self::Lost => Some(6),
         }
     }

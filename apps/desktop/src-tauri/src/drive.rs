@@ -79,7 +79,6 @@ pub fn start() -> bool {
                 },
                 "stop-all" => Signal::StopAll,
                 "click" => Signal::Clicked,
-                "agent" => Signal::CopyLastForAgent,
                 "play" => Signal::PressLast(Press::Play),
                 "seek" => Signal::PressLast(Press::Seek(number(1))),
                 "escape" => Signal::Escape,

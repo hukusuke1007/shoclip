@@ -20,7 +20,7 @@ mentions something they just captured, use get_last_capture. Prefer a window ove
 display: it stays private to that window and works even when other windows cover it.";
 
 const UNREACHABLE: &str = "ShoClip isn’t reachable. Ask the user to open ShoClip and turn on \
-“Allow capturing via MCP” (in Japanese, 「MCP での撮影を許可」) in Settings > General.";
+“Allow capturing via MCP” (in Japanese, 「MCP での撮影を許可」) in Settings > Agents.";
 
 struct Server {
     socket: PathBuf,
@@ -80,8 +80,8 @@ impl Server {
 
     #[tool(
         description = "Stop the recording that start_recording began. Returns images that show, with \
-            timestamps, the moments when the screen changed, and the path of the MP4. Also returns the \
-            result if the recording has already stopped by itself.",
+            timestamps, the moments when the screen changed, and the path of the MP4 in case you can watch \
+            videos. Also returns the result if the recording has already stopped by itself.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -94,7 +94,8 @@ impl Server {
 
     #[tool(
         description = "Get the last image or video the user captured with ShoClip themselves. A video comes \
-            as images that show, with timestamps, the moments when the screen changed.",
+            as images that show, with timestamps, the moments when the screen changed. Also returns the \
+            path of the original file.",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn get_last_capture(&self) -> CallToolResult {
@@ -289,6 +290,6 @@ mod tests {
         assert!(versions.contains(&json!("2026-07-28")), "{versions:?}");
         assert_eq!(answers[1]["result"]["isError"], true);
         let text = answers[1]["result"]["content"][0]["text"].as_str().unwrap();
-        assert!(text.contains("Settings > General"), "{text}");
+        assert!(text.contains("Settings > Agents"), "{text}");
     }
 }

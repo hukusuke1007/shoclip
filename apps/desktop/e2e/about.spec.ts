@@ -61,13 +61,10 @@ test.describe("一般", () => {
 test.describe("エージェント", () => {
   test.use({ hash: "#agents" });
 
-  test("エージェントに許可すると、登録用のコマンドをコピーできる", async ({ page, app }) => {
+  test("登録用のコマンドをコピーでき、許可を切ると受付をやめる", async ({ page, app }) => {
     const agents = page.getByRole("region", { name: "MCP" });
     const allow = agents.getByRole("checkbox", { name: "MCP での撮影を許可" });
-    await expect(allow).not.toBeChecked();
-    await expect(agents.getByRole("button")).toHaveCount(0);
-    await allow.click();
-    await expect.poll(async () => (await app.control()).servesAgents).toBe(true);
+    await expect(allow).toBeChecked();
 
     for (const [name, add] of [
       ["Claude Code", "claude mcp add --scope user"],
@@ -85,10 +82,13 @@ test.describe("エージェント", () => {
       await expect.poll(async () => (await app.control()).copied).toBe(command);
     }
 
-    await page.reload();
     await allow.click();
     await expect(allow).not.toBeChecked();
-    expect((await app.control()).servesAgents).toBe(false);
+    await expect(agents.getByRole("button")).toHaveCount(0);
+    await page.reload();
+    await expect(allow).not.toBeChecked();
+    await allow.click();
+    await expect.poll(async () => (await app.control()).servesAgents).toBe(true);
   });
 });
 

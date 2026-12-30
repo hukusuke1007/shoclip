@@ -9,7 +9,6 @@
     "record": "Enregistrement de l’écran",
     "stopAll": "Arrêter tous les enregistrements",
     "saveUnsaved": "Enregistrer les éléments non enregistrés…",
-    "copyForAgent": "Copier la dernière vidéo pour un agent IA",
     "showImage": "Afficher la dernière image dans le Finder",
     "showVideo": "Afficher la dernière vidéo dans le Finder",
     "nothing": "Aucune capture pour le moment",
@@ -40,9 +39,6 @@
     "show": "Afficher dans le Finder",
     "play": "Lire",
     "pause": "Pause",
-    "makingFrames": "Copie pour l’agent IA",
-    "copiedForAgent": "Copié pour l’agent IA",
-    "onlyVideo": "Vidéo seule copiée",
     "notSaved": "Enregistrement impossible",
     "saveElsewhere": "Enregistrer ailleurs…",
     "lost": "Introuvable"

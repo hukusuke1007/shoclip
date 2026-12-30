@@ -9,7 +9,6 @@
     "record": "螢幕錄影",
     "stopAll": "停止所有錄製",
     "saveUnsaved": "儲存未能儲存的項目⋯",
-    "copyForAgent": "為 AI 代理拷貝上次的影片",
     "showImage": "在 Finder 中顯示上次的影像",
     "showVideo": "在 Finder 中顯示上次的影片",
     "nothing": "尚未擷取任何內容",
@@ -40,9 +39,6 @@
     "show": "顯示於 Finder",
     "play": "播放",
     "pause": "暫停",
-    "makingFrames": "正在為 AI 代理拷貝",
-    "copiedForAgent": "已為 AI 代理拷貝",
-    "onlyVideo": "僅拷貝了影片",
     "notSaved": "無法儲存",
     "saveElsewhere": "儲存到其他位置⋯",
     "lost": "找不到"

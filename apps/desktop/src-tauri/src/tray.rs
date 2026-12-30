@@ -8,7 +8,7 @@ use objc2::rc::Retained;
 use objc2_app_kit::{NSFont, NSImage, NSStatusBarButton};
 use shoclip_core::session::{Event, Kind};
 use shoclip_core::shortcut::Shortcut;
-use shoclip_mac::menu_bar::{self, Mark};
+use shoclip_mac::menu_bar;
 use shoclip_service::texts::fill;
 use shoclip_service::{Request, Service};
 use tauri::image::Image;
@@ -176,7 +176,6 @@ fn menu(app: &AppHandle, face: Face) -> tauri::Result<Menu<Wry>> {
         if is_image(&last) {
             clips.push(item("reveal", &texts.show_image, None)?);
         } else {
-            clips.push(item("agent", &texts.copy_for_agent, None)?);
             clips.push(item("reveal", &texts.show_video, None)?);
         }
     }
@@ -199,21 +198,20 @@ fn menu(app: &AppHandle, face: Face) -> tauri::Result<Menu<Wry>> {
 
 /// 項目の左に置く印。項目の `id` で決める。
 fn mark(id: &str) -> Option<Image<'static>> {
-    let mark = match id {
-        "shoot" => Mark::Symbol("camera.viewfinder"),
-        "record" => Mark::Symbol("record.circle"),
-        "stop" => Mark::Symbol("stop.circle"),
-        "save" => Mark::Symbol("square.and.arrow.down"),
-        "agent" => Mark::Agent,
-        "reveal" => Mark::Symbol("folder"),
-        NOTHING => Mark::Symbol("photo.on.rectangle"),
-        "update" => Mark::Symbol("arrow.down.circle"),
-        "settings" => Mark::Symbol("gearshape"),
-        "quit" => Mark::Symbol("power"),
+    let symbol = match id {
+        "shoot" => "camera.viewfinder",
+        "record" => "record.circle",
+        "stop" => "stop.circle",
+        "save" => "square.and.arrow.down",
+        "reveal" => "folder",
+        NOTHING => "photo.on.rectangle",
+        "update" => "arrow.down.circle",
+        "settings" => "gearshape",
+        "quit" => "power",
         _ => return None,
     };
     let side = menu_bar::MARK_PIXELS;
-    menu_bar::mark(mark).map(|pixels| Image::new_owned(pixels, side, side))
+    menu_bar::mark(symbol).map(|pixels| Image::new_owned(pixels, side, side))
 }
 
 /// 設定か許可の窓を使っている間、画面の左上に出すメニュー。
@@ -249,7 +247,6 @@ pub fn pressed(app: &AppHandle, id: &str) {
         "shoot" => post(Signal::Session(Event::Shortcut(Kind::Image))),
         "stop" => post(Signal::StopAll),
         "save" => post(Signal::SaveElsewhere),
-        "agent" => post(Signal::CopyLastForAgent),
         "reveal" => post(Signal::RevealLast),
         "settings" => windows::show_settings(app),
         "about" => windows::show_about(app),
@@ -307,8 +304,7 @@ mod tests {
     #[test]
     fn every_item_has_a_visible_mark() {
         for id in [
-            "stop", "shoot", "record", "save", "agent", "reveal", NOTHING, "update", "settings",
-            "quit",
+            "stop", "shoot", "record", "save", "reveal", NOTHING, "update", "settings", "quit",
         ] {
             let mark = mark(id).unwrap_or_else(|| panic!("{id} の印がない"));
             let inked = mark.rgba().chunks(4).filter(|pixel| pixel[3] > 0);

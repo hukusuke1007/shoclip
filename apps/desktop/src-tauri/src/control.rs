@@ -55,10 +55,6 @@ pub enum Signal {
     Looked {
         is_there: bool,
     },
-    /// エージェント用のコピーのために、前回の動画を開いた。番号は、頼んだときの `copying`
-    Opened(u64, Clip),
-    /// エージェント用のコマの画像ができた。番号は、頼んだときの `copying`
-    Framed(Id, u64, Clip, Vec<PathBuf>),
     /// Finder で見せる
     Reveal(PathBuf),
     Tick(Id),
@@ -77,7 +73,6 @@ pub enum Signal {
     /// 知らせを出している間に、Esc が押された
     Escape,
     SaveElsewhere,
-    CopyLastForAgent,
     RevealLast,
     /// メニューバーのアイコンにマウスが載った
     Pointed,
@@ -118,9 +113,8 @@ pub fn start(app: &AppHandle, service: Arc<Service>) {
         face: Face::Rest,
         is_carrying: false,
         catches_escape: false,
-        copying: 0,
         unsaved: Vec::new(),
-        framing: 0,
+        shooting: 0,
         motion: None,
         moves_at: None,
         is_picking: false,
@@ -174,11 +168,9 @@ struct Control {
     is_carrying: bool,
     /// Esc を受け取っている
     catches_escape: bool,
-    /// クリップボードに入れるものの番号。後からほかのものを入れたら、古いほうは入れない
-    copying: u64,
     unsaved: Vec<Unsaved>,
-    /// 作っている途中の、エージェント用のコピーの数
-    framing: u32,
+    /// エージェントが頼んで、撮っている途中の画像の数
+    shooting: u32,
     /// 処理中のカニの動き
     motion: Option<Motion>,
     /// 別の保存先へ移した結果を出す場所
@@ -230,15 +222,6 @@ impl Control {
                     self.refresh();
                 }
             }
-            Signal::Opened(copying, clip) => {
-                // 待つ間にほかのものがクリップボードに入ったら、それを追い出さない。
-                if copying == self.copying {
-                    self.copy_for_agent(clip, mtm);
-                }
-            }
-            Signal::Framed(id, copying, clip, frames) => {
-                self.framed(id, copying, &clip, &frames, mtm);
-            }
             Signal::Reveal(file) => system::reveal(&file),
             Signal::Tick(id) => self.tick(id, mtm),
             Signal::Move => self.animate(),
@@ -262,17 +245,13 @@ impl Control {
             }
             Signal::Escape => self.escape(),
             Signal::SaveElsewhere => self.save_elsewhere(None, mtm),
-            Signal::CopyLastForAgent => {
-                let copying = self.copying;
-                self.look(move |file| Some(Signal::Opened(copying, Clip::open(file))));
-            }
             Signal::RevealLast => self.look(|file| Some(Signal::Reveal(file))),
             Signal::Pointed => self.look(|_| None),
             Signal::Refresh => self.refresh(),
             Signal::Show(show) => show(&self.app),
             Signal::Restart => self.restarts = true,
-            Signal::AgentShoots(true) => self.framing += 1,
-            Signal::AgentShoots(false) => self.framing -= 1,
+            Signal::AgentShoots(true) => self.shooting += 1,
+            Signal::AgentShoots(false) => self.shooting -= 1,
             Signal::AgentRecords(wish, begun) => self.agent_records(&wish, begun, mtm),
             Signal::AgentStops(door, done) => self.agent_stops(door, done, mtm),
             Signal::AgentLeaves => self.agent_leaves(mtm),
@@ -322,7 +301,7 @@ impl Control {
 
     /// 撮ったものを処理しているか。録画中は、赤いカニで示すので含めない。
     fn is_working(&self) -> bool {
-        self.is_moving || self.framing > 0 || self.session.is_storing()
+        self.is_moving || self.shooting > 0 || self.session.is_storing()
     }
 
     /// 動き出すのはいつも、次の形の知らせを1つだけ出しているとき。
@@ -573,7 +552,7 @@ impl Control {
         match stored {
             Ok(saved) => {
                 let clip = saved.clip;
-                self.copy(&clip);
+                clip.copy();
                 let note = if saved.fell_back {
                     Some(Note::FellBack)
                 } else {
@@ -774,43 +753,6 @@ impl Control {
         });
     }
 
-    fn copy(&mut self, clip: &Clip) -> bool {
-        self.copying += 1;
-        clip.copy()
-    }
-
-    /// 動画と、代表のコマの画像を、一緒にクリップボードに入れる。
-    fn copy_for_agent(&mut self, clip: Clip, mtm: MainThreadMarker) {
-        let id = self.session.fresh();
-        self.say(id, &Notice::MakingFrames, clip.thumbnail.as_ref(), mtm);
-        self.copying += 1;
-        self.framing += 1;
-        let (service, copying) = (self.service.clone(), self.copying);
-        thread::spawn(move || {
-            let frames = store::frames(&service, &clip.file);
-            post(Signal::Framed(id, copying, clip, frames));
-        });
-    }
-
-    fn framed(
-        &mut self,
-        id: Id,
-        copying: u64,
-        clip: &Clip,
-        frames: &[PathBuf],
-        mtm: MainThreadMarker,
-    ) {
-        self.framing -= 1;
-        if copying != self.copying {
-            return self.close(id);
-        }
-        let files: Vec<_> = std::iter::once(&clip.file).chain(frames).cloned().collect();
-        self.copying += 1;
-        system::copy(&files.iter().map(PathBuf::as_path).collect::<Vec<_>>());
-        let notice = Notice::ForAgent { files: &files };
-        self.say(id, &notice, clip.thumbnail.as_ref(), mtm);
-    }
-
     /// 残っているものを、選んでもらったフォルダにすべて移す。`from` は、頼まれた知らせ。
     fn save_elsewhere(&mut self, from: Option<Id>, mtm: MainThreadMarker) {
         if self.is_picking {
@@ -861,7 +803,7 @@ impl Control {
         self.stages
             .insert(id, self.moves_at.take().unwrap_or_default());
         if let Some(clip) = &moved.last {
-            self.copy(clip);
+            clip.copy();
         }
         match (moved.failed, &moved.last) {
             (Some(unsaved), _) => self.not_saved(id, &unsaved, mtm),
