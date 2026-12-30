@@ -1,7 +1,8 @@
 //! 重ねて出す窓。
 
+use gdkx11::X11Window;
 use gtk::cairo::{Operator, RectangleInt, Region};
-use gtk::gdk::{Cursor, EventMask, WindowTypeHint};
+use gtk::gdk::{Atom, Cursor, EventMask, WindowTypeHint, property_delete};
 use gtk::glib::Propagation;
 use gtk::prelude::*;
 use gtk::{Window, WindowType};
@@ -35,7 +36,23 @@ impl Pane {
         );
         let pane = Self(window);
         pane.put(place);
+        pane.draw_alone();
         pane
+    }
+
+    /// 1コマごとに GNOME と描く時機を合わせるのを、やめる。
+    ///
+    /// GNOME は、ウインドウマネージャーを通さない窓の1コマ目を、見落とすことがある。見落とすと、窓を画面に出さないか、
+    /// 描き終えた返事をしない。GTK は返事が来るまで次を描かないので、出ないまま、または止まったままになる。
+    fn draw_alone(&self) {
+        self.0.realize();
+        if let Some(window) = self.0.window() {
+            // 窓を出す前に消せば、GNOME は時機を合わせない。
+            property_delete(&window, &Atom::intern("_NET_WM_SYNC_REQUEST_COUNTER"));
+            if let Some(window) = window.downcast_ref::<X11Window>() {
+                window.set_frame_sync_enabled(false);
+            }
+        }
     }
 
     pub fn put(&self, place: Rect) {
