@@ -321,14 +321,17 @@ test("返事を待つ間に押し直した項目は、最後に押したとお�
 
 test("先に変えた設定が断られたことは、続けて別の設定を変えても分かる", async ({ page, app }) => {
   await app.control({ refusesLogin: true });
+  // 断られるのは、次の設定を変えた後にする。
+  const answer = Promise.withResolvers<void>();
   await page.route("**/call", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 150));
+    if (route.request().postData()?.includes("set-login")) await answer.promise;
     await route.continue();
   });
   await open(page, "一般");
   await page.getByRole("checkbox", { name: "ログイン時に開く" }).click();
   await open(page, "撮影");
   await format(page).selectOption("gif");
+  answer.resolve();
 
   await expect(format(page)).toHaveValue("gif");
   await open(page, "一般");
