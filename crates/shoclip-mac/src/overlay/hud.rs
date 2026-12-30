@@ -241,9 +241,12 @@ impl Hud {
     #[must_use]
     pub fn is_used(&self) -> bool {
         let is_playing = self.player.as_ref().is_some_and(Player::is_playing);
-        if is_playing || is_dragged() || self.view.is_held() {
-            return true;
-        }
+        is_playing || is_dragged() || self.view.is_held() || self.has_mouse()
+    }
+
+    /// マウスが載っているか。
+    #[must_use]
+    pub fn has_mouse(&self) -> bool {
         let (at, NSRect { origin, size }) = (NSEvent::mouseLocation(), self.panel.frame());
         (origin.x..=origin.x + size.width).contains(&at.x)
             && (origin.y..=origin.y + size.height).contains(&at.y)

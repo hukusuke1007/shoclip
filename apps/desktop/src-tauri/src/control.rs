@@ -876,10 +876,18 @@ impl Control {
         }
     }
 
-    /// 撮り終えた知らせを、すべて閉じる。
+    /// 撮り終えた知らせを、1つ閉じる。マウスが載っているものを先に、なければ、後に出したものから閉じる。
     fn escape(&mut self) {
-        if self.catches_escape {
-            self.stages.retain(|_, stage| !stage.can_escape);
+        if !self.catches_escape {
+            return;
+        }
+        let closable = self.stages.iter().filter(|(_, stage)| stage.can_escape);
+        let first = closable.max_by_key(|(_, stage)| {
+            let has_mouse = stage.hud.as_ref().is_some_and(Hud::has_mouse);
+            (has_mouse, stage.notice)
+        });
+        if let Some(id) = first.map(|(id, _)| *id) {
+            self.close(id);
         }
     }
 

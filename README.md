@@ -32,7 +32,7 @@ The crab in the menu bar moves its claws while ShoClip is processing a capture.
 
 ### Handing captures to an agent
 
-Paste an image with ⌘V right after you take it, or drag it out of the crab’s claws. If you change your mind, drop it back on the crab. Esc closes every finished capture on screen.
+Paste an image with ⌘V right after you take it, or drag it out of the crab’s claws. If you change your mind, drop it back on the crab. Esc closes finished captures one at a time: the one under the pointer first, then the newest.
 
 Agents that can’t watch videos can still follow one: once they’re [connected through MCP](#letting-agents-capture-by-themselves), ask them to “look at what I just captured.” They get images that show, with timestamps, the moments when the screen changed.
 
