@@ -43,6 +43,10 @@
     "notTrashed": "Não foi possível apagar",
     "play": "Reproduzir",
     "pause": "Pausar",
+    "close": "Fechar",
+    "keep": "Salvar e Fechar",
+    "grow": "Ampliar",
+    "shrink": "Voltar ao tamanho original",
     "notSaved": "Não foi possível salvar",
     "saveElsewhere": "Salvar em Outro Lugar…",
     "lost": "Não encontrado"

@@ -35,7 +35,9 @@ To make the area larger while you’re recording, drag an edge or a corner of th
 
 To move the area, drag the arrows next to the time, or hold ⌘ and drag inside the frame. The recording follows it within the same display. If the Stop button or a message is in your way, drag it somewhere else.
 
-When it’s done, a crab holds out your capture next to the area. Drag the capture into another app to hand it over. Click a video to play or pause it right there. Drag a corner of it, or pinch on the trackpad, to resize it. The trash button, or ⇧⌘⌫, moves the file to the Trash. After the crab disappears, choose Show Last Video in Finder or Show Last Image in Finder from the menu to find it.
+When it’s done, a crab holds out your capture next to the area. Drag the capture into another app to hand it over. Click a video to play or pause it right there, or press Space while the pointer is over it. To resize a video, drag an edge or a corner, pinch on the trackpad, or use the button at the right end of the playback bar.
+
+The save button above the capture closes it and keeps the file. The trash button, or ⇧⌘⌫, moves the file to the Trash. If you do nothing, the crab leaves after 10 seconds and the file stays; once you’ve played a video, it waits until you close it. After the crab disappears, choose Show Last Video in Finder or Show Last Image in Finder from the menu to find it.
 
 The crab in the menu bar moves its claws while ShoClip is processing a capture.
 

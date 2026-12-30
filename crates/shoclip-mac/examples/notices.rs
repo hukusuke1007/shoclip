@@ -7,11 +7,9 @@ fn main() {
     use std::rc::Rc;
 
     use objc2::MainThreadMarker;
-    use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
-    use objc2_foundation::{NSDate, NSRunLoop};
     use shoclip_core::geometry::Rect;
     use shoclip_core::language::Language;
-    use shoclip_mac::overlay::{Content, Film, Hud, Message, Mood, Press, Screen, stay_behind};
+    use shoclip_mac::overlay::{Content, Hud, Message, Mood, Press, Screen};
     use shoclip_mac::thumbnail::Thumbnail;
     use shoclip_service::texts::{Texts, fill};
 
@@ -24,9 +22,7 @@ fn main() {
     let screen = &screens[arguments[2].parse::<usize>().expect("順番は数で")];
     let seconds = arguments[3].parse().expect("秒数は数で");
 
-    let app = NSApplication::sharedApplication(mtm);
-    app.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
-    stay_behind();
+    go_behind(mtm);
     let files = [PathBuf::from("clip")];
     let image = || Message {
         thumbnail: Some(thumbnail.image()),
@@ -34,29 +30,23 @@ fn main() {
         tip: &texts.screen.drag,
         reveal: Some(&say.show),
         trash: Some(&say.trash),
+        close: Some(&say.keep),
+        is_saved: true,
         ..Message::default()
     };
     let video = || Message {
-        film: Some(Film {
-            seconds: Some(12.0),
-            play: &say.play,
-            pause: &say.pause,
-        }),
+        film: Some(film(say)),
         ..image()
     };
     let bare = |mood, title| Message {
+        thumbnail: Some(thumbnail.image()),
+        files: &files,
+        close: Some(&say.close),
         mood,
         title: Some(title),
-        reveal: None,
-        trash: None,
-        ..image()
+        ..Message::default()
     };
     let stopped = fill(&say.stopped, &[("minutes", "10")]);
-    let kept = || Message {
-        mood: Mood::Sad,
-        title: Some(&say.not_trashed),
-        ..video()
-    };
     let put = |right: f64, row: f64, message: Message<'_>| {
         let region = Rect::new(right, screen.area.y + 20.0 + row * 260.0, 0.0, 0.0);
         let content = Content::Message(message);
@@ -78,6 +68,7 @@ fn main() {
             0.0,
             Message {
                 progress: Some(0.62),
+                close: None,
                 ..bare(Mood::Busy, &say.converting)
             },
         ),
@@ -89,7 +80,15 @@ fn main() {
                 ..bare(Mood::Sad, &say.not_saved)
             },
         ),
-        put(236.0, 1.0, kept()),
+        put(
+            236.0,
+            1.0,
+            Message {
+                mood: Mood::Sad,
+                title: Some(&say.not_trashed),
+                ..video()
+            },
+        ),
         put(476.0, 1.0, video()),
         put(956.0, 1.0, video()),
         put(
@@ -103,9 +102,34 @@ fn main() {
         ),
     ];
     shown[6].zoom(-1.0);
-    shown[7].zoom(1.0);
-    let until = NSDate::dateWithTimeIntervalSinceNow(seconds);
-    NSRunLoop::currentRunLoop().runUntilDate(&until);
+    shown[7].grow();
+    wait(seconds);
+}
+
+#[cfg(target_os = "macos")]
+fn go_behind(mtm: objc2::MainThreadMarker) {
+    use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
+
+    let app = NSApplication::sharedApplication(mtm);
+    app.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
+    shoclip_mac::overlay::stay_behind();
+}
+
+#[cfg(target_os = "macos")]
+fn wait(seconds: f64) {
+    let until = objc2_foundation::NSDate::dateWithTimeIntervalSinceNow(seconds);
+    objc2_foundation::NSRunLoop::currentRunLoop().runUntilDate(&until);
+}
+
+#[cfg(target_os = "macos")]
+fn film(say: &shoclip_service::texts::Notice) -> shoclip_mac::overlay::Film<'_> {
+    shoclip_mac::overlay::Film {
+        seconds: Some(12.0),
+        play: &say.play,
+        pause: &say.pause,
+        grow: &say.grow,
+        shrink: &say.shrink,
+    }
 }
 
 #[cfg(not(target_os = "macos"))]

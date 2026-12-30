@@ -52,6 +52,8 @@ pub struct Text {
     title: Option<String>,
     /// ゴミ箱のボタンの案内
     trash: String,
+    /// 閉じるボタンの案内
+    close: String,
     texts: &'static Texts,
 }
 
@@ -77,9 +79,11 @@ impl Notice<'_> {
             Self::NotRecorded { trouble } => Some(reason(trouble, texts).into()),
             Self::Lost => Some(say.lost.clone()),
         };
+        let is_saved = matches!(self, Self::Saved { .. });
         Text {
             title,
             trash: format!("{} {key}", say.trash),
+            close: format!("{} esc", if is_saved { &say.keep } else { &say.close }),
             texts,
         }
     }
@@ -111,6 +115,8 @@ impl Notice<'_> {
                 seconds: thumbnail.and_then(Thumbnail::seconds).filter(|_| !is_gif),
                 play: &say.play,
                 pause: &say.pause,
+                grow: &say.grow,
+                shrink: &say.shrink,
             }),
             files: self.files(),
             tip: &text.texts.screen.drag,
@@ -119,6 +125,9 @@ impl Notice<'_> {
             progress: matches!(self, Self::Converting | Self::Joining).then_some(0.0),
             reveal: is_saved.then_some(&say.show),
             trash: is_saved.then_some(&text.trash),
+            // 処理中のものは、終わるまで閉じない。
+            close: self.seconds().map(|_| text.close.as_str()),
+            is_saved,
             button,
         }
     }

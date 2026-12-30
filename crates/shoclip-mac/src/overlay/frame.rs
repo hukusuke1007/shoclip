@@ -10,6 +10,7 @@ use objc2_core_foundation::{CGPoint, CGRect};
 use objc2_foundation::{NSRunLoop, NSRunLoopCommonModes, NSTimer};
 use shoclip_core::geometry::Rect;
 
+use super::cursor;
 use super::edge::Edge;
 use super::grip::{Grip, Moves};
 use super::hud::Press;
@@ -75,6 +76,7 @@ impl Frame {
         let nowhere = Rect::new(0.0, 0.0, 0.0, 0.0);
         let hold = Grip::new(nowhere, Moves::Region(press.clone()), mtm);
         inside.setContentView(Some(&hold));
+        hold.watch(None);
         let watch = watch(inside.clone(), hold);
         let frame = Self {
             line,
@@ -106,6 +108,7 @@ impl Frame {
 impl Drop for Frame {
     fn drop(&mut self) {
         self.watch.invalidate();
+        cursor::reset();
         self.inside.orderOut(None);
         self.line.orderOut(None);
         for edge in &self.edges {
@@ -129,12 +132,11 @@ fn watch(inside: Retained<Panel>, hold: Retained<Grip>) -> Retained<NSTimer> {
         }
         // マウスを動かさずに ⌘ を押したときは、入った知らせが届かない。
         if holds(inside.frame(), NSEvent::mouseLocation()) {
-            let hand = if catches {
-                NSCursor::openHandCursor()
+            if catches {
+                cursor::show(&NSCursor::openHandCursor());
             } else {
-                NSCursor::arrowCursor()
-            };
-            hand.set();
+                cursor::reset();
+            }
         }
     });
     // SAFETY: メインスレッドの処理の輪に載せるので、`look` もメインスレッドで動く。

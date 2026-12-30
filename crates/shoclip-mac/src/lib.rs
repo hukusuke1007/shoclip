@@ -16,6 +16,7 @@ pub mod still;
 pub mod system_keys;
 pub mod targets;
 pub mod thumbnail;
+pub mod typing;
 
 mod canvas;
 mod dictionary;

@@ -9,10 +9,10 @@ use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, NSObjectProtocol};
 use objc2::{AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::{
-    NSBezierPath, NSCellImagePosition, NSColor, NSEvent, NSFont, NSImage, NSImageScaling,
-    NSImageView, NSTextField, NSView,
+    NSBezierPath, NSCellImagePosition, NSColor, NSEvent, NSFont, NSFontWeightMedium, NSImage,
+    NSImageScaling, NSImageSymbolConfiguration, NSImageView, NSTextField, NSView,
 };
-use objc2_av_foundation::{AVPlayer, AVPlayerLayer, AVPlayerTimeControlStatus};
+use objc2_av_foundation::{AVPlayer, AVPlayerLayer};
 use objc2_core_foundation::CGSize;
 use objc2_core_media::CMTime;
 use objc2_foundation::NSRect;
@@ -25,7 +25,6 @@ use super::parts::{Boxed, Button, bends, label, name, rect, text};
 use crate::clipboard::url;
 
 pub(super) const BAR: f64 = 34.0;
-const PAD: f64 = 11.0;
 const KNOB: f64 = 10.0;
 /// 終わりとみなす、残りの秒数。最後の1枚の時刻は、長さより少し前になる。
 const REST: f64 = 0.05;
@@ -38,6 +37,9 @@ pub struct Film<'a> {
     /// 「再生」と「一時停止」の名前
     pub play: &'a str,
     pub pause: &'a str,
+    /// 「大きくする」と「元の大きさに戻す」の名前
+    pub grow: &'a str,
+    pub shrink: &'a str,
 }
 
 /// 再生の様子を見せる部品。
@@ -53,6 +55,18 @@ struct Bar {
     time: Retained<NSTextField>,
     names: [String; 2],
     seconds: f64,
+    size: Retained<Button>,
+    sizes: [String; 2],
+}
+
+impl Bar {
+    fn set_big(&self, is_big: bool) {
+        let mark = if is_big { SHRINK } else { GROW };
+        self.size.setImage(symbol(mark, 11.0).as_deref());
+        let title = &self.sizes[usize::from(is_big)];
+        self.size.setToolTip(Some(&text(title)));
+        name(&self.size, title);
+    }
 }
 
 impl Look {
@@ -62,7 +76,8 @@ impl Look {
             let at = at.clamp(0.0, bar.seconds);
             // 終わりに着いた知らせは、止まる直前に届く。
             let is_playing = is_playing && !is_over(at, bar.seconds);
-            bar.button.setImage(symbol(is_playing).as_deref());
+            let mark = if is_playing { PAUSE } else { PLAY };
+            bar.button.setImage(symbol(mark, 13.0).as_deref());
             name(&bar.button, &bar.names[usize::from(is_playing)]);
             bar.slider.set(at / bar.seconds);
             bar.time.setStringValue(&text(&times(at, bar.seconds)));
@@ -132,6 +147,12 @@ impl Player {
         }
     }
 
+    pub fn set_big(&self, is_big: bool) {
+        if let Some(bar) = &self.look.bar {
+            bar.set_big(is_big);
+        }
+    }
+
     pub fn pause(&self) {
         match &*self.reel.borrow() {
             // SAFETY: メインスレッドで動く。
@@ -139,13 +160,6 @@ impl Player {
             Some(Reel::Gif(view)) => view.setAnimates(false),
             None => {}
         }
-    }
-
-    /// 終わりのある再生の途中か。繰り返す GIF と、ファイルが読めずに進まないものは含めない。
-    pub fn is_playing(&self) -> bool {
-        // SAFETY: メインスレッドで動く。
-        matches!(&*self.reel.borrow(), Some(Reel::Video { player, .. })
-            if unsafe { player.timeControlStatus() } == AVPlayerTimeControlStatus::Playing)
     }
 
     fn seconds(&self) -> f64 {
@@ -251,7 +265,7 @@ fn mark(photo: &NSView, tone: Tone, mtm: MainThreadMarker) -> Retained<Boxed> {
     photo.addSubview(&above);
     let place = Rect::new((width - SIDE) / 2.0, (height - SIDE) / 2.0, SIDE, SIDE);
     let mark = chip(place, SIDE / 2.0, tone, mtm);
-    if let Some(image) = symbol(false) {
+    if let Some(image) = symbol(PLAY, 13.0) {
         let image = NSImageView::imageViewWithImage(&image, mtm);
         image.setContentTintColor(Some(&tone.ink().ns()));
         // 三角形は、真ん中に置くと左に寄って見える。
@@ -274,24 +288,30 @@ fn bar(
     let all = pane(place, BAR / 2.0, tone, mtm);
     bends::along_bottom(&all);
 
-    let tell = press.clone();
     let side = BAR - 8.0;
-    let button = Button::new("", tone.button(side / 2.0), move || tell(Press::Play), mtm);
-    button.setImagePosition(NSCellImagePosition::ImageOnly);
-    button.setContentTintColor(Some(&tone.ink().ns()));
-    button.setFrame(rect(Rect::new(4.0, 4.0, side, side)));
-    all.addSubview(&button);
+    let put = |what: Press, x: f64| {
+        let tell = press.clone();
+        let button = Button::new("", tone.button(side / 2.0), move || tell(what), mtm);
+        button.setImagePosition(NSCellImagePosition::ImageOnly);
+        button.setContentTintColor(Some(&tone.ink().ns()));
+        button.setFrame(rect(Rect::new(x, 4.0, side, side)));
+        all.addSubview(&button);
+        button
+    };
+    let button = put(Press::Play, 4.0);
+    let size = put(Press::Grow, place.width - 4.0 - side);
+    bends::right(&size);
 
     let font = NSFont::monospacedDigitSystemFontOfSize_weight(11.0, 0.0);
     let time = label(&times(seconds, seconds), &font, tone.ink(), mtm);
     let CGSize { width, height } = time.frame().size;
-    let right = place.width - PAD - width;
+    let right = size.frame().origin.x - 2.0 - width;
     time.setFrame(rect(Rect::new(right, (BAR - height) / 2.0, width, height)));
     bends::right(&time);
     all.addSubview(&time);
 
     let left = 4.0 + side + 5.0 - KNOB / 2.0;
-    let place = Rect::new(left, 0.0, right - PAD + KNOB / 2.0 - left, BAR);
+    let place = Rect::new(left, 0.0, right - 7.0 + KNOB / 2.0 - left, BAR);
     let slider = Slider::new(place, tone, press.clone(), mtm);
     bends::across(&slider);
     all.addSubview(&slider);
@@ -301,17 +321,24 @@ fn bar(
         time,
         names: [film.play.into(), film.pause.into()],
         seconds,
+        size,
+        sizes: [film.grow.into(), film.shrink.into()],
     };
+    bar.set_big(false);
     (bar, all)
 }
 
-fn symbol(is_playing: bool) -> Option<Retained<NSImage>> {
-    let symbol = if is_playing {
-        "pause.fill"
-    } else {
-        "play.fill"
-    };
-    NSImage::imageWithSystemSymbolName_accessibilityDescription(&text(symbol), None)
+const PLAY: &str = "play.fill";
+const PAUSE: &str = "pause.fill";
+const GROW: &str = "arrow.up.left.and.arrow.down.right";
+const SHRINK: &str = "arrow.down.right.and.arrow.up.left";
+
+fn symbol(name: &str, size: f64) -> Option<Retained<NSImage>> {
+    // SAFETY: macOS が持つ定数を読むだけ。
+    let weight = unsafe { NSFontWeightMedium };
+    let look = NSImageSymbolConfiguration::configurationWithPointSize_weight(size, weight);
+    NSImage::imageWithSystemSymbolName_accessibilityDescription(&text(name), None)?
+        .imageWithSymbolConfiguration(&look)
 }
 
 fn is_over(at: f64, seconds: f64) -> bool {

@@ -43,6 +43,10 @@
     "notTrashed": "삭제할 수 없음",
     "play": "재생",
     "pause": "일시 정지",
+    "close": "닫기",
+    "keep": "저장하고 닫기",
+    "grow": "크게 보기",
+    "shrink": "원래 크기로",
     "notSaved": "저장할 수 없음",
     "saveElsewhere": "다른 곳에 저장…",
     "lost": "찾을 수 없음"

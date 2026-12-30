@@ -19,6 +19,8 @@ use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_foundation::{NSAttributedString, NSDictionary, NSRect, NSString};
 use shoclip_core::geometry::{Point, Rect, Side};
 
+use super::cursor;
+
 pub(super) const RADIUS: f64 = 6.0;
 
 /// 0xRRGGBB
@@ -127,6 +129,7 @@ impl Panel {
         takes_keys: bool,
         mtm: MainThreadMarker,
     ) -> Retained<Self> {
+        cursor::allow();
         let is_behind = BEHIND.load(Ordering::Relaxed);
         let this = Self::alloc(mtm).set_ivars(takes_keys && !is_behind);
         let style = NSWindowStyleMask::Borderless | NSWindowStyleMask::NonactivatingPanel;

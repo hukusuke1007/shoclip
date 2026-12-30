@@ -6,10 +6,11 @@ use std::rc::Rc;
 use objc2::rc::Retained;
 use objc2::runtime::NSObjectProtocol;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
-use objc2_app_kit::{NSCursor, NSEvent, NSTrackingAreaOptions, NSView};
+use objc2_app_kit::{NSEvent, NSTrackingAreaOptions, NSView};
 use objc2_core_foundation::{CGPoint, CGRect};
 use shoclip_core::geometry::{Point, Rect, Side};
 
+use super::cursor;
 use super::hud::Press;
 use super::parts::{arrow_for, rect, side_at, track};
 
@@ -54,7 +55,7 @@ define_class!(
         #[unsafe(method(mouseExited:))]
         fn exited(&self, _event: &NSEvent) {
             if self.ivars().held.get().is_none() {
-                NSCursor::arrowCursor().set();
+                cursor::reset();
             }
         }
 
@@ -112,7 +113,7 @@ impl Edge {
 
     fn point(&self) {
         if self.ivars().held.get().is_none() {
-            arrow_for(self.side(NSEvent::mouseLocation())).set();
+            cursor::show(&arrow_for(self.side(NSEvent::mouseLocation())));
         }
     }
 }

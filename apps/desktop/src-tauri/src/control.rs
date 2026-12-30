@@ -27,7 +27,7 @@ use shoclip_mac::capture::{self, Shot};
 use shoclip_mac::overlay::{Choice, Content, Frame, Hud, Press, Screen, Selection};
 use shoclip_mac::sound::Sound;
 use shoclip_mac::thumbnail::Thumbnail;
-use shoclip_mac::{disk, permission};
+use shoclip_mac::{disk, permission, typing};
 use shoclip_service::{Service, System};
 use tauri::AppHandle;
 
@@ -77,6 +77,10 @@ pub enum Signal {
     Escape,
     /// 知らせを出している間に、ゴミ箱に入れるショートカットが押された
     TrashKey,
+    /// 動画の知らせにマウスを載せている間に、スペースが押された、または離された
+    Space(bool),
+    /// スペースを受け取り続けるかを、見直す
+    Watch,
     /// ショートカットを登録し直した。`waits` は、設定の窓で新しいキーを待っているか
     Keys {
         waits: bool,
@@ -122,6 +126,7 @@ pub fn start(app: &AppHandle, service: Arc<Service>) {
         face: Face::Rest,
         is_carrying: false,
         caught: Caught::default(),
+        space: Space::default(),
         waits_keys: false,
         unsaved: Vec::new(),
         shooting: 0,
@@ -169,6 +174,21 @@ struct Caught {
     escape: bool,
     /// ゴミ箱に入れるショートカット
     trash: Option<String>,
+    /// 再生と一時停止
+    space: bool,
+}
+
+/// スペースを受け取り続けるかを、見直す間隔。
+const WATCH: Duration = Duration::from_millis(200);
+
+/// スペースの押され方。
+#[derive(Default)]
+struct Space {
+    is_down: bool,
+    /// 最後に離した時刻
+    freed: Option<Instant>,
+    /// 見直すことが、もう決まっているか
+    is_watched: bool,
 }
 
 struct Control {
@@ -186,6 +206,7 @@ struct Control {
     is_carrying: bool,
     /// 知らせのために受け取っているキー
     caught: Caught,
+    space: Space,
     /// 設定の窓で、新しいキーを待っている
     waits_keys: bool,
     unsaved: Vec<Unsaved>,
@@ -274,6 +295,8 @@ impl Control {
             }
             Signal::Escape => self.escape(),
             Signal::TrashKey => self.trash_key(mtm),
+            Signal::Space(is_down) => self.space(is_down, mtm),
+            Signal::Watch => self.space.is_watched = false,
             Signal::Keys { waits } => {
                 self.waits_keys = waits;
                 // 登録し直したときに、外れている。
@@ -321,7 +344,14 @@ impl Control {
             escape: has(|stage| stage.can_escape),
             trash: has(|stage| stage.can_trash)
                 .then(|| tray::accelerator(&self.service.settings().trash_shortcut)),
+            space: is_free && self.wants_space(),
         });
+        if !self.caught.space {
+            self.space.is_down = false;
+        } else if !self.space.is_watched {
+            self.space.is_watched = true;
+            post_after(WATCH, Signal::Watch);
+        }
         let (works, now) = (self.is_working(), Instant::now());
         if let Some(motion) = &mut self.motion {
             motion.set(works, now);
@@ -334,13 +364,21 @@ impl Control {
     /// 知らせのために受け取るキーを、`next` だけにする。
     fn catch(&mut self, next: Caught) {
         const ESCAPE: &str = "Escape";
+        const SPACE: &str = "Space";
         if self.caught == next {
             return;
         }
         if next.escape {
-            system::catch(&self.app, ESCAPE, || Signal::Escape);
+            system::catch(&self.app, ESCAPE, |is_down| {
+                is_down.then_some(Signal::Escape)
+            });
         } else {
             system::release(&self.app, ESCAPE);
+        }
+        if next.space {
+            system::catch(&self.app, SPACE, |is_down| Some(Signal::Space(is_down)));
+        } else {
+            system::release(&self.app, SPACE);
         }
         if let Some(old) = self
             .caught
@@ -351,7 +389,9 @@ impl Control {
             system::release(&self.app, old);
         }
         if let Some(key) = &next.trash {
-            system::catch(&self.app, key, || Signal::TrashKey);
+            system::catch(&self.app, key, |is_down| {
+                is_down.then_some(Signal::TrashKey)
+            });
         }
         self.caught = next;
     }
@@ -779,11 +819,15 @@ impl Control {
             | Press::Stretch(..)
             | Press::Size(..)
             | Press::Zoom(_)
+            | Press::Grow
             | Press::Release => {
                 if let Some(stage) = self.stages.get_mut(&id) {
                     pull(stage, press);
                 }
             }
+            // スペースの扱いは、`settle` が決める。
+            Press::Over => {}
+            Press::Close => self.close(id),
             Press::Reveal => {
                 if let Some(file) = self.stages.get(&id).and_then(|stage| stage.file.clone()) {
                     thread::spawn(move || {
@@ -794,14 +838,9 @@ impl Control {
                 }
                 self.close(id);
             }
-            Press::Play => {
-                if let Some(hud) = self.hud(id) {
-                    hud.play();
-                }
-            }
-            Press::Seek(to) => {
-                if let Some(hud) = self.hud(id) {
-                    hud.seek(to);
+            Press::Play | Press::Seek(_) => {
+                if let Some(stage) = self.stages.get_mut(&id) {
+                    play(stage, press);
                 }
             }
             Press::SaveElsewhere => self.save_elsewhere(Some(id), mtm),
@@ -957,7 +996,9 @@ impl Control {
             self.service.texts(),
             &self.service.settings().trash_shortcut,
         );
-        let content = Content::Message(notice.message(&text, thumbnail));
+        let message = notice.message(&text, thumbnail);
+        let can_play = message.film.is_some();
+        let content = Content::Message(message);
         let press = Rc::new(press(id));
         let hud = Hud::show(
             &screen,
@@ -978,6 +1019,7 @@ impl Control {
             stage.notice = self.notices;
             stage.can_escape = notice.seconds().is_some();
             stage.can_trash = matches!(notice, Notice::Saved { .. });
+            stage.can_play = can_play;
             stage.file = notice.files().first().cloned();
             stage.thumbnail = thumbnail.cloned();
         }
@@ -1010,6 +1052,24 @@ impl Control {
         }
     }
 
+    /// 動画の知らせにマウスを載せているか。載せたまま文字を打ち始めたら、マウスを動かすまで受け取らない。使っている
+    /// アプリで、スペースが打てなくなる。
+    fn wants_space(&self) -> bool {
+        let pointed = self.stages.values().filter(|stage| stage.can_play);
+        let mut pointed = pointed.filter_map(|stage| stage.hud.as_ref()?.since_pointed());
+        let freed = self.space.freed.map_or(Duration::MAX, |at| at.elapsed());
+        pointed.any(|pointed| self.space.is_down || typing::since_key() > pointed.min(freed))
+    }
+
+    fn space(&mut self, is_down: bool, mtm: MainThreadMarker) {
+        let was_down = std::mem::replace(&mut self.space.is_down, is_down);
+        if !is_down {
+            self.space.freed = Some(Instant::now());
+        } else if !was_down && let Some(id) = self.front(|stage| stage.can_play) {
+            self.press(id, Press::Play, mtm);
+        }
+    }
+
     /// キーを受け取る知らせ。マウスが載っているものを先に、なければ、後に出したものにする。
     fn front(&self, can: fn(&Stage) -> bool) -> Option<Id> {
         let stages = self.stages.iter().filter(|(_, stage)| can(stage));
@@ -1024,6 +1084,9 @@ impl Control {
         let Some(stage) = self.stages.get(&id).filter(|stage| stage.notice == notice) else {
             return;
         };
+        if stage.was_played {
+            return;
+        }
         if stage.grabbed.is_some() || stage.hud.as_ref().is_some_and(Hud::is_used) {
             post_after(Duration::from_secs(1), Signal::Expired(id, notice));
         } else {
@@ -1085,6 +1148,16 @@ fn is_full(shot: &Shot) -> bool {
 }
 
 /// 撮影範囲を動かすか、範囲や知らせの写真の大きさを変える。
+fn play(stage: &mut Stage, press: Press) {
+    let Some(hud) = &stage.hud else { return };
+    match press {
+        Press::Play => hud.play(),
+        Press::Seek(to) => hud.seek(to),
+        _ => return,
+    }
+    stage.was_played = true;
+}
+
 fn pull(stage: &mut Stage, press: Press) {
     match press {
         Press::Grab => stage.grab(),
@@ -1094,6 +1167,11 @@ fn pull(stage: &mut Stage, press: Press) {
         Press::Zoom(by) => {
             if let Some(hud) = &stage.hud {
                 hud.zoom(by);
+            }
+        }
+        Press::Grow => {
+            if let Some(hud) = &stage.hud {
+                hud.grow();
             }
         }
         Press::Release => stage.release(),

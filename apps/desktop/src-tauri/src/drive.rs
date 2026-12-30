@@ -45,6 +45,14 @@ fn word<T: FromStr + Default>(words: &[&str], at: usize) -> T {
     word.unwrap_or_default()
 }
 
+/// つかむ端。左か上なら -1、右か下なら 1。
+fn side(words: &[&str]) -> Side {
+    Side {
+        x: word(words, 1),
+        y: word(words, 2),
+    }
+}
+
 /// 通しの確認なら `true` を返す。
 pub fn start() -> bool {
     if root().is_none() {
@@ -75,34 +83,27 @@ pub fn start() -> bool {
                     x: number(1),
                     y: number(2),
                 })),
-                // つかむ端は、左か上なら -1、右か下なら 1。
                 "stretch" => {
-                    let side = Side {
-                        x: word(&words, 1),
-                        y: word(&words, 2),
+                    let by = Point {
+                        x: number(3),
+                        y: number(4),
                     };
-                    Signal::PressLast(Press::Stretch(
-                        side,
-                        Point {
-                            x: number(3),
-                            y: number(4),
-                        },
-                    ))
+                    Signal::PressLast(Press::Stretch(side(&words), by))
                 }
                 "release" => Signal::Press(word(&words, 1), Press::Release),
                 "hold" => Signal::Press(word(&words, 1), Press::Grab),
                 "size" => {
-                    let side = Side {
-                        x: word(&words, 1),
-                        y: word(&words, 2),
+                    let by = Point {
+                        x: number(3),
+                        y: number(4),
                     };
-                    Signal::PressLast(Press::Size(
-                        side,
-                        Point {
-                            x: number(3),
-                            y: number(4),
-                        },
-                    ))
+                    Signal::PressLast(Press::Size(side(&words), by))
+                }
+                "grow" => Signal::PressLast(Press::Grow),
+                "x" => Signal::PressLast(Press::Close),
+                "space" => {
+                    post(Signal::Space(true));
+                    Signal::Space(false)
                 }
                 "zoom" => Signal::PressLast(Press::Zoom(number(1))),
                 "stop" => match words.get(1).and_then(|one| one.parse().ok()) {

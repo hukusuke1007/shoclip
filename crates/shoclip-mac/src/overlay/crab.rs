@@ -6,7 +6,7 @@ use std::f64::consts::PI;
 use objc2::rc::Retained;
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
 use objc2_app_kit::{NSBezierPath, NSLineCapStyle, NSLineJoinStyle, NSShadow, NSView};
-use objc2_core_foundation::{CGPoint, CGSize};
+use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_foundation::{NSPoint, NSRect};
 use shoclip_core::geometry::Rect;
 
@@ -80,6 +80,16 @@ impl Crab {
     /// 同じ大きさと表情の、もう1匹。
     pub fn twin(&self) -> Retained<Self> {
         Self::new(0.0, 0.0, self.ivars().is_sad, self.mtm())
+    }
+
+    /// 絵のある所。親の座標で返す。
+    pub fn body(&self) -> CGRect {
+        let (top, end) = (at(2.6, 8.0), at(21.4, 21.7));
+        let origin = self.frame().origin;
+        CGRect::new(
+            CGPoint::new(origin.x + top.x, origin.y + top.y),
+            CGSize::new(end.x - top.x, end.y - top.y),
+        )
     }
 
     pub fn open(&self, is_open: bool) {

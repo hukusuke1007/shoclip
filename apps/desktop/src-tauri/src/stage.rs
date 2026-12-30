@@ -29,6 +29,10 @@ pub struct Stage {
     pub can_escape: bool,
     /// 知らせが差し出しているものを、ゴミ箱に入れられるか
     pub can_trash: bool,
+    /// 知らせの中で再生できるか
+    pub can_play: bool,
+    /// 知らせの中で再生したか。見ているものなので、自動では閉じない
+    pub was_played: bool,
     /// 知らせが差し出しているもの
     pub file: Option<PathBuf>,
     /// その写真
@@ -74,6 +78,7 @@ impl Stage {
         self.grabbed = None;
         self.can_escape = false;
         self.can_trash = false;
+        self.can_play = false;
         self.file = None;
         self.thumbnail = None;
     }

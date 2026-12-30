@@ -280,14 +280,14 @@ fn write_program(file: &Path, text: &str) -> io::Result<()> {
 }
 
 /// `key` を、どのアプリを使っていても受け取る。受け取っている間は、ほかのアプリに届かない。
-pub fn catch(app: &AppHandle, key: &str, signal: fn() -> Signal) {
+pub fn catch(app: &AppHandle, key: &str, signal: fn(bool) -> Option<Signal>) {
     let keys = app.global_shortcut();
     if is_driven() || keys.is_registered(key) {
         return;
     }
     let pressed = move |_: &AppHandle, _: &Keys, event: ShortcutEvent| {
-        if event.state() == ShortcutState::Pressed {
-            post(signal());
+        if let Some(signal) = signal(event.state() == ShortcutState::Pressed) {
+            post(signal);
         }
     };
     if let Err(error) = keys.on_shortcut(key, pressed) {

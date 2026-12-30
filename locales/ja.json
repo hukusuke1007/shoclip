@@ -43,6 +43,10 @@
     "notTrashed": "削除できませんでした",
     "play": "再生",
     "pause": "一時停止",
+    "close": "閉じる",
+    "keep": "保存して閉じる",
+    "grow": "大きくする",
+    "shrink": "元の大きさに戻す",
     "notSaved": "保存できませんでした",
     "saveElsewhere": "別の場所に保存…",
     "lost": "見つかりませんでした"

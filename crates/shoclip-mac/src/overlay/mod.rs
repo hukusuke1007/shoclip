@@ -5,6 +5,7 @@
 
 mod card;
 mod crab;
+mod cursor;
 mod edge;
 mod frame;
 mod glass;
@@ -25,7 +26,7 @@ pub use selection::{Choice, Selection};
 #[doc(hidden)]
 pub use handle::draw_catch;
 #[doc(hidden)]
-pub use hud::{draw as draw_hud, part_at};
+pub use hud::{cursor_at, draw as draw_hud, part_at};
 #[doc(hidden)]
 pub use parts::stay_behind;
 #[doc(hidden)]

@@ -2,11 +2,12 @@
 
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::time::Duration;
 
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::{
-    NSBezierPath, NSCellImagePosition, NSColor, NSEvent, NSFont, NSImage, NSImageView,
+    NSBezierPath, NSCellImagePosition, NSColor, NSCursor, NSEvent, NSFont, NSImage, NSImageView,
     NSPopUpMenuWindowLevel, NSScreen, NSTextField, NSView,
 };
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
@@ -17,6 +18,7 @@ use shoclip_core::geometry::{Point, Rect, Side, Size, apart, beside};
 
 use super::card::card;
 use super::crab::Crab;
+use super::cursor;
 use super::grip::{Grip, Moves, within};
 use super::handle::is_dragged;
 use super::parts::{
@@ -27,6 +29,10 @@ use super::screen::Screen;
 
 const BAR: f64 = 40.0;
 const PADDING: f64 = 12.0;
+/// 写真を大きくしたときの幅。
+const BIG: f64 = 720.0;
+/// そのときに、画面の幅と高さに占める割合の上限。
+const MOST: f64 = 0.8;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Press {
@@ -37,12 +43,17 @@ pub enum Press {
     Carry(Point),
     /// 撮影範囲の端を、つかんだ所から、これだけ動かした
     Stretch(Side, Point),
-    /// 写真の角を、つかんだ所から、これだけ動かした
+    /// 写真の辺か角を、つかんだ所から、これだけ動かした
     Size(Side, Point),
     /// つかんでいた端か角を放した
     Release,
     /// 写真の大きさを、これだけの割合で変える。0 なら、そのまま
     Zoom(f64),
+    /// 写真を大きくする、または元の大きさに戻す
+    Grow,
+    /// マウスが載った、または離れた
+    Over,
+    Close,
     Reveal,
     /// 再生、または一時停止
     Play,
@@ -89,6 +100,10 @@ pub struct Message<'a> {
     pub reveal: Option<&'a str>,
     /// 「ゴミ箱に入れる」の名前。`None` なら、ボタンを出さない
     pub trash: Option<&'a str>,
+    /// 閉じるボタンの名前。`None` なら、ボタンを出さない
+    pub close: Option<&'a str>,
+    /// 保存できていて、閉じてもファイルが残るか
+    pub is_saved: bool,
     /// カニの右に置くボタン
     pub button: Option<(&'a str, Press)>,
 }
@@ -148,6 +163,11 @@ pub(super) struct Shape {
 }
 
 impl Shape {
+    /// 元より大きいか。
+    fn is_big(&self, width: f64) -> bool {
+        width > self.photo.width + 1.0
+    }
+
     /// 幅が1増えると、高さが増える分。
     fn slope(&self) -> f64 {
         (self.photo.height - self.around) / (self.photo.width - self.around)
@@ -183,7 +203,7 @@ impl Hud {
             crab,
             player,
             shape,
-        } = make(content, press, mtm);
+        } = make(content, press.clone(), mtm);
         let size = view.frame().size;
         let size = Size {
             width: size.width,
@@ -207,6 +227,7 @@ impl Hud {
             let Point { x, y } = apart(flat(place), &others, flat(screen.place(screen.area)));
             place.origin = CGPoint::new(x, y);
         }
+        view.watch(Some(press.clone()));
         let panel = Panel::new(place, NSPopUpMenuWindowLevel, false, mtm);
         // 知らせの透明な所では、下のアプリを操作できる。窓の影は、カニの影のまわりに線を引くので付けない。
         if matches!(content, Content::Recording { .. }) {
@@ -249,23 +270,29 @@ impl Hud {
         self.panel.setFrameOrigin(within(frame, from.area));
     }
 
-    /// 写真の `side` の角を、`from` のときから `by` だけ動かした大きさにする。向かいの角は動かさない。
+    /// 写真の `side` の辺か角を、`from` のときから `by` だけ動かした大きさにする。向かい側は動かさない。
     pub fn size(&self, from: Spot, side: Side, by: Point) {
         let Some(shape) = &self.shape else { return };
         let (CGRect { origin, size }, area) = (from.frame, from.area);
-        // 縦と横のどちらに動かしても、対角線の上を動いた分にする。
         let slope = shape.slope();
-        let along = f64::from(side.x) * by.x + f64::from(side.y) * by.y * slope;
-        let new = shape.size(size.width + along / slope.mul_add(slope, 1.0), area.size);
-        let x = if side.x < 0 {
-            size.width - new.width
-        } else {
-            0.0
+        let (x, y) = (f64::from(side.x) * by.x, f64::from(side.y) * by.y);
+        let wider = match side {
+            Side { y: 0, .. } => x,
+            Side { x: 0, .. } => y / slope,
+            // 縦と横のどちらに動かしても、対角線の上を動いた分にする。
+            _ => (x + y * slope) / slope.mul_add(slope, 1.0),
         };
-        let y = if side.y > 0 {
-            size.height - new.height
-        } else {
+        let new = shape.size(size.width + wider, area.size);
+        let x = match side.x {
+            ..0 => size.width - new.width,
+            0 => (size.width - new.width) / 2.0,
+            1.. => 0.0,
+        };
+        // 横の辺なら、上の端を揃える。
+        let y = if side.y < 0 {
             0.0
+        } else {
+            size.height - new.height
         };
         self.fit(CGPoint::new(origin.x + x, origin.y + y), new, area);
     }
@@ -282,6 +309,23 @@ impl Hud {
         self.fit(CGPoint::new(x, y), new, spot.area);
     }
 
+    /// 写真を大きくする。大きければ、元の大きさに戻す。続けて押せるように、右下の角は動かさない。
+    pub fn grow(&self) {
+        let (Some(shape), Some(spot)) = (&self.shape, self.spot()) else {
+            return;
+        };
+        let CGRect { origin, size } = spot.frame;
+        let area = spot.area.size;
+        let width = if shape.is_big(size.width) {
+            shape.photo.width
+        } else {
+            BIG
+        };
+        let new = shape.size(width, CGSize::new(area.width * MOST, area.height * MOST));
+        let x = origin.x + size.width - new.width;
+        self.fit(CGPoint::new(x, origin.y), new, spot.area);
+    }
+
     fn fit(&self, origin: CGPoint, size: CGSize, area: CGRect) {
         let mut frame = CGRect::new(origin, size);
         frame.origin = within(frame, area);
@@ -291,8 +335,9 @@ impl Hud {
         self.panel.setFrame_display(frame, true);
         CATransaction::commit();
         // 縮小画像のままでは、大きくするとぼやける。
-        if let Some(player) = &self.player {
+        if let (Some(player), Some(shape)) = (&self.player, &self.shape) {
             player.load();
+            player.set_big(shape.is_big(size.width));
         }
     }
 
@@ -334,11 +379,16 @@ impl Hud {
         }
     }
 
-    /// 再生しているか、マウスを載せているか、ドラッグしているか。使っている途中で消さない。
+    /// マウスを載せているか、ドラッグしているか。使っている途中で消さない。
     #[must_use]
     pub fn is_used(&self) -> bool {
-        let is_playing = self.player.as_ref().is_some_and(Player::is_playing);
-        is_playing || is_dragged() || self.view.is_held() || self.has_mouse()
+        is_dragged() || self.view.is_held() || self.has_mouse()
+    }
+
+    /// マウスが載っていれば、最後に動いてからの長さ。載せたまま、別のアプリを使っていることもある。
+    #[must_use]
+    pub fn since_pointed(&self) -> Option<Duration> {
+        self.view.since_pointed().filter(|_| self.has_mouse())
     }
 
     /// マウスが載っているか。
@@ -359,6 +409,9 @@ const fn flat(frame: CGRect) -> Rect {
 impl Drop for Hud {
     fn drop(&mut self) {
         self.panel.orderOut(None);
+        if self.view.since_pointed().is_some() {
+            cursor::reset();
+        }
     }
 }
 
@@ -366,6 +419,18 @@ impl Drop for Hud {
 #[must_use]
 pub fn draw(content: &Content<'_>, mtm: MainThreadMarker) -> Option<Vec<u8>> {
     png(&make(content, Rc::new(|_| ()), mtm).view)
+}
+
+/// `x` と `y`（左上から）にマウスを載せたときのカーソル。見た目の確認に使う。
+#[must_use]
+pub fn cursor_at(
+    content: &Content<'_>,
+    x: f64,
+    y: f64,
+    mtm: MainThreadMarker,
+) -> Option<Retained<NSCursor>> {
+    let view = make(content, Rc::new(|_| ()), mtm).view;
+    view.cursor_at(CGPoint::new(x, view.frame().size.height - y))
 }
 
 /// `x` と `y`（左上から）を押すと受け取る部品の、クラス名。見た目の確認に使う。

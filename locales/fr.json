@@ -43,6 +43,10 @@
     "notTrashed": "Suppression impossible",
     "play": "Lire",
     "pause": "Pause",
+    "close": "Fermer",
+    "keep": "Enregistrer et fermer",
+    "grow": "Agrandir",
+    "shrink": "Revenir à la taille d’origine",
     "notSaved": "Enregistrement impossible",
     "saveElsewhere": "Enregistrer ailleurs…",
     "lost": "Introuvable"

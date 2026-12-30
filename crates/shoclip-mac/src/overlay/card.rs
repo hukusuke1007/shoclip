@@ -16,12 +16,16 @@ use super::handle::{Handle, LIFT, Offer};
 use super::hud::{Made, Message, Mood, Press, Shape};
 use super::parts::{Boxed, Button, Color, bends, fill, label, name, rect, text};
 use super::player::{BAR, player as new_player};
-use crate::glyph::{CHECK, FOLDER, Line, TRASH, glyph};
+use crate::glyph::{CHECK, CROSS, FOLDER, KEEP, Line, TRASH, glyph};
 
 const PHOTO: f64 = 216.0;
 const TAG: f64 = 24.0;
 /// 札の中の、左右の余白。
 const SIDE: f64 = 10.0;
+/// 写真の上に置く、閉じるボタンの大きさ。
+const CLOSE: f64 = 28.0;
+/// 閉じるボタンと、写真や札との間。
+const NEAR: f64 = 4.0;
 /// 写真のまわりに見せるガラスの幅。
 const RIM: f64 = 6.0;
 const AROUND: f64 = RIM * 2.0;
@@ -59,8 +63,11 @@ pub(super) fn card(
         .as_ref()
         .map_or(PHOTO, |(_, width)| PHOTO.max(PHOTO / 2.0 + ASIDE + width));
 
+    // 処理中はボタンを出さないが、終わったときに写真が動かないように、場所は空けておく。
+    let above = if has_photo { CLOSE + NEAR } else { 0.0 };
+    let beside = message.close.map_or(0.0, |_| NEAR + TAG);
     let widest = if has_photo {
-        wide - INSET * 2.0
+        PHOTO - INSET * 2.0
     } else {
         WIDEST
     };
@@ -69,9 +76,10 @@ pub(super) fn card(
         .map(|title| tag(title, message.mood, (widest, has_photo), tone, mtm));
     let long = tag.as_ref().map_or(0.0, |tag| tag.frame().size.width);
     let (middle, top) = if has_photo {
-        (PHOTO / 2.0, LIFT + height(message.thumbnail) - HOLD)
+        let top = above + LIFT + height(message.thumbnail) - HOLD;
+        (PHOTO / 2.0, top)
     } else {
-        (long.max(CRAB) / 2.0, TAG + UNDER)
+        ((long + beside).max(CRAB) / 2.0, TAG + UNDER)
     };
     let size = CGSize::new(if has_photo { wide } else { middle * 2.0 }, top + CRAB);
     let has_bar = message.film.is_some_and(|film| film.seconds.is_some());
@@ -106,7 +114,7 @@ pub(super) fn card(
                 mtm,
             ));
         }
-        let place = Rect::new(0.0, 0.0, PHOTO, LIFT + height(message.thumbnail));
+        let place = Rect::new(0.0, above, PHOTO, LIFT + height(message.thumbnail));
         let offer = Offer {
             files: message.files.to_vec(),
             image,
@@ -118,9 +126,19 @@ pub(super) fn card(
         let handle = Handle::new(place, offer, message.tip, mtm);
         bends::fill(&handle);
         view.addSubview(&handle);
+        let place = Rect::new(PHOTO - CLOSE, 0.0, CLOSE, CLOSE);
+        if let Some(close) = close(message, place, (tone, press), mtm) {
+            bends::right(&close);
+            view.addSubview(&close);
+        }
     } else if let Some(tag) = tag {
-        tag.setFrameOrigin(CGPoint::new(middle - long / 2.0, 0.0));
+        let left = middle - (long + beside) / 2.0;
+        tag.setFrameOrigin(CGPoint::new(left, 0.0));
         view.addSubview(&tag);
+        let place = Rect::new(left + long + NEAR, 0.0, TAG, TAG);
+        if let Some(close) = close(message, place, (tone, press), mtm) {
+            view.addSubview(&close);
+        }
     }
     view.addSubview(&crab);
 
@@ -138,6 +156,23 @@ pub(super) fn card(
         player,
         shape: shape(message, size.height + under, long),
     }
+}
+
+/// 閉じるボタン。保存できているものなら、残して閉じることが分かるように、保存の印にする。
+fn close(
+    message: &Message<'_>,
+    place: Rect,
+    (tone, press): (Tone, &Rc<dyn Fn(Press)>),
+    mtm: MainThreadMarker,
+) -> Option<Retained<Boxed>> {
+    let title = message.close?;
+    let mark = if message.is_saved { KEEP } else { CROSS };
+    let button = new_button("", Press::Close, (tone, press), mtm);
+    button.setImage(Some(&glyph(mark, 15.0, 0.0, tone.ink().ns())));
+    button.setImagePosition(NSCellImagePosition::ImageOnly);
+    button.setToolTip(Some(&text(title)));
+    name(&button, title);
+    Some(on_pane(&button, place, tone, mtm))
 }
 
 /// カニの両脇の、印だけのボタン。`below` は、上の端の高さ。
@@ -167,7 +202,7 @@ fn marks(
 }
 
 fn on_pane(button: &Button, place: Rect, tone: Tone, mtm: MainThreadMarker) -> Retained<Boxed> {
-    let pane = pane(place, BUTTON / 2.0, tone, mtm);
+    let pane = pane(place, place.height / 2.0, tone, mtm);
     button.setFrame(rect(Rect::new(0.0, 0.0, place.width, place.height)));
     pane.addSubview(button);
     pane

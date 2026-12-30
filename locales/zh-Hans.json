@@ -43,6 +43,10 @@
     "notTrashed": "无法删除",
     "play": "播放",
     "pause": "暂停",
+    "close": "关闭",
+    "keep": "保存并关闭",
+    "grow": "放大",
+    "shrink": "恢复原始大小",
     "notSaved": "无法保存",
     "saveElsewhere": "保存到其他位置…",
     "lost": "未找到"

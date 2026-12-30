@@ -43,6 +43,10 @@
     "notTrashed": "Couldn’t delete",
     "play": "Play",
     "pause": "Pause",
+    "close": "Close",
+    "keep": "Save and Close",
+    "grow": "Enlarge",
+    "shrink": "Back to original size",
     "notSaved": "Couldn’t save",
     "saveElsewhere": "Save Elsewhere…",
     "lost": "Not found"

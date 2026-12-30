@@ -43,6 +43,10 @@
     "notTrashed": "無法刪除",
     "play": "播放",
     "pause": "暫停",
+    "close": "關閉",
+    "keep": "儲存並關閉",
+    "grow": "放大",
+    "shrink": "恢復原始大小",
     "notSaved": "無法儲存",
     "saveElsewhere": "儲存到其他位置⋯",
     "lost": "找不到"

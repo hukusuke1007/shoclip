@@ -1,4 +1,4 @@
-//! 知らせの写真。つかむと、ファイルをほかのアプリへドラッグできる。動画なら、角をつかむと大きさを変えられる。
+//! 知らせの写真。つかむと、ファイルをほかのアプリへドラッグできる。動画なら、辺や角をつかむと大きさを変えられる。
 
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
@@ -23,8 +23,9 @@ use objc2_foundation::{NSArray, NSDictionary, NSPoint, NSRect, NSURL};
 use shoclip_core::geometry::{Point, Rect, Side};
 
 use super::crab::Crab;
+use super::cursor;
 use super::hud::Press;
-use super::parts::{Boxed, Color, Panel, arrow_for, name, png, rect, side_at, track};
+use super::parts::{Boxed, Button, Color, Panel, arrow_for, name, png, rect, track};
 use crate::clipboard::url;
 
 /// マウスを載せると浮く高さ。部品の一番上に、この分を空けておく。
@@ -58,8 +59,11 @@ const AROUND: f64 = 14.0;
 /// 押したまま、これより動かしたらドラッグとみなす。
 const SLIP: f64 = 3.0;
 
-/// 角から、大きさを変えられる長さ。
+/// 角から、縦と横の両方をつかめる長さ。
 const CORNER: f64 = 18.0;
+
+/// 辺から、大きさを変えられる幅。ガラスのふちより少し広い。
+const EDGE: f64 = 8.0;
 
 /// 運んでいる写真の、幅の上限。
 const WIDEST: f64 = 216.0;
@@ -108,13 +112,18 @@ define_class!(
             true
         }
 
-        /// 載せた札の上でもつかめるようにする。
+        /// 載せた札の上でもつかめるようにする。閉じるボタンだけは、そのまま渡す。
         #[unsafe(method_id(hitTest:))]
         fn hit(&self, at: NSPoint) -> Option<Retained<NSView>> {
-            let CGRect { origin, size } = self.frame();
-            let is_inside = (origin.x..origin.x + size.width).contains(&at.x)
-                && (origin.y..origin.y + size.height).contains(&at.y);
-            is_inside.then(|| self.retain().into_super())
+            // SAFETY: `NSView` の決まった処理を呼ぶだけ。
+            let part: Option<Retained<NSView>> = unsafe { msg_send![super(self), hitTest: at] };
+            part.map(|part| {
+                if part.isKindOfClass(Button::class()) {
+                    part
+                } else {
+                    self.retain().into_super()
+                }
+            })
         }
 
         /// ほかのアプリを使っている間も、1回目のドラッグでつかめる。
@@ -125,27 +134,21 @@ define_class!(
 
         #[unsafe(method(mouseEntered:))]
         fn entered(&self, _event: &NSEvent) {
-            self.point();
             self.lift(true);
-        }
-
-        #[unsafe(method(mouseMoved:))]
-        fn moved(&self, _event: &NSEvent) {
-            self.point();
         }
 
         #[unsafe(method(mouseExited:))]
         fn exited(&self, _event: &NSEvent) {
-            if self.ivars().pulled.get().is_none() {
-                NSCursor::arrowCursor().set();
-            }
             self.lift(false);
         }
 
         #[unsafe(method(mouseDown:))]
         fn pressed(&self, _event: &NSEvent) {
             let at = NSEvent::mouseLocation();
-            if let Some(side) = self.corner(at) {
+            let place = self.window().map(|window| {
+                self.convertPoint_fromView(window.convertPointFromScreen(at), None)
+            });
+            if let Some(side) = place.and_then(|place| self.side(place)) {
                 self.ivars().pulled.set(Some((at, side)));
                 (self.offer().tell)(Press::Grab);
             } else {
@@ -387,7 +390,6 @@ impl Handle {
             track(
                 &handle,
                 NSTrackingAreaOptions::MouseEnteredAndExited
-                    | NSTrackingAreaOptions::MouseMoved
                     | NSTrackingAreaOptions::ActiveAlways
                     | NSTrackingAreaOptions::InVisibleRect,
             );
@@ -399,20 +401,39 @@ impl Handle {
         &self.ivars().offer
     }
 
-    /// `at` にある角。大きさを変えられなければ `None`。
-    fn corner(&self, at: CGPoint) -> Option<Side> {
-        let window = self.window().filter(|_| self.offer().can_play)?;
-        let area = window.convertRectToScreen(self.convertRect_toView(self.bounds(), None));
-        Some(side_at(area, at, CORNER)).filter(|side| side.is_corner())
+    /// `at` にある、写真の辺か角。大きさを変えられなければ `None`。
+    fn side(&self, at: CGPoint) -> Option<Side> {
+        let Offer {
+            photo,
+            crab,
+            can_play,
+            ..
+        } = self.offer();
+        // 下の辺の真ん中には、写真を差し出しているハサミがある。
+        let claws = crab.body();
+        let is_on_claws = at.x > claws.origin.x
+            && at.x < claws.origin.x + claws.size.width
+            && at.y > claws.origin.y - self.frame().origin.y;
+        if !can_play || is_on_claws {
+            return None;
+        }
+        let CGRect { origin, size } = photo.frame();
+        let area = Rect::new(origin.x, origin.y, size.width, size.height);
+        let at = Point { x: at.x, y: at.y };
+        let corner = Side::at(area, at, CORNER);
+        if corner.is_corner() {
+            return Some(corner);
+        }
+        let edge = Side::at(area, at, EDGE);
+        (edge.x != 0 || edge.y != 0).then_some(edge)
     }
 
-    fn point(&self) {
-        if self.ivars().pulled.get().is_none() {
-            let corner = self.corner(NSEvent::mouseLocation());
-            corner
-                .map_or_else(NSCursor::openHandCursor, arrow_for)
-                .set();
+    /// `at` に載せたときのカーソル。渡すものがなければ `None`。
+    pub fn cursor_at(&self, at: CGPoint) -> Option<Retained<NSCursor>> {
+        if let Some(side) = self.side(at) {
+            return Some(arrow_for(side));
         }
+        (!self.offer().files.is_empty()).then(NSCursor::openHandCursor)
     }
 
     /// 少し浮かせて、つかめることを示す。
@@ -487,6 +508,8 @@ impl Handle {
         }));
         twin.open(true);
         crab.setHidden(true);
+        // 運んでいる間のカーソルは、macOS が決める。
+        cursor::reset();
         (self.offer().tell)(Press::Taken);
         self.beginDraggingSessionWithItems_event_source(
             &NSArray::from_retained_slice(&items),
