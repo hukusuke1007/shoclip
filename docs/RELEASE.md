@@ -2,7 +2,7 @@
 
 GitHub Releases に、署名と公証を受けたアプリを置く。人は `.dmg` か `curl` の1行で入れ、入れた後はアプリの中から更新する。
 
-まだ何も配っていない。スクリプトとワークフローは用意したが、公証とリリースは一度も動かしていない。最初の公開は「[最初の公開](#最初の公開)」の順に進める。
+まだ何も配っていない。`pnpm dist` で署名と公証が通ることは、2026-12-30 に手元の Mac で確かめた。GitHub Actions でのビルドとリリースは、一度も動かしていない。最初の公開は「[最初の公開](#最初の公開)」の順に進める。
 
 ## 配るもの
 
@@ -54,6 +54,8 @@ curl -fsSL https://raw.githubusercontent.com/hukusuke1007/shoclip/main/install.s
 
 **更新の秘密鍵をなくすと、配った版から更新できなくなる。** 別の場所に控えを置く。公開鍵は `tauri.conf.json` にある。
 
+Developer ID Application 証明書の期限は 2028-01-26。それまでに作り直し、GitHub にも登録し直す。期限が切れても、配った版はそのまま動くが、新しい版に署名できなくなる。
+
 ### 鍵を GitHub に登録する
 
 最初の1回と、証明書を作り直したときに行う。鍵を置く Environment は、無料プランでは公開リポジトリでしか使えない。
@@ -66,7 +68,7 @@ curl -fsSL https://raw.githubusercontent.com/hukusuke1007/shoclip/main/install.s
 
 ## 最初の公開
 
-1. `pnpm dist` で、署名と公証が通ることを確かめる。
+1. `pnpm dist` で、署名と公証が通ることを確かめる。2026-12-30 に済ませた。
 2. リポジトリを公開する。非公開の間は、`install.sh` もリリースも受け取れない。
 3. 鍵を GitHub に登録し、`pnpm release 0.1.0` で下書きを作り、確かめて公開する。
 4. 公開した URL から `curl` の1行で入れ、`shoclip --version` と `shoclip shot` が動くことを確かめる。
