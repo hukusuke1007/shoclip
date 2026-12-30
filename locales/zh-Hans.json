@@ -122,6 +122,7 @@
     "copy": "拷贝",
     "copied": "已拷贝",
     "run": "在终端中运行",
+    "onlyEverywhere": "仅支持全局",
     "runIn": "选取文件夹并运行…",
     "notRun": "无法打开终端"
   },

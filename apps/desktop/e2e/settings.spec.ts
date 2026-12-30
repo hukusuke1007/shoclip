@@ -382,8 +382,7 @@ test("どの言語でも、高さは変わらず、文がはみ出さない", as
       const sizes = await page.getByRole("main").evaluate((main) => {
         const body = main.querySelector(".body");
         const boxes = [...main.querySelectorAll(".panes label, .title, .row, .popup > span")];
-        // エージェントの選択は、透明にして行の全体に重ねてある。
-        const lines = [...main.querySelectorAll(".row > :not([type=radio])")];
+        const lines = [...main.querySelectorAll(".row > *")];
         return {
           height: main.getBoundingClientRect().height,
           scrolls: body !== null && body.scrollHeight > body.clientHeight,

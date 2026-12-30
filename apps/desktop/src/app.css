@@ -165,11 +165,12 @@ button.main:hover {
   display: grid;
   align-content: start;
   gap: 14px;
-  overflow-y: auto;
+  overflow: hidden auto;
 }
+/* 幅は窓から決める。いつも見えるスクロールバーが出ても、中身がずれない（右の余白に収まる）。 */
 .body > * {
   box-sizing: border-box;
-  width: 100%;
+  width: calc(100vw - 172px - 48px);
   max-width: 640px;
 }
 .body h2 {
@@ -193,7 +194,7 @@ button.main:hover {
   white-space: nowrap;
 }
 .title svg,
-.agents svg {
+.group summary svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
@@ -220,7 +221,7 @@ button.main:hover {
   white-space: nowrap;
 }
 .group > * + .row,
-.agents > * + * {
+.group > details + details {
   border-top: 1px solid var(--line);
 }
 .row output {
@@ -233,17 +234,25 @@ button.main:hover {
 .group > .note {
   margin-bottom: 10px;
 }
-/* エージェントの一覧。いつも1つだけ開くので、全体の高さは変わらない。 */
-.agents {
-  min-width: 0;
-  margin: 0;
+/* エージェントの一覧。行を押すと、その下にコマンドが開く。 */
+.group summary {
   padding: 0;
-  border: 0;
 }
-.agents label {
-  position: relative;
+.group summary::-webkit-details-marker {
+  display: none;
 }
-.agents input,
+.group summary svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  color: var(--sub);
+}
+.group summary:hover svg {
+  color: inherit;
+}
+.group [open] > summary svg {
+  transform: rotate(90deg);
+}
 .segments input {
   position: absolute;
   inset: 0;
@@ -252,22 +261,9 @@ button.main:hover {
   outline: 0;
   cursor: pointer;
 }
-.agents label:has(:focus-visible),
 .segments label:has(:focus-visible) {
   border-radius: var(--radius);
   outline: 3px solid var(--wait);
-}
-.agents label svg {
-  flex: none;
-  width: 12px;
-  height: 12px;
-  color: var(--sub);
-}
-.agents label:hover svg {
-  color: inherit;
-}
-.agents :checked + svg {
-  transform: rotate(90deg);
 }
 .register {
   display: grid;
@@ -291,8 +287,13 @@ button.main:hover {
   min-width: 0;
   padding: 3px 0;
 }
-.lines code {
+.lines > * {
   grid-area: 1 / 1;
+}
+.lines > span {
+  color: var(--sub);
+}
+.lines code {
   font:
     11px/17px ui-monospace,
     Menlo,
@@ -320,6 +321,10 @@ button.main:hover {
 }
 .mark:hover {
   color: inherit;
+}
+.mark:disabled {
+  background: none;
+  color: var(--sub);
 }
 .mark svg,
 .run svg {
@@ -366,12 +371,6 @@ button.main:hover {
   background: var(--panel);
   box-shadow: inset 0 0 0 1px var(--off);
   color: inherit;
-}
-.segments label:has(:disabled) {
-  opacity: 0.5;
-}
-.segments input:disabled {
-  cursor: default;
 }
 label.row {
   cursor: pointer;

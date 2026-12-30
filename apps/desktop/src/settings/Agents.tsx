@@ -38,25 +38,18 @@ export function Agents({ allows, commands, onChange, note }: Props) {
   );
 }
 
-/** 登録するエージェントの一覧。選んだものの下に、コマンドを開く。 */
+/** 登録するエージェントの一覧。行ごとに開け閉めして、コマンドを見せる。 */
 function Register({ commands }: Pick<Props, "commands">) {
   const { agents } = useTexts();
-  const [agent, setAgent] = useState<Agent>("claude");
-  const [chosen, setChosen] = useState<Scope>("user");
-  const command = commands.find((one) => one.agent === agent);
-  // プロジェクトに登録できないエージェントに替えても、選んだ範囲は覚えておく。
-  const scope = command?.project ? chosen : "user";
+  const [scope, setScope] = useState<Scope>("user");
+  // クリップボードは1つなので、「コピー済み」は最後に写したものにだけ出す。
+  const copy = useMutation({ mutationFn: askCommand });
+  const copied = copy.isSuccess ? copy.variables : null;
   const scopes = (
     <fieldset className="segments" aria-label={agents.scope}>
       {SCOPES.map((one) => (
         <label key={one}>
-          <input
-            type="radio"
-            name="scope"
-            checked={one === scope}
-            disabled={!command?.[one]}
-            onChange={() => setChosen(one)}
-          />
+          <input type="radio" name="scope" checked={one === scope} onChange={() => setScope(one)} />
           {one === "user" ? agents.everywhere : agents.project}
         </label>
       ))}
@@ -64,66 +57,65 @@ function Register({ commands }: Pick<Props, "commands">) {
   );
   return (
     <Group title={agents.register} aside={scopes}>
-      <fieldset className="agents" aria-label={agents.title}>
-        {commands.map((one) => (
-          <div key={one.agent}>
-            <label className="row">
-              <span>{NAMES[one.agent]}</span>
-              <input
-                type="radio"
-                name="agent"
-                checked={one.agent === agent}
-                onChange={() => setAgent(one.agent)}
-              />
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="m6 3.5 4.5 4.5L6 12.5" />
-              </svg>
-            </label>
-            {one.agent === agent && (
-              // 登録先を替えたら、前の「コピー済み」や失敗は消す。
-              <Command key={scope} commands={commands} agent={agent} scope={scope} />
-            )}
-          </div>
-        ))}
-      </fieldset>
+      {commands.map((one, index) => (
+        <details key={one.agent} open={index === 0}>
+          <summary className="row">
+            <span>{NAMES[one.agent]}</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="m6 3.5 4.5 4.5L6 12.5" />
+            </svg>
+          </summary>
+          {/* 登録先を替えたら、前の失敗は消す。 */}
+          <Command
+            key={scope}
+            command={one}
+            scope={scope}
+            isCopied={copied?.agent === one.agent && copied.scope === scope}
+            onCopy={() => copy.mutate({ type: "copy-command", agent: one.agent, scope })}
+          />
+        </details>
+      ))}
     </Group>
   );
 }
 
-interface CommandProps extends Pick<Props, "commands"> {
-  agent: Agent;
+interface CommandProps {
+  command: Settings["commands"][number];
   scope: Scope;
+  isCopied: boolean;
+  onCopy: () => void;
 }
 
 /** エージェントに登録するコマンド。写すか、ターミナルで実行する。 */
-function Command({ commands, agent, scope }: CommandProps) {
+function Command({ command, scope, isCopied, onCopy }: CommandProps) {
   const { agents } = useTexts();
-  const copy = useMutation({ mutationFn: askCommand });
   const run = useMutation({ mutationFn: askCommand });
+  const canRegister = Boolean(command[scope]);
+  const copyName = isCopied ? agents.copied : agents.copy;
   return (
     <div className="register">
       <div className="command">
-        {/* 選んでいないものも見えないまま重ね、一番長いコマンドの高さに揃える。 */}
+        {/* 選んでいないほうも見えないまま重ね、登録先を替えても高さが変わらないようにする。 */}
         <div className="lines">
-          {commands.flatMap((one) =>
-            SCOPES.map((of) => (
-              <code key={`${one.agent}-${of}`} hidden={one.agent !== agent || of !== scope}>
-                {one[of]}
-              </code>
-            )),
-          )}
+          {SCOPES.map((of) => (
+            <code key={of} hidden={of !== scope || !canRegister}>
+              {command[of]}
+            </code>
+          ))}
+          {!canRegister && <span>{agents.onlyEverywhere}</span>}
         </div>
         <button
           type="button"
           className="mark"
-          aria-label={copy.isSuccess ? agents.copied : agents.copy}
-          title={copy.isSuccess ? agents.copied : agents.copy}
-          onClick={() => copy.mutate({ type: "copy-command", agent, scope })}
+          aria-label={copyName}
+          title={copyName}
+          disabled={!canRegister}
+          onClick={onCopy}
         >
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path
               d={
-                copy.isSuccess
+                isCopied
                   ? "M3 8.5 6.5 12 13 4.5"
                   : "M7.2 5.5h4.6a1.7 1.7 0 0 1 1.7 1.7v4.6a1.7 1.7 0 0 1-1.7 1.7H7.2a1.7 1.7 0 0 1-1.7-1.7V7.2a1.7 1.7 0 0 1 1.7-1.7M10.5 3.6A1.6 1.6 0 0 0 9 2.5H4.2a1.7 1.7 0 0 0-1.7 1.7V9a1.6 1.6 0 0 0 1.1 1.5"
               }
@@ -134,7 +126,8 @@ function Command({ commands, agent, scope }: CommandProps) {
       <button
         type="button"
         className="run"
-        onClick={() => run.mutate({ type: "run-command", agent, scope })}
+        disabled={!canRegister}
+        onClick={() => run.mutate({ type: "run-command", agent: command.agent, scope })}
       >
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d="M3 4.5 6.5 8 3 11.5M8.5 12H13" />

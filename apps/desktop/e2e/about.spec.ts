@@ -1,4 +1,11 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./app";
+
+/** 登録するエージェントの1行 */
+const row = (page: Page, name: string) =>
+  page.locator("details", { has: page.getByText(name, { exact: true }) });
+const toggle = (page: Page, name: string) => row(page, name).locator("summary").click();
+const scope = (page: Page, name: string) => page.getByRole("radio", { name, exact: true });
 
 test.describe("一般", () => {
   test.use({ hash: "#general" });
@@ -64,8 +71,6 @@ test.describe("エージェント", () => {
   const program = "shoclip -- '/Applications/ShoClip.app/Contents/MacOS/shoclip' mcp";
 
   test("登録用のコマンドを、エージェントと登録先ごとにコピーできる", async ({ page, app }) => {
-    const user = page.getByRole("radio", { name: "全体", exact: true });
-    const project = page.getByRole("radio", { name: "プロジェクト", exact: true });
     for (const [name, everywhere, one] of [
       ["Claude Code", "claude mcp add --scope user", "claude mcp add --scope project"],
       ["Codex", "codex mcp add", null],
@@ -73,52 +78,61 @@ test.describe("エージェント", () => {
       ["OpenCode", "opencode mcp add --global", "opencode mcp add"],
       ["Grok", "grok mcp add --scope user", "grok mcp add --scope project"],
     ] as const) {
-      await page.getByRole("radio", { name, exact: true }).check();
-      if (one === null) {
-        // 前に選んだ「プロジェクト」は使えないので、全体に登録する。
-        await expect(project).toBeDisabled();
-        await expect(user).toBeChecked();
-      }
-      for (const [scope, add] of [
-        [user, everywhere],
-        [project, one],
+      const agent = row(page, name);
+      if (name !== "Claude Code") await toggle(page, name);
+      for (const [where, add] of [
+        ["全体", everywhere],
+        ["プロジェクト", one],
       ] as const) {
-        if (add === null) continue;
-        await scope.check();
-        await expect(page.getByText(`${add} ${program}`, { exact: true })).toBeVisible();
-        await page.getByRole("button", { name: "コピー", exact: true }).click();
-        await expect(page.getByRole("button", { name: "コピー済み" })).toBeVisible();
+        await scope(page, where).check();
+        if (add === null) {
+          await expect(agent.getByText("全体にだけ登録できます")).toBeVisible();
+          await expect(agent.getByRole("button", { name: "コピー" })).toBeDisabled();
+          await expect(agent.getByRole("button", { name: /実行/ })).toBeDisabled();
+          continue;
+        }
+        await expect(agent.getByText(`${add} ${program}`, { exact: true })).toBeVisible();
+        await agent.getByRole("button", { name: "コピー", exact: true }).click();
+        // 前に写したものからは、「コピー済み」が消える。
+        await expect(page.getByRole("button", { name: "コピー済み" })).toHaveCount(1);
+        await expect(agent.getByRole("button", { name: "コピー済み" })).toBeVisible();
         await expect.poll(async () => (await app.control()).copied).toBe(`${add} ${program}`);
       }
     }
   });
 
-  test("エージェントと登録先を替えても、箱の大きさと登録先の場所は変わらない", async ({ page }) => {
-    const places = (parts: string) =>
-      page.getByRole("region", { name: "登録" }).evaluate(
-        (section, selector) =>
-          [...section.querySelectorAll(selector)].map((one) => {
-            const { x, y, width, height } = one.getBoundingClientRect();
-            return [x, y, width, height].map(Math.round).join(" ");
-          }),
-        parts,
-      );
-    const [frame, all] = [".group, .segments, .segments label", "label, .command, .mark"];
-    const first = await places(frame);
-    for (const name of ["Codex", "agy", "OpenCode", "Grok", "Claude Code"]) {
-      await page.getByRole("radio", { name, exact: true }).check();
-      expect(await places(frame)).toEqual(first);
-    }
-    const before = await places(all);
-    await page.getByRole("radio", { name: "プロジェクト", exact: true }).check();
-    expect(await places(all)).toEqual(before);
+  test("エージェントは、ほかを閉じずに開け閉めできる", async ({ page }) => {
+    const opened = () => page.locator("details[open] > summary").allTextContents();
+    expect(await opened()).toEqual(["Claude Code"]);
+    await toggle(page, "Codex");
+    await toggle(page, "Grok");
+    expect(await opened()).toEqual(["Claude Code", "Codex", "Grok"]);
+    await toggle(page, "Claude Code");
+    expect(await opened()).toEqual(["Codex", "Grok"]);
+
+    await row(page, "agy").locator("summary").press("Enter");
+    expect(await opened()).toEqual(["Codex", "agy", "Grok"]);
+    await scope(page, "プロジェクト").check();
+    expect(await opened()).toEqual(["Codex", "agy", "Grok"]);
   });
 
-  test("エージェントは、キーでも選べる", async ({ page }) => {
-    await page.getByRole("radio", { name: "Claude Code" }).focus();
-    await page.keyboard.press("ArrowDown");
-    await expect(page.getByText("codex mcp add")).toBeVisible();
-    await expect(page.getByRole("button", { name: "ターミナルで実行" })).toHaveCount(1);
+  test("開け閉めしても登録先を替えても、ほかの部品の幅と高さは変わらない", async ({ page }) => {
+    const sizes = () =>
+      page
+        .getByRole("region", { name: "登録" })
+        .locator(".segments, summary, details[open] .command")
+        .evaluateAll((parts) =>
+          parts.map((one) => {
+            const { x, width, height } = one.getBoundingClientRect();
+            return [x, width, height].map(Math.round).join(" ");
+          }),
+        );
+    const lines = async () => [...new Set(await sizes())].toSorted();
+    const first = await lines();
+    for (const name of ["Codex", "agy", "OpenCode", "Grok"]) await toggle(page, name);
+    expect(await lines()).toEqual(first);
+    await scope(page, "プロジェクト").check();
+    expect(await lines()).toEqual(first);
   });
 
   test("登録用のコマンドを、ターミナルで実行できる", async ({ page, app }) => {
