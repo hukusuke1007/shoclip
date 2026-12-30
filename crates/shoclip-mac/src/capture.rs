@@ -497,13 +497,16 @@ pub(crate) fn everything_but_overlays(
 }
 
 /// 設定など、ほかのアプリの窓と同じ高さに出す自分の窓。重ねて出すものは、どれもこれより手前にある。
+///
+/// 重ねて出す窓も、画面に出るまでは同じ高さとして載る。数えると、枠や停止ボタンが映る。
 fn own_windows(content: &SCShareableContent) -> Retained<NSArray<SCWindow>> {
     let own = i32::try_from(std::process::id()).unwrap_or(0);
     // SAFETY: 今の画面の一覧から取った、有効なオブジェクトだけを使う。
     unsafe {
         let all = content.windows();
         let is_own = |window: &Retained<SCWindow>| {
-            window.windowLayer() == NSNormalWindowLevel
+            window.isOnScreen()
+                && window.windowLayer() == NSNormalWindowLevel
                 && window
                     .owningApplication()
                     .is_some_and(|app| app.processID() == own)
