@@ -13,6 +13,7 @@ use dispatch2::{DispatchQueue, DispatchRetained, DispatchTime};
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, ProtocolObject};
 use objc2::{AnyThread, DefinedClass, define_class, msg_send};
+use objc2_app_kit::NSNormalWindowLevel;
 use objc2_av_foundation::{
     AVAssetWriter, AVAssetWriterInput, AVAssetWriterInputPixelBufferAdaptor, AVAssetWriterStatus,
     AVFileTypeMPEG4, AVMediaTypeVideo, AVVideoAllowFrameReorderingKey, AVVideoAverageBitRateKey,
@@ -30,7 +31,7 @@ use objc2_foundation::{
 use objc2_screen_capture_kit::{
     SCContentFilter, SCFrameStatus, SCRunningApplication, SCShareableContent, SCStream,
     SCStreamConfiguration, SCStreamDelegate, SCStreamFrameInfoStatus, SCStreamOutput,
-    SCStreamOutputType,
+    SCStreamOutputType, SCWindow,
 };
 use shoclip_core::geometry::{Frame, Rect};
 use shoclip_core::trouble::Trouble;
@@ -213,7 +214,7 @@ impl Shared {
         let stream_of = |output: &Output| {
             // SAFETY: どれも、今の画面の一覧から取った有効なオブジェクトを渡す。
             unsafe {
-                let filter = everything_but_us(content, shot.display)?;
+                let filter = everything_but_overlays(content, shot.display)?;
                 let stream = SCStream::initWithFilter_configuration_delegate(
                     SCStream::alloc(),
                     &filter,
@@ -472,8 +473,8 @@ fn remove(file: &Path) {
     }
 }
 
-/// `display` に見えているもの。自分の窓（選択画面、枠、停止ボタン）は外す。
-pub(crate) fn everything_but_us(
+/// `display` に見えているもの。撮るために重ねた自分の窓（選択画面、枠、停止ボタン、知らせ）は外す。
+pub(crate) fn everything_but_overlays(
     content: &SCShareableContent,
     display: u32,
 ) -> Result<Retained<SCContentFilter>, Trouble> {
@@ -489,9 +490,25 @@ pub(crate) fn everything_but_us(
                 SCContentFilter::alloc(),
                 &display,
                 &own_application(content),
-                &NSArray::new(),
+                &own_windows(content),
             ),
         )
+    }
+}
+
+/// 設定など、ほかのアプリの窓と同じ高さに出す自分の窓。重ねて出すものは、どれもこれより手前にある。
+fn own_windows(content: &SCShareableContent) -> Retained<NSArray<SCWindow>> {
+    let own = i32::try_from(std::process::id()).unwrap_or(0);
+    // SAFETY: 今の画面の一覧から取った、有効なオブジェクトだけを使う。
+    unsafe {
+        let all = content.windows();
+        let is_own = |window: &Retained<SCWindow>| {
+            window.windowLayer() == NSNormalWindowLevel
+                && window
+                    .owningApplication()
+                    .is_some_and(|app| app.processID() == own)
+        };
+        NSArray::from_retained_slice(&all.iter().filter(is_own).collect::<Vec<_>>())
     }
 }
 

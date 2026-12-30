@@ -21,7 +21,7 @@ use shoclip_core::geometry::{Frame, Rect, still};
 use shoclip_core::settings::ImageFormat;
 use shoclip_core::trouble::Trouble;
 
-use crate::capture::{Held, describe, everything_but_us};
+use crate::capture::{Held, describe, everything_but_overlays};
 use crate::clipboard::{kind, url};
 use crate::thumbnail::Thumbnail;
 
@@ -37,7 +37,7 @@ const QUALITY: f64 = 0.9;
 /// 撮れないか、書けないとき。
 pub fn take(display: u32, frame: Frame, file: &Path) -> Result<Option<Thumbnail>, Trouble> {
     let screens = screens()?;
-    let filter = everything_but_us(&screens, display)?;
+    let filter = everything_but_overlays(&screens, display)?;
     shoot(&filter, frame, file)
 }
 
@@ -47,7 +47,7 @@ pub fn take(display: u32, frame: Frame, file: &Path) -> Result<Option<Thumbnail>
 /// `display` がないとき。
 pub fn scale(display: u32) -> Result<f64, Trouble> {
     let screens = screens()?;
-    let filter = everything_but_us(&screens, display)?;
+    let filter = everything_but_overlays(&screens, display)?;
     // SAFETY: 値を聞くだけ。
     Ok(f64::from(unsafe { filter.pointPixelScale() }))
 }
