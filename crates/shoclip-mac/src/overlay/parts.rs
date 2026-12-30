@@ -26,9 +26,12 @@ pub(super) struct Color(pub u32);
 impl Color {
     pub const DARK: Self = Self(0x1c_1c1e);
     pub const INK: Self = Self(0xf6_f6f7);
+    pub const BLACK: Self = Self(0x00_0000);
+    pub const WHITE: Self = Self(0xff_ffff);
+    pub const BAD: Self = Self(0x9c_2a12);
+    pub const TRACK: Self = Self(0xc9_cdd3);
     pub const SUB: Self = Self(0xbc_bcc3);
     pub const CONTROL: Self = Self(0x3a_3a3e);
-    pub const CONTROL_HOVER: Self = Self(0x4a_4a4f);
     pub const STOP: Self = Self(0xd4_2a1e);
     pub const STOP_HOVER: Self = Self(0xb9_2015);
     pub const FRAME: Self = Self(0xff_4a3d);
@@ -66,6 +69,12 @@ pub(super) fn label(
     label.setLineBreakMode(NSLineBreakMode::ByTruncatingMiddle);
     label.sizeToFit();
     label
+}
+
+/// VoiceOver が読む名前を付ける。
+pub(super) fn name(view: &NSView, name: &str) {
+    // SAFETY: どの `NSView` も受け取れる、文字列を渡すだけ。
+    let () = unsafe { msg_send![view, setAccessibilityLabel: &*text(name)] };
 }
 
 /// 角の丸い、塗りつぶした面。

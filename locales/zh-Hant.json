@@ -34,27 +34,20 @@
     "saveHere": "儲存在這裡"
   },
   "notice": {
-    "copied": "已拷貝到剪貼板",
-    "saved": "已儲存到「{folder}」",
-    "stopped": "已在 {minutes} 分鐘時停止，並儲存到「{folder}」",
-    "stoppedFull": "磁碟空間不足，已停止並儲存",
-    "fellBack": "無法製作 GIF，已儲存為 MP4",
+    "copied": "已拷貝",
+    "stopped": "已拷貝（{minutes} 分鐘時停止）",
+    "stoppedFull": "已拷貝（空間不足而停止）",
+    "fellBack": "已拷貝（存為 MP4）",
     "converting": "正在轉換為 GIF",
-    "convertingText": "完成後會拷貝到剪貼板",
     "show": "顯示於 Finder",
-    "copyForAgent": "為 AI 代理拷貝",
-    "notSaved": "無法儲存",
-    "notSavedText": "無法寫入「{folder}」",
-    "kept": "擷取的內容仍然保留",
-    "saveElsewhere": "儲存到其他位置⋯",
-    "notTaken": "無法擷取",
-    "lost": "找不到",
-    "lostText": "擷取的內容已不存在",
+    "forAgent": "給 AI 代理",
     "makingFrames": "正在為 AI 代理拷貝",
-    "makingFramesText": "正在從影片中挑選關鍵畫面",
-    "onlyVideo": "無法製作畫面影像，僅拷貝了影片",
-    "forAgent": "可以貼給 AI 代理了",
-    "forAgentText": "影片和 {count} 張畫面影像"
+    "copiedForAgent": "已為 AI 代理拷貝",
+    "onlyVideo": "僅拷貝了影片",
+    "attached": "已附加到 {app}",
+    "notSaved": "無法儲存",
+    "saveElsewhere": "儲存到其他位置⋯",
+    "lost": "找不到"
   },
   "trouble": {
     "noScreen": "找不到顯示器",
@@ -103,6 +96,13 @@
     "later": "稍後",
     "open": "打開系統設定",
     "reopenButton": "重新打開"
+  },
+  "attach": {
+    "title": "自動附加",
+    "allow": "擷取後附加到輸入欄位",
+    "terminal": "也會輸入到 Shell 或 vim",
+    "slack": "Slack 會立即上傳",
+    "needs": "需要「輔助使用」權限"
   },
   "agents": {
     "title": "AI 代理",

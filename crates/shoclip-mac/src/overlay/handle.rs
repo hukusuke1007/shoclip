@@ -1,7 +1,8 @@
-//! 知らせの縮小画像。つかんで、ほかのアプリへドラッグできる。
+//! 知らせの写真。どこをつかんでも、ファイルをほかのアプリへドラッグできる。
 
 use std::cell::RefCell;
 use std::path::PathBuf;
+use std::rc::Rc;
 
 use objc2::rc::Retained;
 use objc2::runtime::{NSObjectProtocol, ProtocolObject};
@@ -9,15 +10,20 @@ use objc2::{
     AnyThread, DefinedClass, MainThreadMarker, MainThreadOnly, Message, define_class, msg_send,
 };
 use objc2_app_kit::{
-    NSCursor, NSDragOperation, NSDraggingContext, NSDraggingItem, NSDraggingSession,
-    NSDraggingSource, NSEvent, NSImageView, NSTrackingAreaOptions,
+    NSAnimationContext, NSCursor, NSDragOperation, NSDraggingContext, NSDraggingItem,
+    NSDraggingSession, NSDraggingSource, NSEvent, NSImage, NSTrackingAreaOptions, NSView,
 };
-use objc2_core_foundation::{CGPoint, CGSize};
-use objc2_foundation::NSArray;
+use objc2_core_foundation::{CGPoint, CGRect, CGSize};
+use objc2_foundation::{NSArray, NSPoint};
 use shoclip_core::geometry::Rect;
 
-use super::parts::{Color, rect, text, track};
+use super::crab::Crab;
+use super::hud::Press;
+use super::parts::{Boxed, name, rect, track};
 use crate::clipboard::url;
+
+/// マウスを載せると浮く高さ。部品の一番上に、この分を空けておく。
+pub(super) const LIFT: f64 = 3.0;
 
 thread_local! {
     /// ドラッグしている間、知らせを片付けても残しておく。
@@ -29,17 +35,41 @@ pub(super) fn is_dragged() -> bool {
     HELD.with_borrow(Option::is_some)
 }
 
+pub(super) struct Offer {
+    pub files: Vec<PathBuf>,
+    pub image: Option<Retained<NSImage>>,
+    /// 写真と、その上に載せるもの
+    pub photo: Retained<Boxed>,
+    /// 写真を差し出しているカニ
+    pub crab: Retained<Crab>,
+    pub tell: Rc<dyn Fn(Press)>,
+}
+
 define_class!(
-    // SAFETY: `NSImageView` を継ぐ決まりを守り、`Drop` も実装しない。
-    #[unsafe(super(NSImageView))]
+    // SAFETY: `NSView` を継ぐ決まりを守り、`Drop` も実装しない。
+    #[unsafe(super(NSView))]
     #[thread_kind = MainThreadOnly]
     #[name = "ShoClipHandle"]
-    #[ivars = Vec<PathBuf>]
+    #[ivars = Offer]
     pub(super) struct Handle;
 
     unsafe impl NSObjectProtocol for Handle {}
 
     impl Handle {
+        #[unsafe(method(isFlipped))]
+        fn is_flipped(&self) -> bool {
+            true
+        }
+
+        /// 載せた札の上でもつかめるようにする。
+        #[unsafe(method_id(hitTest:))]
+        fn hit(&self, at: NSPoint) -> Option<Retained<NSView>> {
+            let CGRect { origin, size } = self.frame();
+            let is_inside = (origin.x..origin.x + size.width).contains(&at.x)
+                && (origin.y..origin.y + size.height).contains(&at.y);
+            is_inside.then(|| self.retain().into_super())
+        }
+
         /// ほかのアプリを使っている間も、1回目のドラッグでつかめる。
         #[unsafe(method(acceptsFirstMouse:))]
         fn accepts_first_mouse(&self, _event: Option<&NSEvent>) -> bool {
@@ -49,13 +79,13 @@ define_class!(
         #[unsafe(method(mouseEntered:))]
         fn entered(&self, _event: &NSEvent) {
             NSCursor::openHandCursor().set();
-            self.light(true);
+            self.lift(true);
         }
 
         #[unsafe(method(mouseExited:))]
         fn exited(&self, _event: &NSEvent) {
             NSCursor::arrowCursor().set();
-            self.light(false);
+            self.lift(false);
         }
 
         /// 何もしない。親に渡すと、続くドラッグが届かない。
@@ -78,27 +108,29 @@ define_class!(
         }
 
         #[unsafe(method(draggingSession:endedAtPoint:operation:))]
-        fn ended(&self, _: &NSDraggingSession, _: CGPoint, _: NSDragOperation) {
+        fn ended(&self, _: &NSDraggingSession, _: CGPoint, done: NSDragOperation) {
+            if done == NSDragOperation::None {
+                self.let_go(false);
+            } else {
+                (self.ivars().tell)(Press::Given);
+            }
             HELD.set(None);
         }
     }
 );
 
 impl Handle {
-    /// `tip` は、`files` をドラッグできることの案内。
-    pub fn new(
-        place: Rect,
-        files: Vec<PathBuf>,
-        tip: &str,
-        mtm: MainThreadMarker,
-    ) -> Retained<Self> {
-        let can_drag = !files.is_empty();
-        let this = Self::alloc(mtm).set_ivars(files);
+    /// `tip` は、ドラッグできることの案内。
+    pub fn new(place: Rect, offer: Offer, tip: &str, mtm: MainThreadMarker) -> Retained<Self> {
+        let can_drag = !offer.files.is_empty();
+        let this = Self::alloc(mtm).set_ivars(offer);
         let handle: Retained<Self> =
-            // SAFETY: `NSImageView` の決まった初期化を呼ぶだけ。
+            // SAFETY: `NSView` の決まった初期化を呼ぶだけ。
             unsafe { msg_send![super(this), initWithFrame: rect(place)] };
+        handle.addSubview(&handle.ivars().photo);
         if can_drag {
-            handle.setToolTip(Some(&text(tip)));
+            // 見た目で伝わるので、案内は VoiceOver にだけ出す。
+            name(&handle, tip);
             track(
                 &handle,
                 NSTrackingAreaOptions::MouseEnteredAndExited
@@ -109,19 +141,35 @@ impl Handle {
         handle
     }
 
-    /// 縁を光らせて、つかめることを示す。
-    fn light(&self, is_lit: bool) {
-        if let Some(layer) = self.layer() {
-            layer.setBorderColor(Some(&Color::INK.ns().CGColor()));
-            layer.setBorderWidth(if is_lit { 2.0 } else { 0.0 });
+    /// 少し浮かせて、つかめることを示す。
+    fn lift(&self, is_up: bool) {
+        let to = CGPoint::new(0.0, if is_up { 0.0 } else { LIFT });
+        NSAnimationContext::beginGrouping();
+        NSAnimationContext::currentContext().setDuration(0.16);
+        // SAFETY: `animator` は、同じクラスのものとして扱える代わりを返す。
+        let photo: Retained<NSView> = unsafe { msg_send![&*self.ivars().photo, animator] };
+        photo.setFrameOrigin(to);
+        NSAnimationContext::endGrouping();
+    }
+
+    /// 写真を渡している間は、カニの手元から消す。
+    fn let_go(&self, is_gone: bool) {
+        self.ivars().photo.setHidden(is_gone);
+        self.ivars().crab.open(is_gone);
+        if let Some(window) = self.window() {
+            window.invalidateShadow();
         }
     }
 
     fn items(&self) -> Vec<Retained<NSDraggingItem>> {
-        let urls = self.ivars().iter().filter_map(|file| url(file));
-        let picture = self.image();
-        let mut place = self.bounds();
-        if let Some(size) = picture.as_ref().map(|picture| picture.size()) {
+        let Offer {
+            files,
+            image,
+            photo,
+            ..
+        } = self.ivars();
+        let mut place = photo.frame();
+        if let Some(size) = image.as_ref().map(|image| image.size()) {
             // 枠いっぱいに渡すと、細長い絵が引き伸ばされる。
             let scale = (place.size.width / size.width).min(place.size.height / size.height);
             let (width, height) = (size.width * scale, size.height * scale);
@@ -129,6 +177,7 @@ impl Handle {
             place.origin.y += (place.size.height - height) / 2.0;
             place.size = CGSize::new(width, height);
         }
+        let urls = files.iter().filter_map(|file| url(file));
         urls.map(|url| {
             let item = NSDraggingItem::initWithPasteboardWriter(
                 NSDraggingItem::alloc(),
@@ -136,7 +185,7 @@ impl Handle {
             );
             // SAFETY: 中身は `NSImage`。
             unsafe {
-                item.setDraggingFrame_contents(place, picture.as_deref().map(AsRef::as_ref));
+                item.setDraggingFrame_contents(place, image.as_deref().map(AsRef::as_ref));
             }
             item
         })
@@ -154,5 +203,6 @@ impl Handle {
             event,
             ProtocolObject::from_ref(self),
         );
+        self.let_go(true);
     }
 }

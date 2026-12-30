@@ -178,6 +178,9 @@ impl App {
         if let Some(is_busy) = body["isBusy"].as_bool() {
             state.is_busy = is_busy;
         }
+        if let Some(can_attach) = body["canAttach"].as_bool() {
+            state.can_attach = can_attach;
+        }
         json!({
             "shortcuts": state.shortcuts,
             "opensAtLogin": state.opens_at_login,
@@ -188,6 +191,7 @@ impl App {
             "opened": state.opened,
             "servesAgents": state.serves_agents,
             "copied": state.copied,
+            "askedAttach": state.asked_attach,
         })
     }
 

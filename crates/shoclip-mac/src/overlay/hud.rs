@@ -1,32 +1,28 @@
-//! 範囲のそばに出す、黒い面。録画中は時間と停止ボタン、止めた後は知らせを出す。
+//! 範囲のそばに出すもの。録画中は時間と停止ボタン、止めた後は知らせ（`card.rs`）を出す。
 
 use std::path::PathBuf;
 use std::rc::Rc;
 
+use objc2::MainThreadMarker;
 use objc2::rc::Retained;
-use objc2::{AnyThread, MainThreadMarker};
 use objc2_app_kit::{
-    NSBezierPath, NSCellImagePosition, NSColor, NSEvent, NSFont, NSImage, NSImageScaling,
-    NSImageView, NSPopUpMenuWindowLevel, NSScreen, NSTextField, NSView,
+    NSBezierPath, NSCellImagePosition, NSColor, NSEvent, NSFont, NSImage, NSImageView,
+    NSPopUpMenuWindowLevel, NSScreen, NSTextField, NSView,
 };
-use objc2_core_foundation::{CGRect, CGSize};
+use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_core_graphics::CGImage;
 use objc2_foundation::NSRect;
 use shoclip_core::geometry::{Point, Rect, Size, beside};
 
+use super::card::card;
+use super::crab::Crab;
 use super::grip::{Grip, Moves, within};
-use super::handle::{Handle, is_dragged};
-use super::parts::{Boxed, Button, Color, Panel, RADIUS, fill, label, png, rect, text};
+use super::handle::is_dragged;
+use super::parts::{Boxed, Button, Color, Panel, fill, label, png, rect, text};
 use super::screen::Screen;
 
 const BAR: f64 = 40.0;
 const PADDING: f64 = 12.0;
-const THUMBNAIL: f64 = 144.0;
-/// 文の幅。言語によって長さが違うので、この間で広げる。
-const TEXT: f64 = 236.0;
-const WIDEST: f64 = 340.0;
-const LINE: f64 = 20.0;
-const BUTTON: f64 = 24.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Press {
@@ -38,6 +34,8 @@ pub enum Press {
     Reveal,
     CopyForAgent,
     SaveElsewhere,
+    /// 写真を、ほかのアプリに渡し終えた
+    Given,
 }
 
 pub enum Content<'a> {
@@ -56,17 +54,33 @@ pub enum Content<'a> {
 #[derive(Default)]
 pub struct Message<'a> {
     pub thumbnail: Option<&'a CGImage>,
-    /// 縮小画像をドラッグしたときに渡すもの
+    /// 動画の長さ
+    pub length: Option<&'a str>,
+    /// 写真をドラッグしたときに渡すもの
     pub files: &'a [PathBuf],
     /// ドラッグできることの案内
     pub tip: &'a str,
+    /// 写真に載せる札の文
     pub title: &'a str,
-    pub text: &'a str,
-    /// 最後の行の、補足
-    pub more: &'a str,
+    pub mood: Mood,
     /// 進み具合。0 から 1
     pub progress: Option<f64>,
-    pub buttons: &'a [(&'a str, Press)],
+    /// 「Finder に表示」の名前。`None` なら、ボタンを出さない
+    pub reveal: Option<&'a str>,
+    /// カニの右に置くボタン
+    pub button: Option<(&'a str, Press)>,
+    /// この文字のボタンが入る幅を、いつも取る。次の知らせに替わったときに、写真が動かない
+    pub room: &'a str,
+}
+
+/// カニの様子。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Mood {
+    #[default]
+    Done,
+    /// 処理中。ハサミを揺らす
+    Busy,
+    Sad,
 }
 
 /// 利用者が動かした窓の場所。次の知らせも、そこに出す。
@@ -84,12 +98,15 @@ pub struct Hud {
     time: Option<Retained<NSTextField>>,
     /// 進み具合と、終わったときの幅
     progress: Option<(Retained<Boxed>, f64)>,
+    /// 処理中のカニ
+    crab: Option<Retained<Crab>>,
 }
 
-struct Made {
-    view: Retained<Grip>,
-    time: Option<Retained<NSTextField>>,
-    progress: Option<(Retained<Boxed>, f64)>,
+pub(super) struct Made {
+    pub view: Retained<Grip>,
+    pub time: Option<Retained<NSTextField>>,
+    pub progress: Option<(Retained<Boxed>, f64)>,
+    pub crab: Option<Retained<Crab>>,
 }
 
 impl Hud {
@@ -106,6 +123,7 @@ impl Hud {
             view,
             time,
             progress,
+            crab,
         } = make(content, press, mtm);
         let size = view.frame().size;
         let size = Size {
@@ -128,7 +146,10 @@ impl Hud {
         }
         let panel = Panel::new(place, NSPopUpMenuWindowLevel, false, mtm);
         panel.setHasShadow(true);
-        panel.catch_mouse();
+        // 知らせの透明な所では、下のアプリを操作できる。
+        if matches!(content, Content::Recording { .. }) {
+            panel.catch_mouse();
+        }
         panel.setContentView(Some(&view));
         panel.orderFrontRegardless();
         Self {
@@ -136,6 +157,7 @@ impl Hud {
             view,
             time,
             progress,
+            crab,
         }
     }
 
@@ -170,7 +192,14 @@ impl Hud {
 
     pub fn set_progress(&self, progress: f64) {
         if let Some((bar, full)) = &self.progress {
-            bar.setFrameSize(CGSize::new(full * progress.clamp(0.0, 1.0), 6.0));
+            bar.setFrameSize(CGSize::new(full * progress.clamp(0.0, 1.0), 4.0));
+        }
+    }
+
+    /// 処理中のカニのハサミを揺らす。`at` は、1回りの中の 0 から 1。
+    pub fn nip(&self, at: f64) {
+        if let Some(crab) = &self.crab {
+            crab.nip(at);
         }
     }
 
@@ -196,6 +225,16 @@ impl Drop for Hud {
 #[must_use]
 pub fn draw(content: &Content<'_>, mtm: MainThreadMarker) -> Option<Vec<u8>> {
     png(&make(content, Rc::new(|_| ()), mtm).view)
+}
+
+/// `x` と `y`（左上から）を押すと受け取る部品の、クラス名。見た目の確認に使う。
+#[must_use]
+pub fn part_at(content: &Content<'_>, x: f64, y: f64, mtm: MainThreadMarker) -> String {
+    let view = make(content, Rc::new(|_| ()), mtm).view;
+    // 親の座標で渡す。親がなければ、左下が原点になる。
+    let part = view.hitTest(CGPoint::new(x, view.frame().size.height - y));
+    part.map(|part| part.class().name().to_string_lossy().into_owned())
+        .unwrap_or_default()
 }
 
 fn make(content: &Content<'_>, press: Rc<dyn Fn(Press)>, mtm: MainThreadMarker) -> Made {
@@ -266,6 +305,7 @@ fn bar(
         view,
         time: Some(clock),
         progress: None,
+        crab: None,
     }
 }
 
@@ -278,108 +318,4 @@ fn square() -> Retained<NSImage> {
         objc2::runtime::Bool::YES
     });
     NSImage::imageWithSize_flipped_drawingHandler(CGSize::new(16.0, 12.0), true, &draw)
-}
-
-fn card(message: &Message<'_>, press: &Rc<dyn Fn(Press)>, mtm: MainThreadMarker) -> Made {
-    let view = Grip::new(Rect::new(0.0, 0.0, 0.0, 0.0), Moves::Window, mtm);
-    let mut x = PADDING;
-    let mut height: f64 = 0.0;
-
-    if let Some(image) = message.thumbnail {
-        let tall = thumbnail(image, message, x, &view, mtm);
-        height = height.max(tall);
-        x += THUMBNAIL + PADDING;
-    }
-
-    let (plain, strong) = (
-        NSFont::systemFontOfSize(13.0),
-        NSFont::systemFontOfSize_weight(13.0, 0.3),
-    );
-    let says = [
-        (message.title, &strong, Color::INK),
-        (message.text, &plain, Color::INK),
-        (message.more, &plain, Color::SUB),
-    ];
-    let needed = says.iter().map(|(line, font, color)| {
-        // 文字の左右の余白は、下で枠を広げて入れる。
-        label(line, font, *color, mtm).frame().size.width.ceil() - 4.0
-    });
-    let wide = needed.fold(TEXT, f64::max).min(WIDEST);
-    let lines = says.iter().filter(|(line, ..)| !line.is_empty());
-    #[allow(clippy::cast_precision_loss)]
-    let count = lines.clone().count() as f64 + if message.progress.is_some() { 1.0 } else { 0.0 };
-    let buttons = message.buttons.iter().map(|(title, what)| {
-        let (press, what) = (press.clone(), *what);
-        Button::new(
-            title,
-            (Color::CONTROL, Color::CONTROL_HOVER),
-            move || press(what),
-            mtm,
-        )
-    });
-    let buttons: Vec<_> = buttons.collect();
-    #[allow(clippy::cast_precision_loss)]
-    let stacked = buttons.len() as f64 * (BUTTON + 8.0) - 8.0;
-    height = height.max(count * LINE).max(stacked);
-
-    let mut y = PADDING + (height - count * LINE) / 2.0;
-    let mut progress = None;
-    for (at, (line, font, color)) in lines.enumerate() {
-        let part = label(line, font, *color, mtm);
-        part.setFrame(rect(Rect::new(x - 2.0, y + 2.0, wide + 4.0, 17.0)));
-        view.addSubview(&part);
-        y += LINE;
-        if let Some(value) = message.progress.filter(|_| at == 0) {
-            let track = Boxed::new(Rect::new(x, y + 7.0, wide, 6.0), mtm);
-            fill(&track, &Color::CONTROL.ns(), 3.0);
-            let done = Boxed::new(Rect::new(0.0, 0.0, wide * value, 6.0), mtm);
-            fill(&done, &Color::INK.ns(), 3.0);
-            track.addSubview(&done);
-            view.addSubview(&track);
-            progress = Some((done, wide));
-            y += LINE;
-        }
-    }
-    x += wide + PADDING;
-
-    if let Some(width) = buttons.iter().map(|button| button.width()).reduce(f64::max) {
-        let mut y = PADDING + (height - stacked) / 2.0;
-        for button in &buttons {
-            button.setFrame(rect(Rect::new(x, y, width, BUTTON)));
-            view.addSubview(button);
-            y += BUTTON + 8.0;
-        }
-        x += width + PADDING;
-    }
-    view.setFrameSize(CGSize::new(x, height + PADDING * 2.0));
-    fill(&view, &Color::DARK.ns(), PADDING);
-    Made {
-        view,
-        time: None,
-        progress,
-    }
-}
-
-fn thumbnail(
-    image: &CGImage,
-    message: &Message<'_>,
-    x: f64,
-    view: &NSView,
-    mtm: MainThreadMarker,
-) -> f64 {
-    #[allow(clippy::cast_precision_loss)]
-    let ratio = CGImage::height(Some(image)) as f64 / CGImage::width(Some(image)).max(1) as f64;
-    // 縦長の範囲では、高さを抑えて中央に置く。
-    let tall = (THUMBNAIL * ratio).round().clamp(56.0, 92.0);
-    let place = Rect::new(x, PADDING, THUMBNAIL, tall);
-    let part = Handle::new(place, message.files.to_vec(), message.tip, mtm);
-    let picture = NSImage::initWithCGImage_size(NSImage::alloc(), image, CGSize::new(0.0, 0.0));
-    part.setImage(Some(&picture));
-    part.setImageScaling(NSImageScaling::ScaleProportionallyUpOrDown);
-    fill(&part, &NSColor::blackColor(), RADIUS);
-    if let Some(layer) = part.layer() {
-        layer.setMasksToBounds(true);
-    }
-    view.addSubview(&part);
-    tall
 }

@@ -1,5 +1,6 @@
 //! 範囲の計算、録画の状態の遷移、設定の型。入出力をしない。
 
+pub mod attach;
 pub mod geometry;
 pub mod language;
 pub mod limits;

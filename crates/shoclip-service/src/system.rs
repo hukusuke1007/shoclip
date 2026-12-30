@@ -58,6 +58,12 @@ pub trait System: Send + Sync {
     /// # Errors
     /// 受付を作れないとき。
     fn serve_agents(&self, allows: bool) -> Result<(), String>;
+    /// 入力欄への添付に要る「アクセシビリティ」を許されているか。
+    fn can_attach(&self) -> bool;
+    /// 「アクセシビリティ」の許可を macOS に頼む。
+    fn ask_attach(&self);
+    /// システム設定の「アクセシビリティ」を開く。
+    fn open_attach(&self);
     /// 動いているプログラムの場所。
     fn program(&self) -> Option<PathBuf>;
     /// クリップボードに文字を入れる。

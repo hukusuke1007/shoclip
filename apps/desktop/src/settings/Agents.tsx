@@ -5,6 +5,9 @@ import { useTexts } from "../texts";
 const AGENTS: { agent: Agent; name: string }[] = [
   { agent: "claude", name: "Claude Code" },
   { agent: "codex", name: "Codex" },
+  { agent: "agy", name: "agy" },
+  { agent: "open-code", name: "OpenCode" },
+  { agent: "grok", name: "Grok" },
 ];
 
 interface Props {
@@ -29,8 +32,8 @@ export function Agents({ allows, onChange }: Props) {
       </label>
       {allows && (
         <>
-          <span className="name">{agents.command}</span>
-          <div className="links">
+          <span className="name top">{agents.command}</span>
+          <div className="links agents">
             {AGENTS.map(({ agent, name }) => (
               <button key={agent} type="button" onClick={() => mutate(agent)}>
                 {name}

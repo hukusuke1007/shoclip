@@ -229,6 +229,15 @@ impl Service {
                 Ok(())
             })?,
             Request::SetAgents { allows } => self.set_agents(allows)?,
+            Request::SetAttach { attaches } => self.set_attach(attaches)?,
+            Request::SetAttachTo { place, attaches } => self.change(|settings| {
+                settings.set_attach_to(place, attaches);
+                Ok(())
+            })?,
+            Request::AllowAttach => {
+                self.system.open_attach();
+                return Ok(Value::Null);
+            }
             Request::CopyCommand { agent } => {
                 let program = self.system.program().ok_or(Failure::NotAllowed)?;
                 self.system.copy_text(&agent.command(&program));
@@ -281,6 +290,7 @@ impl Service {
 
     fn view(&self) -> Value {
         let opens_at_login = self.system.opens_at_login();
+        let can_attach = self.system.can_attach();
         let shown = self.language();
         let state = self.state();
         let settings = &state.record.settings;
@@ -304,6 +314,9 @@ impl Service {
             "shownLanguage": shown,
             "checksUpdates": settings.check_updates,
             "allowsAgents": settings.allows_agents,
+            "attaches": settings.attaches,
+            "attachTo": settings.attach_to(),
+            "canAttach": can_attach,
             "version": self.system.version(),
         })
     }
@@ -332,6 +345,17 @@ impl Service {
             let _ = serve(!allows);
         }
         changed
+    }
+
+    fn set_attach(&self, attaches: bool) -> Result<(), Failure> {
+        self.change(|settings| {
+            settings.attaches = attaches;
+            Ok(())
+        })?;
+        if attaches && !self.system.can_attach() {
+            self.system.ask_attach();
+        }
+        Ok(())
     }
 
     fn set_folder(&self, kind: Kind, folder: Folder) -> Result<(), Failure> {

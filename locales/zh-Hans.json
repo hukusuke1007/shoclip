@@ -34,27 +34,20 @@
     "saveHere": "保存到这里"
   },
   "notice": {
-    "copied": "已拷贝到剪贴板",
-    "saved": "已保存到“{folder}”",
-    "stopped": "已在 {minutes} 分钟时停止，并保存到“{folder}”",
-    "stoppedFull": "磁盘空间不足，已停止并保存",
-    "fellBack": "无法制作 GIF，已保存为 MP4",
+    "copied": "已拷贝",
+    "stopped": "已拷贝（{minutes} 分钟时停止）",
+    "stoppedFull": "已拷贝（空间不足而停止）",
+    "fellBack": "已拷贝（存为 MP4）",
     "converting": "正在转换为 GIF",
-    "convertingText": "完成后会拷贝到剪贴板",
     "show": "在访达中显示",
-    "copyForAgent": "为智能体拷贝",
-    "notSaved": "无法保存",
-    "notSavedText": "无法写入“{folder}”",
-    "kept": "截取的内容仍然保留",
-    "saveElsewhere": "保存到其他位置…",
-    "notTaken": "无法截取",
-    "lost": "未找到",
-    "lostText": "截取的内容已不存在",
+    "forAgent": "给智能体",
     "makingFrames": "正在为智能体拷贝",
-    "makingFramesText": "正在从视频中挑选关键画面",
-    "onlyVideo": "无法制作画面图像，仅拷贝了视频",
-    "forAgent": "可以粘贴给智能体了",
-    "forAgentText": "视频和 {count} 张画面图像"
+    "copiedForAgent": "已为智能体拷贝",
+    "onlyVideo": "仅拷贝了视频",
+    "attached": "已附加到 {app}",
+    "notSaved": "无法保存",
+    "saveElsewhere": "保存到其他位置…",
+    "lost": "未找到"
   },
   "trouble": {
     "noScreen": "找不到显示器",
@@ -103,6 +96,13 @@
     "later": "以后",
     "open": "打开系统设置",
     "reopenButton": "重新打开"
+  },
+  "attach": {
+    "title": "自动附加",
+    "allow": "截取后附加到输入框",
+    "terminal": "也会输入到 Shell 或 vim",
+    "slack": "Slack 会立即上传",
+    "needs": "需要“辅助功能”权限"
   },
   "agents": {
     "title": "智能体",

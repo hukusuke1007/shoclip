@@ -5,7 +5,7 @@
 
 use std::io::{BufRead, stdin};
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Instant;
 
 use dispatch2::DispatchQueue;
@@ -13,8 +13,10 @@ use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::NSPasteboard;
 use objc2_foundation::NSString;
+use shoclip_core::attach::Place;
 use shoclip_core::geometry::{Point, Rect};
 use shoclip_core::session::{Event, Kind};
+use shoclip_mac::field::Target;
 use shoclip_mac::overlay::{Choice, Press, Screen, stay_behind};
 
 use shoclip_service::{Request, Service};
@@ -29,6 +31,20 @@ pub fn root() -> Option<PathBuf> {
 
 pub fn pasteboard() -> Retained<NSPasteboard> {
     NSPasteboard::pasteboardWithName(&NSString::from_str("app.product.shoclip.drive"))
+}
+
+/// 手前にあることにするアプリ。使っている人のアプリには、キーを送らない。
+static FRONT: Mutex<Option<Target>> = Mutex::new(None);
+
+pub fn front() -> Option<Target> {
+    *FRONT.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn attach(app: &AppHandle, attaches: bool) {
+    let service = app.state::<Arc<Service>>();
+    if service.handle(Request::SetAttach { attaches }).is_err() {
+        println!("変えられない");
+    }
 }
 
 fn allow_agents(app: &AppHandle, allows: bool) {
@@ -80,6 +96,17 @@ pub fn start() -> bool {
                 "general" => Signal::Show(windows::show_general),
                 "about" => Signal::Show(windows::show_about),
                 "permission" => Signal::Show(windows::show_permission),
+                "front" => {
+                    let pid = words.get(1).and_then(|one| one.parse().ok());
+                    let target = pid.map(|pid| Target {
+                        pid,
+                        place: Place::T3Code,
+                    });
+                    *FRONT.lock().unwrap_or_else(PoisonError::into_inner) = target;
+                    continue;
+                }
+                "attach-on" => Signal::Show(|app| attach(app, true)),
+                "attach-off" => Signal::Show(|app| attach(app, false)),
                 "agents-on" => Signal::Show(|app| allow_agents(app, true)),
                 "agents-off" => Signal::Show(|app| allow_agents(app, false)),
                 "hide" => Signal::Show(|app| {

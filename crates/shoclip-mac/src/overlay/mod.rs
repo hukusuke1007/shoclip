@@ -3,6 +3,8 @@
 //! WebView を使わず AppKit で描く。ショートカットを押してすぐ出せて、待っている間のメモリも要らない。
 //! どの窓も、使っているアプリからフォーカスを奪わない。奪うと、止めた後の ⌘V がそのアプリに届かない。
 
+mod card;
+mod crab;
 mod frame;
 mod grip;
 mod handle;
@@ -12,12 +14,14 @@ mod screen;
 mod selection;
 
 pub use frame::Frame;
-pub use hud::{Content, Hud, Message, Press, Spot};
+pub use hud::{Content, Hud, Message, Mood, Press, Spot};
 pub use screen::Screen;
 pub use selection::{Choice, Selection};
 
 #[doc(hidden)]
 pub use hud::draw as draw_hud;
+#[doc(hidden)]
+pub use hud::part_at;
 #[doc(hidden)]
 pub use parts::stay_behind;
 #[doc(hidden)]

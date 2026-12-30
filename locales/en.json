@@ -34,27 +34,20 @@
     "saveHere": "Save Here"
   },
   "notice": {
-    "copied": "Copied to clipboard",
-    "saved": "Saved to {folder}",
-    "stopped": "Stopped at {minutes} min, saved to {folder}",
-    "stoppedFull": "Stopped and saved: low disk space",
-    "fellBack": "Couldn’t make a GIF, saved as MP4",
+    "copied": "Copied",
+    "stopped": "Copied, stopped at {minutes} min",
+    "stoppedFull": "Copied, stopped: low disk space",
+    "fellBack": "Copied as MP4",
     "converting": "Converting to GIF",
-    "convertingText": "It’ll be copied when it’s done",
     "show": "Show in Finder",
-    "copyForAgent": "Copy for Agent",
-    "notSaved": "Couldn’t save",
-    "notSavedText": "Can’t write to {folder}",
-    "kept": "Your capture hasn’t been lost",
-    "saveElsewhere": "Save Elsewhere…",
-    "notTaken": "Couldn’t capture",
-    "lost": "Not found",
-    "lostText": "The capture no longer exists",
+    "forAgent": "For agent",
     "makingFrames": "Copying for agent",
-    "makingFramesText": "Picking key frames from the video",
-    "onlyVideo": "Video only: couldn’t make frame images",
-    "forAgent": "Ready to paste into your agent",
-    "forAgentText": "Video + frame images: {count}"
+    "copiedForAgent": "Copied for agent",
+    "onlyVideo": "Copied video only",
+    "attached": "Attached in {app}",
+    "notSaved": "Couldn’t save",
+    "saveElsewhere": "Save Elsewhere…",
+    "lost": "Not found"
   },
   "trouble": {
     "noScreen": "The display wasn’t found",
@@ -103,6 +96,13 @@
     "later": "Later",
     "open": "Open System Settings",
     "reopenButton": "Reopen"
+  },
+  "attach": {
+    "title": "Auto-attach",
+    "allow": "Attach to the focused input",
+    "terminal": "Also pastes into a shell or vim",
+    "slack": "Slack uploads it right away",
+    "needs": "Needs Accessibility access"
   },
   "agents": {
     "title": "Agents",

@@ -45,8 +45,20 @@ pub fn frame_at(video: &Path, seconds: f64, side: Option<f64>) -> Option<Retaine
     }
 }
 
+/// 動画の長さ（秒）。
+fn length(video: &Path) -> Option<f64> {
+    let url = url(video)?;
+    // SAFETY: 引数はどれも有効なオブジェクト。
+    let seconds = unsafe {
+        AVURLAsset::URLAssetWithURL_options(&url, None)
+            .duration()
+            .seconds()
+    };
+    seconds.is_finite().then_some(seconds)
+}
+
 /// 縮小画像の長いほうの辺。2倍の画面で、知らせの幅に足りる。
-const SIDE: f64 = 224.0;
+const SIDE: f64 = 432.0;
 
 /// 長いほうの辺を `side` までに縮めて読む。元が小さければ、そのまま。
 fn small(file: &Path, side: f64) -> Option<CFRetained<CGImage>> {
@@ -73,7 +85,11 @@ pub fn preview(file: &Path, to: &Path) -> bool {
 
 /// 知らせに出す、小さな1枚目。
 #[derive(Clone)]
-pub struct Thumbnail(Retained<CGImage>);
+pub struct Thumbnail {
+    image: Retained<CGImage>,
+    /// 動画の長さ
+    seconds: Option<f64>,
+}
 
 // SAFETY: `CGImage` は作った後に変わらず、どのスレッドからも読める。
 unsafe impl Send for Thumbnail {}
@@ -84,9 +100,11 @@ impl Thumbnail {
     pub fn of(file: &Path) -> Option<Self> {
         let is_video = file.extension().is_some_and(|kind| kind == "mp4");
         if is_video {
-            frame_at(file, 0.0, Some(SIDE)).map(Self)
+            let image = frame_at(file, 0.0, Some(SIDE))?;
+            let seconds = length(file);
+            Some(Self { image, seconds })
         } else {
-            small(file, SIDE).map(|image| Self(image.into()))
+            small(file, SIDE).map(|image| Self::still(image.into()))
         }
     }
 
@@ -103,12 +121,24 @@ impl Thumbnail {
         paint(&canvas, || {
             bitmap.drawInRect(all);
         })?;
-        canvas.CGImage().map(Self)
+        canvas.CGImage().map(Self::still)
+    }
+
+    const fn still(image: Retained<CGImage>) -> Self {
+        Self {
+            image,
+            seconds: None,
+        }
     }
 
     #[must_use]
     pub fn image(&self) -> &CGImage {
-        &self.0
+        &self.image
+    }
+
+    #[must_use]
+    pub const fn seconds(&self) -> Option<f64> {
+        self.seconds
     }
 }
 
@@ -130,7 +160,7 @@ mod tests {
 
         let thumbnail = Thumbnail::of(&file).unwrap();
         let image = Some(thumbnail.image());
-        assert_eq!((CGImage::width(image), CGImage::height(image)), (224, 112));
+        assert_eq!((CGImage::width(image), CGImage::height(image)), (432, 216));
         assert!(Thumbnail::of(&root.path().join("ない.png")).is_none());
     }
 }

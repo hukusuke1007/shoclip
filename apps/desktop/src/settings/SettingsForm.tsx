@@ -13,6 +13,7 @@ import {
 import { LANGUAGES, type Language, useTexts } from "../texts";
 import { About } from "./About";
 import { Agents } from "./Agents";
+import { Attach } from "./Attach";
 import { type Choice, Popup } from "./Popup";
 import { ShortcutField } from "./ShortcutField";
 import { type Keys, refusalText } from "./text";
@@ -216,6 +217,12 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
             </label>
             {note("set-login")}
           </section>
+          <Attach
+            settings={settings}
+            onChange={(attaches) => send({ type: "set-attach", attaches })}
+            onPlace={(place, attaches) => send({ type: "set-attach-to", place, attaches })}
+          />
+          {note("set-attach", "set-attach-to")}
           <Agents
             allows={settings.allowsAgents}
             onChange={(allows) => send({ type: "set-agents", allows })}

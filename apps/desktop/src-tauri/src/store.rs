@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use shoclip_core::geometry::{Frame, gif_size};
 use shoclip_core::session::Kind;
-use shoclip_core::settings::{Folder, Format, ImageFormat};
+use shoclip_core::settings::{Format, ImageFormat};
 use shoclip_core::trouble::Trouble;
 use shoclip_mac::capture::Shot;
 use shoclip_mac::clipboard::{self, Picture};
@@ -57,11 +57,7 @@ impl Clip {
     }
 }
 
-pub struct Stored {
-    /// 保存先の名前
-    pub folder: String,
-    pub result: Result<Saved, Unsaved>,
-}
+pub type Stored = Result<Saved, Unsaved>;
 
 pub struct Saved {
     pub clip: Clip,
@@ -122,8 +118,7 @@ fn place(service: &Service, unsaved: Unsaved, fell_back: bool) -> Stored {
         Kind::Video
     };
     let settings = service.settings();
-    let folder = settings.folder(kind);
-    let result = match service.place(&unsaved.file, folder, &unsaved.stem) {
+    match service.place(&unsaved.file, settings.folder(kind), &unsaved.stem) {
         Ok(file) => Ok(Saved {
             clip: Clip::new(file, unsaved.thumbnail),
             fell_back,
@@ -132,10 +127,6 @@ fn place(service: &Service, unsaved: Unsaved, fell_back: bool) -> Stored {
             eprintln!("保存できませんでした: {}", error.0);
             Err(unsaved)
         }
-    };
-    Stored {
-        folder: service.texts().folder(folder),
-        result,
     }
 }
 
@@ -167,18 +158,16 @@ pub fn is_image(file: &Path) -> bool {
 
 /// 別の場所に移した結果。
 pub struct Moved {
-    pub folder: String,
     /// 移し終えたか、もうなくなっていた、元のファイル
     pub done: Vec<PathBuf>,
     /// 最後に移したもの
     pub last: Option<Clip>,
-    /// 移せなかったものの縮小画像
-    pub failed: Option<Option<Thumbnail>>,
+    /// 移せなかったもの
+    pub failed: Option<Unsaved>,
 }
 
 pub fn move_all(service: &Service, unsaved: &[Unsaved], folder: &Path) -> Moved {
     let mut moved = Moved {
-        folder: service.texts().folder(&Folder::Other(folder.into())),
         done: Vec::new(),
         last: None,
         failed: None,
@@ -196,7 +185,7 @@ pub fn move_all(service: &Service, unsaved: &[Unsaved], folder: &Path) -> Moved 
             }
             Err(error) => {
                 eprintln!("保存できませんでした: {}", error.0);
-                moved.failed = Some(one.thumbnail.clone());
+                moved.failed = Some(one.clone());
             }
         }
     }

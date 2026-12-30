@@ -34,27 +34,20 @@
     "saveHere": "Salvar Aqui"
   },
   "notice": {
-    "copied": "Copiado para a área de transferência",
-    "saved": "Salvo em {folder}",
-    "stopped": "Parado em {minutes} min, salvo em {folder}",
-    "stoppedFull": "Parado e salvo: pouco espaço em disco",
-    "fellBack": "Não foi possível criar o GIF, salvo como MP4",
+    "copied": "Copiado",
+    "stopped": "Copiado, parou em {minutes} min",
+    "stoppedFull": "Copiado, parou: pouco espaço",
+    "fellBack": "Copiado como MP4",
     "converting": "Convertendo para GIF",
-    "convertingText": "Será copiado quando terminar",
     "show": "Mostrar no Finder",
-    "copyForAgent": "Copiar para Agente de IA",
+    "forAgent": "Para o agente",
+    "makingFrames": "Copiando para o agente",
+    "copiedForAgent": "Copiado para o agente",
+    "onlyVideo": "Só o vídeo copiado",
+    "attached": "Anexado no {app}",
     "notSaved": "Não foi possível salvar",
-    "notSavedText": "Não é possível gravar em {folder}",
-    "kept": "Sua captura não foi perdida",
     "saveElsewhere": "Salvar em Outro Lugar…",
-    "notTaken": "Não foi possível capturar",
-    "lost": "Não encontrado",
-    "lostText": "A captura não existe mais",
-    "makingFrames": "Copiando para agente de IA",
-    "makingFramesText": "Escolhendo os quadros principais do vídeo",
-    "onlyVideo": "Só o vídeo: não foi possível extrair quadros",
-    "forAgent": "Pronto para colar no seu agente de IA",
-    "forAgentText": "Vídeo + imagens de quadros: {count}"
+    "lost": "Não encontrado"
   },
   "trouble": {
     "noScreen": "A tela não foi encontrada",
@@ -103,6 +96,13 @@
     "later": "Mais Tarde",
     "open": "Abrir Ajustes do Sistema",
     "reopenButton": "Reabrir"
+  },
+  "attach": {
+    "title": "Anexar automaticamente",
+    "allow": "Anexar ao campo em foco",
+    "terminal": "Também cola em shell ou vim",
+    "slack": "O Slack envia na hora",
+    "needs": "Requer acesso de Acessibilidade"
   },
   "agents": {
     "title": "Agentes",

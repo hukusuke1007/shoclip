@@ -31,7 +31,10 @@ fn the_first_settings_are_the_ones_we_promised() {
             "shortcut": "⇧⌘7", "hasShortcut": true,
             "imageShortcut": "⇧⌘6", "hasImageShortcut": true, "opensAtLogin": false,
             "language": null, "shownLanguage": "en",
-            "checksUpdates": true, "allowsAgents": false, "version": "0.1.0",
+            "checksUpdates": true, "allowsAgents": false,
+            "attaches": false, "canAttach": false,
+            "attachTo": ["t3-code", "cmux", "ghostty", "grok-build", "vs-code"],
+            "version": "0.1.0",
         })
     );
 }
@@ -53,6 +56,9 @@ fn settings_survive_a_restart() {
         json!({"type": "set-language", "language": "zh-Hant"}),
         json!({"type": "set-check-updates", "checks": false}),
         json!({"type": "set-agents", "allows": true}),
+        json!({"type": "set-attach", "attaches": true}),
+        json!({"type": "set-attach-to", "place": "slack", "attaches": true}),
+        json!({"type": "set-attach-to", "place": "cmux", "attaches": false}),
     ] {
         ask(&service, request).unwrap();
     }
@@ -67,7 +73,10 @@ fn settings_survive_a_restart() {
             "shortcut": "⇧⌘R", "hasShortcut": true,
             "imageShortcut": "⇧⌘6", "hasImageShortcut": true, "opensAtLogin": true,
             "language": "zh-Hant", "shownLanguage": "zh-Hant",
-            "checksUpdates": false, "allowsAgents": true, "version": "0.1.0",
+            "checksUpdates": false, "allowsAgents": true,
+            "attaches": true, "canAttach": false,
+            "attachTo": ["t3-code", "ghostty", "grok-build", "vs-code", "slack"],
+            "version": "0.1.0",
         })
     );
     assert_eq!(fake.state().shortcuts, ["⇧⌘R", "⇧⌘6"]);

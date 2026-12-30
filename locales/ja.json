@@ -34,27 +34,20 @@
     "saveHere": "ここに保存"
   },
   "notice": {
-    "copied": "クリップボードに入りました",
-    "saved": "「{folder}」に保存しました",
-    "stopped": "{minutes}分で止め、「{folder}」に保存しました",
-    "stoppedFull": "ディスクの空きが少ないので、止めて保存しました",
-    "fellBack": "GIF にできず、MP4 で保存しました",
+    "copied": "コピー済み",
+    "stopped": "コピー済み（{minutes}分で停止）",
+    "stoppedFull": "コピー済み（空き不足で停止）",
+    "fellBack": "コピー済み（MP4 で保存）",
     "converting": "GIF に変換中",
-    "convertingText": "終わるとクリップボードに入ります",
     "show": "Finder に表示",
-    "copyForAgent": "エージェント用にコピー",
-    "notSaved": "保存できませんでした",
-    "notSavedText": "「{folder}」に書き込めません",
-    "kept": "撮ったものは残っています",
-    "saveElsewhere": "別の場所に保存…",
-    "notTaken": "撮れませんでした",
-    "lost": "見つかりませんでした",
-    "lostText": "撮ったものは、もう残っていません",
+    "forAgent": "エージェント用",
     "makingFrames": "エージェント用にコピー中",
-    "makingFramesText": "動画から、変わった所のコマを選んでいます",
-    "onlyVideo": "コマの画像を作れず、動画だけが入りました",
-    "forAgent": "エージェントに貼り付けられます",
-    "forAgentText": "動画と、コマの画像 {count}枚が入りました"
+    "copiedForAgent": "エージェント用にコピー済み",
+    "onlyVideo": "動画だけコピー済み",
+    "attached": "{app} に添付済み",
+    "notSaved": "保存できませんでした",
+    "saveElsewhere": "別の場所に保存…",
+    "lost": "見つかりませんでした"
   },
   "trouble": {
     "noScreen": "ディスプレイが見つかりません",
@@ -103,6 +96,13 @@
     "later": "あとで",
     "open": "システム設定を開く",
     "reopenButton": "開き直す"
+  },
+  "attach": {
+    "title": "自動で添付",
+    "allow": "撮ったら入力欄に添付",
+    "terminal": "シェルや vim にも入ります",
+    "slack": "Slack には、すぐ送られます",
+    "needs": "「アクセシビリティ」の許可が必要"
   },
   "agents": {
     "title": "エージェント",

@@ -29,6 +29,11 @@ export interface Settings {
   checksUpdates: boolean;
   /** エージェントが MCP で撮ることを許しているか */
   allowsAgents: boolean;
+  /** 撮ったら、使っているアプリの入力欄に添付するか */
+  attaches: boolean;
+  attachTo: AttachPlace[];
+  /** 添付に要る「アクセシビリティ」を許されているか */
+  canAttach: boolean;
   version: string;
 }
 
@@ -46,7 +51,10 @@ export interface Update {
 
 export type UpdateRequest = { type: "update" | "check-update" | "install-update" };
 
-export type Agent = "claude" | "codex";
+export type Agent = "claude" | "codex" | "agy" | "open-code" | "grok";
+
+/** 添付できるアプリ */
+export type AttachPlace = "t3-code" | "cmux" | "ghostty" | "grok-build" | "vs-code" | "slack";
 
 export type Link = "github" | "x" | "license";
 
@@ -74,7 +82,9 @@ export type SettingsRequest =
   | { type: "set-login"; opens: boolean }
   | { type: "set-language"; language: Language | null }
   | { type: "set-check-updates"; checks: boolean }
-  | { type: "set-agents"; allows: boolean };
+  | { type: "set-agents"; allows: boolean }
+  | { type: "set-attach"; attaches: boolean }
+  | { type: "set-attach-to"; place: AttachPlace; attaches: boolean };
 
 type PermissionRequest = { type: "ask-permission" | "reopen" | "later" };
 
@@ -102,6 +112,10 @@ export const openLink = (link: Link) =>
 /** MCP の登録用のコマンドを、クリップボードに入れる。 */
 export const copyCommand = (agent: Agent) =>
   invoke<null>("call", { request: { type: "copy-command", agent } });
+
+/** システム設定の「アクセシビリティ」を開く。 */
+export const openAttachPermission = () =>
+  invoke<null>("call", { request: { type: "allow-attach" } });
 
 /** 窓の高さを、中身に合わせる。`ref` に渡す。 */
 export function fitWindow(element: HTMLElement | null) {

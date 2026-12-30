@@ -36,6 +36,10 @@ pub struct State {
     pub is_busy: bool,
     /// エージェントからの頼みごとを受け付けているか
     pub serves_agents: bool,
+    /// 「アクセシビリティ」を許しているか
+    pub can_attach: bool,
+    /// 「アクセシビリティ」の許可を頼まれた数
+    pub asked_attach: u32,
     /// クリップボードの文字
     pub copied: String,
     pub installed: Vec<String>,
@@ -169,6 +173,15 @@ impl System for Fake {
     fn serve_agents(&self, allows: bool) -> Result<(), String> {
         self.state().serves_agents = allows;
         Ok(())
+    }
+    fn can_attach(&self) -> bool {
+        self.state().can_attach
+    }
+    fn ask_attach(&self) {
+        self.state().asked_attach += 1;
+    }
+    fn open_attach(&self) {
+        self.state().opened.push("アクセシビリティ");
     }
     fn program(&self) -> Option<PathBuf> {
         Some("/Applications/ShoClip.app/Contents/MacOS/shoclip".into())

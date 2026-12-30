@@ -15,10 +15,12 @@ export function App() {
     setPage(`#${pane}`);
     location.hash = pane;
   };
-  const { data: settings } = useQuery({
+  const { data: settings, refetch } = useQuery({
     queryKey: ["settings"],
     queryFn: () => askSettings({ type: "settings" }),
   });
+  // システム設定で許可して戻ってきたら、すぐ反映する。
+  useEventListener("focus", () => void refetch());
   if (!settings) return null;
 
   return (

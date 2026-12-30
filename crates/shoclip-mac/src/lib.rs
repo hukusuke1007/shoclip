@@ -4,6 +4,7 @@
 pub mod capture;
 pub mod clipboard;
 pub mod disk;
+pub mod field;
 pub mod gif;
 pub mod menu_bar;
 pub mod overlay;

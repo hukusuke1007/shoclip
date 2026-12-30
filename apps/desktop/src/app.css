@@ -220,9 +220,32 @@ h2 + .check {
   accent-color: var(--action);
 }
 
+.form .aside,
+.places {
+  grid-column: 2;
+}
+.places {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  column-gap: 20px;
+}
+.form .places .check {
+  grid-column: auto;
+  margin-top: 0;
+}
+
 .links {
   display: flex;
   gap: 8px;
+}
+/* 2段に分けて並べる。見出しは1段目に揃える。 */
+.agents {
+  flex-wrap: wrap;
+  max-width: 212px;
+}
+.form .top {
+  align-self: start;
+  line-height: 24px;
 }
 .form .about {
   grid-template-columns: 1fr;

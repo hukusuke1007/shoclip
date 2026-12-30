@@ -34,27 +34,20 @@
     "saveHere": "Salva qui"
   },
   "notice": {
-    "copied": "Copiato negli appunti",
-    "saved": "Salvato in {folder}",
-    "stopped": "Interrotto a {minutes} min, salvato in {folder}",
-    "stoppedFull": "Interrotto e salvato: poco spazio su disco",
-    "fellBack": "GIF non riuscita, salvato come MP4",
+    "copied": "Copiato",
+    "stopped": "Copiato, interrotto a {minutes} min",
+    "stoppedFull": "Copiato, interrotto: poco spazio",
+    "fellBack": "Copiato come MP4",
     "converting": "Conversione in GIF",
-    "convertingText": "Verrà copiata al termine",
     "show": "Mostra nel Finder",
-    "copyForAgent": "Copia per un agente IA",
+    "forAgent": "Per l’agente",
+    "makingFrames": "Copia per l’agente",
+    "copiedForAgent": "Copiato per l’agente",
+    "onlyVideo": "Copiato solo il video",
+    "attached": "Allegato in {app}",
     "notSaved": "Impossibile salvare",
-    "notSavedText": "Impossibile scrivere in {folder}",
-    "kept": "L’acquisizione non è andata persa",
     "saveElsewhere": "Salva altrove…",
-    "notTaken": "Impossibile acquisire",
-    "lost": "Non trovato",
-    "lostText": "L’acquisizione non esiste più",
-    "makingFrames": "Copia per un agente IA in corso",
-    "makingFramesText": "Scelta dei fotogrammi chiave del video",
-    "onlyVideo": "Solo video: fotogrammi non riusciti",
-    "forAgent": "Pronto da incollare nel tuo agente IA",
-    "forAgentText": "Video + immagini dei fotogrammi: {count}"
+    "lost": "Non trovato"
   },
   "trouble": {
     "noScreen": "Schermo non trovato",
@@ -103,6 +96,13 @@
     "later": "Più tardi",
     "open": "Apri Impostazioni di Sistema",
     "reopenButton": "Riapri"
+  },
+  "attach": {
+    "title": "Allega in automatico",
+    "allow": "Allega al campo attivo",
+    "terminal": "Incolla anche in shell o vim",
+    "slack": "Slack lo invia subito",
+    "needs": "Serve l’accesso Accessibilità"
   },
   "agents": {
     "title": "Agenti",

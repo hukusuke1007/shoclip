@@ -30,6 +30,9 @@ test.describe("一般", () => {
     for (const [name, add] of [
       ["Claude Code", "claude mcp add --scope user"],
       ["Codex", "codex mcp add"],
+      ["agy", "agy mcp add"],
+      ["OpenCode", "opencode mcp add --global"],
+      ["Grok", "grok mcp add"],
     ] as const) {
       await agents.getByRole("button", { name }).click();
       await expect(agents.getByRole("status")).toBeVisible();
@@ -42,6 +45,35 @@ test.describe("一般", () => {
     await allow.click();
     await expect(allow).not.toBeChecked();
     expect((await app.control()).servesAgents).toBe(false);
+  });
+
+  test("入力欄への添付は、許可を頼み、アプリを選べる", async ({ page, app }) => {
+    const attach = page.getByRole("region", { name: "自動で添付" });
+    const allow = attach.getByRole("checkbox", { name: "撮ったら入力欄に添付" });
+    await expect(allow).not.toBeChecked();
+    await expect(attach.getByRole("checkbox")).toHaveCount(1);
+    await allow.click();
+    await expect(attach.getByRole("alert")).toBeVisible();
+    expect((await app.control()).askedAttach).toBe(1);
+    await attach.getByRole("button", { name: "システム設定を開く" }).click();
+    await expect.poll(async () => (await app.control()).opened).toEqual(["アクセシビリティ"]);
+
+    // 許可して戻ると、案内が消える。
+    await app.control({ canAttach: true });
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(attach.getByRole("alert")).toHaveCount(0);
+
+    const slack = attach.getByRole("checkbox", { name: "Slack" });
+    await expect(slack).not.toBeChecked();
+    for (const name of ["T3 Code", "cmux", "Ghostty", "Grok Build", "VS Code"]) {
+      await expect(attach.getByRole("checkbox", { name })).toBeChecked();
+    }
+    await slack.click();
+    await attach.getByRole("checkbox", { name: "VS Code" }).click();
+    await expect(attach.getByText("Slack には、すぐ送られます")).toBeVisible();
+    await page.reload();
+    await expect(slack).toBeChecked();
+    await expect(attach.getByRole("checkbox", { name: "VS Code" })).not.toBeChecked();
   });
 
   test("新しい版を確認して、入れ替える", async ({ page, app }) => {

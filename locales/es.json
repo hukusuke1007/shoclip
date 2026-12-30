@@ -34,27 +34,20 @@
     "saveHere": "Guardar aquí"
   },
   "notice": {
-    "copied": "Copiado en el portapapeles",
-    "saved": "Guardado en {folder}",
-    "stopped": "Detenido a los {minutes} min, guardado en {folder}",
-    "stoppedFull": "Detenido y guardado: poco espacio en disco",
-    "fellBack": "No se pudo crear el GIF, guardado como MP4",
+    "copied": "Copiado",
+    "stopped": "Copiado, detenido a los {minutes} min",
+    "stoppedFull": "Copiado, detenido: poco espacio",
+    "fellBack": "Copiado como MP4",
     "converting": "Convirtiendo a GIF",
-    "convertingText": "Se copiará al terminar",
     "show": "Mostrar en el Finder",
-    "copyForAgent": "Copiar para un agente de IA",
+    "forAgent": "Para el agente",
+    "makingFrames": "Copiando para el agente",
+    "copiedForAgent": "Copiado para el agente",
+    "onlyVideo": "Solo se copió el vídeo",
+    "attached": "Adjuntado en {app}",
     "notSaved": "No se pudo guardar",
-    "notSavedText": "No se puede escribir en {folder}",
-    "kept": "La captura no se ha perdido",
     "saveElsewhere": "Guardar en otro lugar…",
-    "notTaken": "No se pudo capturar",
-    "lost": "No encontrado",
-    "lostText": "La captura ya no existe",
-    "makingFrames": "Copiando para un agente de IA",
-    "makingFramesText": "Eligiendo los fotogramas clave del vídeo",
-    "onlyVideo": "Solo el vídeo: no se pudieron extraer fotogramas",
-    "forAgent": "Listo para pegar en tu agente de IA",
-    "forAgentText": "Vídeo + imágenes de fotogramas: {count}"
+    "lost": "No encontrado"
   },
   "trouble": {
     "noScreen": "No se encontró la pantalla",
@@ -103,6 +96,13 @@
     "later": "Más tarde",
     "open": "Abrir Ajustes del Sistema",
     "reopenButton": "Volver a abrir"
+  },
+  "attach": {
+    "title": "Adjuntar automáticamente",
+    "allow": "Adjuntar al campo activo",
+    "terminal": "También pega en shell o vim",
+    "slack": "Slack lo envía al instante",
+    "needs": "Requiere acceso de Accesibilidad"
   },
   "agents": {
     "title": "Agentes",

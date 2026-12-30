@@ -34,27 +34,20 @@
     "saveHere": "여기에 저장"
   },
   "notice": {
-    "copied": "클립보드에 복사됨",
-    "saved": "‘{folder}’에 저장됨",
-    "stopped": "{minutes}분에 중단하고 ‘{folder}’에 저장함",
-    "stoppedFull": "디스크 공간이 부족해 중단하고 저장함",
-    "fellBack": "GIF로 만들 수 없어 MP4로 저장함",
+    "copied": "복사됨",
+    "stopped": "복사됨({minutes}분에 중단)",
+    "stoppedFull": "복사됨(공간 부족으로 중단)",
+    "fellBack": "복사됨(MP4로 저장)",
     "converting": "GIF로 변환 중",
-    "convertingText": "완료되면 클립보드에 복사됩니다",
     "show": "Finder에서 보기",
-    "copyForAgent": "에이전트용으로 복사",
-    "notSaved": "저장할 수 없음",
-    "notSavedText": "‘{folder}’에 쓸 수 없습니다",
-    "kept": "캡처한 내용은 남아 있습니다",
-    "saveElsewhere": "다른 곳에 저장…",
-    "notTaken": "캡처할 수 없음",
-    "lost": "찾을 수 없음",
-    "lostText": "캡처한 내용이 더 이상 없습니다",
+    "forAgent": "에이전트용",
     "makingFrames": "에이전트용으로 복사 중",
-    "makingFramesText": "비디오에서 주요 프레임을 고르는 중",
-    "onlyVideo": "프레임 이미지를 만들 수 없어 비디오만 복사됨",
-    "forAgent": "에이전트에 붙여넣을 수 있습니다",
-    "forAgentText": "비디오와 프레임 이미지 {count}장"
+    "copiedForAgent": "에이전트용으로 복사됨",
+    "onlyVideo": "비디오만 복사됨",
+    "attached": "{app}에 첨부됨",
+    "notSaved": "저장할 수 없음",
+    "saveElsewhere": "다른 곳에 저장…",
+    "lost": "찾을 수 없음"
   },
   "trouble": {
     "noScreen": "디스플레이를 찾을 수 없습니다",
@@ -103,6 +96,13 @@
     "later": "나중에",
     "open": "시스템 설정 열기",
     "reopenButton": "다시 열기"
+  },
+  "attach": {
+    "title": "자동 첨부",
+    "allow": "캡처하면 입력란에 첨부",
+    "terminal": "셸이나 vim에도 입력됩니다",
+    "slack": "Slack에는 바로 전송됩니다",
+    "needs": "‘손쉬운 사용’ 권한 필요"
   },
   "agents": {
     "title": "에이전트",

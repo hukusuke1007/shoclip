@@ -24,24 +24,34 @@ Press Esc to cancel while you’re selecting. The frame and the Stop button don�
 
 To move the area while you’re recording, drag the red frame, or the arrows next to the time. The recording follows it within the same display. If the Stop button or a message is in your way, drag it somewhere else.
 
-The thumbnail that appears next to the area can be dragged into another app. After it disappears, choose Copy Last Image or Copy Last Video from the menu to bring it back.
+When it’s done, a crab holds out your capture next to the area. Drag the capture into another app to hand it over. After the crab disappears, choose Copy Last Image or Copy Last Video from the menu to bring it back.
 
 The crab in the menu bar moves its claws while ShoClip is processing a capture.
 
 ### Handing captures to an agent
 
-Paste an image with ⌘V right after you take it, or drag its thumbnail.
+Paste an image with ⌘V right after you take it, or drag it out of the crab’s claws.
 
-For a video, click Copy for Agent after you stop. The clipboard then holds the video and images that show, with timestamps, the moments when the screen changed. Agents that can’t watch videos can follow along from the images.
+For a video, click For agent after you stop. The clipboard then holds the video and images that show, with timestamps, the moments when the screen changed. Agents that can’t watch videos can follow along from the images.
 
 T3 Code receives the files as attachments. Terminals such as cmux and Ghostty receive their paths, which Claude Code and Codex can read.
+
+#### Attaching without pasting
+
+ShoClip can press ⌘V for you. In Settings > General, turn on Attach to the focused input, and allow ShoClip under Accessibility when macOS asks. From then on, a capture goes into the input you were typing in. It’s never submitted for you.
+
+It works in T3 Code, cmux, Ghostty, Grok Build, and VS Code, and you can turn each one off. Slack is off at first because it uploads a file as soon as it’s pasted. Videos are attached together with the images for agents.
+
+- In a terminal, the path goes in even if you’re at a shell prompt or in vim.
+- Code editors, search fields, commit messages, and password fields are skipped.
+- ShoClip checks what kind of field has the focus, but never reads what’s in it.
 
 ### Letting agents capture by themselves
 
 ShoClip includes an MCP server. It’s off until you turn it on.
 
 1. In Settings > General, turn on Allow capturing via MCP.
-2. Click Claude Code or Codex to copy the setup command, and run it in a terminal.
+2. Click Claude Code, Codex, agy, OpenCode, or Grok to copy its setup command, and run it in a terminal.
 
 For other agents, register this as a stdio server:
 
@@ -76,6 +86,7 @@ Choose Settings from the menu bar icon.
 | Image shortcut, video shortcut | Two or more modifier keys with a letter, a number, or F1–F12 |
 | Language | English, French, Portuguese, Italian, Spanish, Japanese, Korean, and Chinese (Simplified and Traditional). Follows macOS at first, or English if your language isn’t supported |
 | Open at login | Off at first |
+| Attach to the focused input | Off at first |
 | Allow capturing via MCP | Off at first |
 | Check for new versions automatically | On at first |
 

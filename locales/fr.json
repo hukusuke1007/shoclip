@@ -34,27 +34,20 @@
     "saveHere": "Enregistrer ici"
   },
   "notice": {
-    "copied": "Copié dans le presse-papiers",
-    "saved": "Enregistré dans {folder}",
-    "stopped": "Arrêté à {minutes} min, enregistré dans {folder}",
-    "stoppedFull": "Arrêté et enregistré : disque presque plein",
-    "fellBack": "GIF impossible, enregistré en MP4",
+    "copied": "Copié",
+    "stopped": "Copié, arrêté à {minutes} min",
+    "stoppedFull": "Copié, arrêté : disque presque plein",
+    "fellBack": "Copié en MP4",
     "converting": "Conversion en GIF",
-    "convertingText": "Il sera copié une fois terminé",
     "show": "Afficher dans le Finder",
-    "copyForAgent": "Copier pour un agent IA",
+    "forAgent": "Pour l’agent IA",
+    "makingFrames": "Copie pour l’agent IA",
+    "copiedForAgent": "Copié pour l’agent IA",
+    "onlyVideo": "Vidéo seule copiée",
+    "attached": "Joint dans {app}",
     "notSaved": "Enregistrement impossible",
-    "notSavedText": "Écriture impossible dans {folder}",
-    "kept": "Votre capture n’est pas perdue",
     "saveElsewhere": "Enregistrer ailleurs…",
-    "notTaken": "Capture impossible",
-    "lost": "Introuvable",
-    "lostText": "La capture n’existe plus",
-    "makingFrames": "Copie pour un agent IA",
-    "makingFramesText": "Sélection des images clés de la vidéo",
-    "onlyVideo": "Vidéo seule : images clés impossibles",
-    "forAgent": "Prêt à coller dans votre agent IA",
-    "forAgentText": "Vidéo + images clés : {count}"
+    "lost": "Introuvable"
   },
   "trouble": {
     "noScreen": "Écran introuvable",
@@ -103,6 +96,13 @@
     "later": "Plus tard",
     "open": "Ouvrir Réglages Système",
     "reopenButton": "Rouvrir"
+  },
+  "attach": {
+    "title": "Joindre automatiquement",
+    "allow": "Joindre au champ actif",
+    "terminal": "Colle aussi dans un shell ou vim",
+    "slack": "Slack l’envoie aussitôt",
+    "needs": "Accès Accessibilité requis"
   },
   "agents": {
     "title": "Agents",

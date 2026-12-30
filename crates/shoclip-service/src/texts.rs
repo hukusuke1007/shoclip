@@ -71,26 +71,19 @@ pub struct Screen {
 #[serde(rename_all = "camelCase")]
 pub struct Notice {
     pub copied: String,
-    pub saved: String,
     pub stopped: String,
     pub stopped_full: String,
     pub fell_back: String,
     pub converting: String,
-    pub converting_text: String,
     pub show: String,
-    pub copy_for_agent: String,
-    pub not_saved: String,
-    pub not_saved_text: String,
-    pub kept: String,
-    pub save_elsewhere: String,
-    pub not_taken: String,
-    pub lost: String,
-    pub lost_text: String,
-    pub making_frames: String,
-    pub making_frames_text: String,
-    pub only_video: String,
     pub for_agent: String,
-    pub for_agent_text: String,
+    pub making_frames: String,
+    pub copied_for_agent: String,
+    pub only_video: String,
+    pub attached: String,
+    pub not_saved: String,
+    pub save_elsewhere: String,
+    pub lost: String,
 }
 
 #[derive(Debug, Deserialize)]

@@ -18,6 +18,7 @@ use shoclip_core::language::Language;
 use shoclip_core::session::{Event, Kind};
 use shoclip_core::shortcut::Shortcut;
 use shoclip_mac::clipboard::{self, Picture};
+use shoclip_mac::field::{self, Target};
 use shoclip_service::{Failure, Offer, Service, System};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{
@@ -29,6 +30,9 @@ use crate::{agent, leave, tray, update, windows};
 
 const PRIVACY: &str =
     "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture";
+
+const ACCESSIBILITY: &str =
+    "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
 
 /// 許可を頼んだ後か。許可は、開き直すまで効かない。
 static HAS_ASKED: AtomicBool = AtomicBool::new(false);
@@ -194,6 +198,18 @@ impl System for Desktop {
         }
     }
 
+    fn can_attach(&self) -> bool {
+        is_driven() || field::is_allowed()
+    }
+
+    fn ask_attach(&self) {
+        field::ask();
+    }
+
+    fn open_attach(&self) {
+        open(ACCESSIBILITY);
+    }
+
     fn program(&self) -> Option<PathBuf> {
         std::env::current_exe().ok()
     }
@@ -232,6 +248,21 @@ pub fn copy(files: &[&Path]) -> bool {
 
 pub fn copy_image(file: &Path, picture: &Picture) -> bool {
     clipboard::copy_image(file, picture, &pasteboard())
+}
+
+/// 使っている、添付できるアプリ。
+pub fn front() -> Option<Target> {
+    #[cfg(feature = "drive")]
+    if is_driven() {
+        return crate::drive::front();
+    }
+    field::is_allowed().then(field::front).flatten()
+}
+
+/// フォーカスが、貼ってよい入力欄にあるか。
+pub fn takes(target: Target) -> bool {
+    // 通しの確認の相手は、手前に出さないので、フォーカスを持てない。
+    is_driven() || field::takes(target)
 }
 
 fn pasteboard() -> Retained<NSPasteboard> {
