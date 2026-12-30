@@ -347,7 +347,7 @@ impl Control {
         }
         // 範囲を選んでいる間の Esc は選択画面が、運んでいる間は macOS が使う。
         let is_free = !self.session.is_selecting() && !self.is_carrying && !self.waits_keys;
-        self.droppable = self.pointed_reel().filter(|_| is_free && keys::CATCHES);
+        self.droppable = self.pointed_reel().filter(|_| is_free);
         let has = |can: fn(&Stage) -> bool| is_free && self.stages.values().any(can);
         let is_on = |can: fn(&Stage) -> bool| is_free && self.is_pointed(can);
         let can_escape = |stage: &Stage| stage.can_escape;

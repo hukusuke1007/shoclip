@@ -15,6 +15,7 @@ mod keys;
 mod pane;
 mod pen;
 mod player;
+mod pointed;
 mod screen;
 mod selection;
 

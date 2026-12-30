@@ -3,7 +3,7 @@
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use gtk::gdk::{Event, EventButton, EventMotion};
 use gtk::glib::Propagation;
@@ -16,6 +16,7 @@ use super::crab;
 use super::drag;
 use super::pane::{Pane, arrow_for};
 use super::pen::grown;
+use super::pointed::{Pointed, SLIP};
 use super::screen::{Screen, moved};
 use crate::MainThreadMarker;
 use crate::monitors;
@@ -25,10 +26,6 @@ use crate::pixels::Image;
 const MOST: f64 = 0.8;
 /// 停止ボタンを、撮影範囲から離す幅。赤い枠の、つかめる所を空ける。
 const CLEAR: f64 = 11.0;
-/// これより長く止まっていたマウスが動いたら、動かし始めたとみなす。
-const REST: Duration = Duration::from_millis(150);
-/// これより動かしたら、使うつもりで動かしたとみなす。押したままなら、ドラッグにする。
-const SLIP: f64 = 3.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Press {
@@ -209,10 +206,7 @@ pub(super) struct State {
     has_moved: Cell<bool>,
     /// マウスが載っている
     has_mouse: Cell<bool>,
-    /// 続けて動いているマウスの、動き始めの位置と、最後に知らされた時刻
-    stroke: Cell<Option<(Point, Instant)>>,
-    /// 載せたマウスを、利用者が最後に動かした時刻
-    pointed: Cell<Option<Instant>>,
+    pointed: Rc<Pointed>,
     /// 撮影範囲に重なるので、出さない
     is_covered: Cell<bool>,
     /// 画像を撮る間、隠している
@@ -266,8 +260,7 @@ impl Hud {
             held: Cell::new(None),
             has_moved: Cell::new(false),
             has_mouse: Cell::new(false),
-            stroke: Cell::new(None),
-            pointed: Cell::new(None),
+            pointed: Rc::default(),
             is_covered: Cell::new(false),
             is_aside: Cell::new(false),
             drag: drag::State::default(),
@@ -472,10 +465,16 @@ impl Hud {
         self.0.drag.is_going() || self.0.held.get().is_some() || self.has_mouse()
     }
 
-    /// マウスが載っていれば、最後に動いてからの長さ。載せたまま、別のアプリを使っていることもある。
+    /// マウスが載っていれば、最後に動いてからの長さ。載せたまま、別のアプリを使っていることもある。停止ボタンは、
+    /// 押すだけのことが多いので、載せて止めるまで数えない。
     #[must_use]
     pub fn since_pointed(&self) -> Option<Duration> {
-        Some(self.0.pointed.get()?.elapsed())
+        let pointed = &self.0.pointed;
+        match &*self.0.face.borrow() {
+            Face::Bar(_) if self.0.held.get().is_some() => None,
+            Face::Bar(_) => pointed.since_put(),
+            Face::Card(_) => pointed.since(),
+        }
     }
 
     /// マウスが載っているか。
@@ -500,7 +499,7 @@ impl State {
     fn show_or_hide(&self) {
         if self.is_covered.get() || self.is_aside.get() {
             self.has_mouse.set(false);
-            self.pointed.set(None);
+            self.pointed.leave();
             self.pane.0.hide();
         } else {
             self.pane.0.show();
@@ -604,7 +603,7 @@ impl State {
             return;
         }
         self.has_mouse.set(false);
-        self.pointed.set(None);
+        self.pointed.leave();
         if self.hover.take().is_some() {
             self.pane.0.queue_draw();
         }
@@ -648,19 +647,6 @@ impl State {
         }
     }
 
-    /// 動かしたことを覚える。止まっているマウスの下に窓が出ただけでも、動いたと知らされるので、離れた長さで見分ける。
-    fn stroked(&self, now: Point) {
-        let going = self.stroke.get().filter(|(_, last)| last.elapsed() < REST);
-        let from = going.map_or(now, |(from, _)| from);
-        self.stroke.set(Some((from, Instant::now())));
-        if (now.x - from.x).hypot(now.y - from.y) > SLIP {
-            let last = self.pointed.replace(Some(Instant::now()));
-            if last.is_none_or(|at| at.elapsed() > REST) {
-                (self.tell)(Press::Over);
-            }
-        }
-    }
-
     /// 窓が動いても狂わないように、画面でのマウスの位置から測る。
     fn moved(&self, event: &EventMotion) {
         let (at, now) = (place_of(event.position()), place_of(event.root()));
@@ -668,7 +654,12 @@ impl State {
             x: now.x - from.x,
             y: now.y - from.y,
         };
-        self.stroked(now);
+        if self.pointed.touch(now) {
+            (self.tell)(Press::Over);
+            if matches!(&*self.face.borrow(), Face::Bar(_)) {
+                self.pointed.wait(&self.tell);
+            }
+        }
         match self.held.get() {
             None => self.point(at),
             Some(Held::Press(_)) => {}
@@ -694,6 +685,10 @@ impl State {
 
     fn released(&self, event: &EventButton) {
         let at = place_of(event.position());
+        if matches!(&*self.face.borrow(), Face::Bar(_)) {
+            // 動かした後も載っているので、また載せ直すまで数えない。
+            self.pointed.leave();
+        }
         match self.held.take() {
             Some(Held::Press(what)) => {
                 if let (What::Tell(press), Some((now, _))) = (what, self.part(at))

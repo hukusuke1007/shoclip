@@ -4,7 +4,7 @@
 
 use std::cell::Cell;
 use std::rc::Rc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use gtk::gdk::EventMotion;
 use gtk::glib::Propagation;
@@ -14,6 +14,7 @@ use shoclip_core::geometry::{Point, Rect, Side};
 use super::hud::Press;
 use super::pane::{Pane, arrow_for};
 use super::pen::{Color, grown};
+use super::pointed::Pointed;
 use super::screen::{Screen, moved};
 use crate::MainThreadMarker;
 
@@ -42,8 +43,7 @@ struct State {
     places: Cell<[Option<Rect>; 4]>,
     /// つかんだ所と端
     held: Cell<Option<(Point, Side)>>,
-    /// マウスが載っていれば、最後に動いた時刻
-    pointed: Cell<Option<Instant>>,
+    pointed: Rc<Pointed>,
     is_aside: Cell<bool>,
 }
 
@@ -73,10 +73,11 @@ impl Frame {
         frame
     }
 
-    /// マウスが枠に載っていれば、最後に動いてからの長さ。枠の中は含まない。
+    /// マウスを枠に載せて止めていれば、最後に動いてからの長さ。枠の中は含まない。
     #[must_use]
     pub fn since_pointed(&self) -> Option<Duration> {
-        Some(self.state.pointed.get()?.elapsed())
+        let is_held = self.state.held.get().is_some();
+        self.state.pointed.since_put().filter(|_| !is_held)
     }
 
     pub fn move_to(&self, screen: &Screen, region: Rect) {
@@ -119,8 +120,11 @@ fn listen(pane: &Rc<Pane>, state: &Rc<State>, press: &Rc<dyn Fn(Press)>) {
     };
     let (of, tell, shown) = (state.clone(), press.clone(), Rc::downgrade(pane));
     window.connect_motion_notify_event(move |_, event: &EventMotion| {
-        of.pointed.set(Some(Instant::now()));
         let now = at(event.root());
+        if of.pointed.touch(now) {
+            tell(Press::Over);
+            of.pointed.wait(&tell);
+        }
         if let Some((from, side)) = of.held.get() {
             let by = Point {
                 x: now.x - from.x,
@@ -142,6 +146,8 @@ fn listen(pane: &Rc<Pane>, state: &Rc<State>, press: &Rc<dyn Fn(Press)>) {
     let (of, tell) = (state.clone(), press.clone());
     window.connect_button_release_event(move |_, _| {
         if of.held.take().is_some() {
+            // 動かした後も載っているので、また載せ直すまで数えない。
+            of.pointed.leave();
             tell(Press::Release);
         }
         Propagation::Stop
@@ -149,7 +155,7 @@ fn listen(pane: &Rc<Pane>, state: &Rc<State>, press: &Rc<dyn Fn(Press)>) {
     let (of, tell) = (state.clone(), press.clone());
     window.connect_leave_notify_event(move |_, _| {
         if of.held.get().is_none() {
-            of.pointed.set(None);
+            of.pointed.leave();
             tell(Press::Over);
         }
         Propagation::Stop
