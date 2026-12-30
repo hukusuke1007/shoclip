@@ -14,13 +14,10 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{NSArray, NSLocale, NSString, NSURL};
 use objc2_service_management::{SMAppService, SMAppServiceStatus};
-use shoclip_core::attach::Place;
 use shoclip_core::language::Language;
 use shoclip_core::session::{Event, Kind};
 use shoclip_core::shortcut::Shortcut;
-use shoclip_mac::app_icon;
 use shoclip_mac::clipboard::{self, Picture};
-use shoclip_mac::field::{self, Target};
 use shoclip_mac::system_keys;
 use shoclip_service::{Failure, Offer, Service, System};
 use tauri::{AppHandle, Manager};
@@ -33,10 +30,6 @@ use crate::{agent, leave, tray, update, windows};
 
 const PRIVACY: &str =
     "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture";
-
-/// macOS 27.3 からは「システムとアプリの保護の上書き」が開く。
-const ACCESSIBILITY: &str =
-    "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
 
 const KEYBOARD: &str = "x-apple.systempreferences:com.apple.Keyboard-Settings.extension?Shortcuts";
 
@@ -222,28 +215,6 @@ impl System for Desktop {
         }
     }
 
-    fn lacks_attach(&self, place: Place) -> bool {
-        !is_driven() && app_icon::is_installed(place.bundle()) && !field::is_allowed(place)
-    }
-
-    fn adds_by_hand(&self) -> bool {
-        field::is_added_by_hand()
-    }
-
-    fn ask_attach(&self) {
-        field::ask();
-    }
-
-    fn open_attach(&self) {
-        // 頼まないと、一覧にも、27.3 からの「最近の要求」にも、ShoClip が載らない。
-        field::ask();
-        open(ACCESSIBILITY);
-    }
-
-    fn app_icon(&self, place: Place) -> Option<Vec<u8>> {
-        app_icon::png(place.bundle())
-    }
-
     fn program(&self) -> Option<PathBuf> {
         std::env::current_exe().ok()
     }
@@ -304,21 +275,6 @@ pub fn copy(files: &[&Path]) -> bool {
 
 pub fn copy_image(file: &Path, picture: &Picture) -> bool {
     clipboard::copy_image(file, picture, &pasteboard())
-}
-
-/// 使っている、添付できるアプリ。
-pub fn front() -> Option<Target> {
-    #[cfg(feature = "drive")]
-    if is_driven() {
-        return crate::drive::front();
-    }
-    field::front().filter(|target| field::is_allowed(target.place))
-}
-
-/// フォーカスが、貼ってよい入力欄にあるか。
-pub fn takes(target: Target) -> bool {
-    // 通しの確認の相手は、手前に出さないので、フォーカスを持てない。
-    is_driven() || field::takes(target)
 }
 
 fn pasteboard() -> Retained<NSPasteboard> {

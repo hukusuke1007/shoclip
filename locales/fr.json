@@ -41,7 +41,6 @@
     "makingFrames": "Copie pour l’agent IA",
     "copiedForAgent": "Copié pour l’agent IA",
     "onlyVideo": "Vidéo seule copiée",
-    "attached": "Joint dans {app}",
     "notSaved": "Enregistrement impossible",
     "saveElsewhere": "Enregistrer ailleurs…",
     "lost": "Introuvable"
@@ -95,13 +94,6 @@
     "later": "Plus tard",
     "open": "Ouvrir Réglages Système",
     "reopenButton": "Rouvrir"
-  },
-  "attach": {
-    "title": "Joindre automatiquement",
-    "allow": "Joindre au champ actif",
-    "needs": "Accès Accessibilité requis",
-    "add": "Ajoutez avec +, puis Toujours",
-    "lacks": "Non autorisé"
   },
   "agents": {
     "title": "Agents",

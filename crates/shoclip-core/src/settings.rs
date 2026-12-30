@@ -6,7 +6,6 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
-use crate::attach::Place;
 use crate::language::Language;
 use crate::session::Kind;
 use crate::shortcut::Shortcut;
@@ -113,12 +112,6 @@ pub struct Settings {
     /// エージェントが MCP で撮ることを許すか
     #[serde(deserialize_with = "or_empty")]
     pub allows_agents: bool,
-    /// 撮ったら、使っているアプリの入力欄に添付するか
-    #[serde(deserialize_with = "or_empty")]
-    pub attaches: bool,
-    /// 添付するアプリ
-    #[serde(deserialize_with = "or_empty")]
-    attach_to: Vec<Place>,
 }
 
 fn or_empty<'de, D, T>(from: D) -> Result<T, D::Error>
@@ -144,8 +137,6 @@ impl Default for Settings {
             has_set_login: false,
             check_updates: true,
             allows_agents: false,
-            attaches: false,
-            attach_to: Place::first(),
         }
     }
 }
@@ -190,18 +181,6 @@ impl Settings {
         match kind {
             Kind::Video => &mut self.shortcut,
             Kind::Image => &mut self.image_shortcut,
-        }
-    }
-
-    #[must_use]
-    pub fn attach_to(&self) -> &[Place] {
-        &self.attach_to
-    }
-
-    pub fn set_attach_to(&mut self, place: Place, attaches: bool) {
-        self.attach_to.retain(|one| *one != place);
-        if attaches {
-            self.attach_to.push(place);
         }
     }
 

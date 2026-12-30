@@ -1,7 +1,6 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use shoclip_core::attach::Place;
 use shoclip_core::language::Language;
 use shoclip_core::session::Kind;
 use shoclip_core::shortcut::Shortcut;
@@ -64,16 +63,6 @@ pub trait System: Send + Sync {
     /// # Errors
     /// 受付を作れないとき。
     fn serve_agents(&self, allows: bool) -> Result<(), String>;
-    /// `place` への添付に、macOS の許可が足りないか。入っていないアプリなら `false`。
-    fn lacks_attach(&self, place: Place) -> bool;
-    /// 許可を、利用者がシステム設定で足す macOS か。頼んでも、ダイアログが出ない。
-    fn adds_by_hand(&self) -> bool;
-    /// 添付の許可を macOS に頼む。
-    fn ask_attach(&self);
-    /// 許可を頼み直し、システム設定の、その許可の画面を開く。
-    fn open_attach(&self);
-    /// アプリの絵（PNG）。入っていなければ `None`。
-    fn app_icon(&self, place: Place) -> Option<Vec<u8>>;
     /// 動いているプログラムの場所。
     fn program(&self) -> Option<PathBuf>;
     /// クリップボードに文字を入れる。

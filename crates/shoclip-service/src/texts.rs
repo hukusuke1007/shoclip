@@ -77,7 +77,6 @@ pub struct Notice {
     pub making_frames: String,
     pub copied_for_agent: String,
     pub only_video: String,
-    pub attached: String,
     pub not_saved: String,
     pub save_elsewhere: String,
     pub lost: String,

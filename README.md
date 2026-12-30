@@ -36,24 +36,6 @@ For a video, click For agent after you stop. The clipboard then holds the video 
 
 T3 Code receives the files as attachments. Terminals such as cmux and Ghostty receive their paths, which Claude Code and Codex can read.
 
-#### Attaching without pasting
-
-ShoClip can paste for you. In Settings > Agents, turn on Attach to the focused input, then allow ShoClip:
-
-1. Click Open System Settings. System & App Protection Override opens.
-2. Click +, and choose ShoClip.
-3. Click Override System Protections, check each item, and allow it.
-
-This lets ShoClip control every app, so there’s nothing to add later. To limit it, click Choose Apps in step 3 instead, add the apps you want to attach to, and set each one to Always.
-
-Before macOS 27.3, turn on ShoClip under Accessibility instead. From then on, a capture goes into the input you were typing in. It’s never submitted for you.
-
-It works in T3 Code, cmux, Ghostty, Grok Build, and VS Code, and you can turn each one off. Slack is off at first because it uploads a file as soon as it’s pasted, before you post the message. Videos are attached together with the images for agents.
-
-- In a terminal, the path goes in even if you’re at a shell prompt or in vim.
-- Code editors, search fields, commit messages, and password fields are skipped.
-- ShoClip checks what kind of field has the focus, but never reads what’s in it.
-
 ### Letting agents capture by themselves
 
 ShoClip includes an MCP server. It’s off until you turn it on.
@@ -94,7 +76,6 @@ Choose Settings from the menu bar icon.
 | Image shortcut, video shortcut | Two or more modifier keys with a letter, a number, or F1–F12 |
 | Language | English, French, Portuguese, Italian, Spanish, Japanese, Korean, and Chinese (Simplified and Traditional). Follows macOS at first, or English if your language isn’t supported |
 | Open at login | On at first |
-| Attach to the focused input | Off at first |
 | Allow capturing via MCP | Off at first |
 | Check for new versions automatically | On at first |
 
@@ -121,8 +102,6 @@ This builds `target/quick/bundle/macos/ShoClip.app` and opens it. macOS asks for
 
 - **“Couldn’t save” appeared.** Your capture hasn’t been lost. Click Save Elsewhere…, or choose Save Unsaved Items… from the menu. After you quit, it stays in `~/Library/Caches/app.product.shoclip/recordings/` for 7 days.
 - **macOS asks for permission again after a rebuild.** Without a Developer ID certificate, macOS treats each local build as a different app, and capturing fails even if ShoClip looks turned on. In System Settings, remove ShoClip from Screen & System Audio Recording, then allow it again. If your Mac has a certificate, `pnpm run app` signs with it and the permission carries over.
-- **Nothing is attached after you chose apps for ShoClip.** Apps added with Choose Apps start as Ask First, and ShoClip doesn’t attach to them. Click ⓘ next to ShoClip and set the app to Always.
-- **ShoClip isn’t listed under Accessibility.** Since macOS 27.3, that list only shows assistive apps such as screen readers. Add ShoClip under [System & App Protection Override](#attaching-without-pasting).
 - **The menu bar icon is missing.** macOS hides icons when there are too many. The shortcuts still work. To see the settings, open ShoClip again from Finder.
 
 ## Development

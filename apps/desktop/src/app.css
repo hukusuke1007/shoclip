@@ -218,19 +218,6 @@ section > .hint {
 label.row {
   cursor: pointer;
 }
-.name {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.name small {
-  font-size: 12px;
-}
-.name img,
-.name i {
-  width: 24px;
-  height: 24px;
-}
 
 /* 選んだ文を、ほかの行の右端と揃える。 */
 .popup {

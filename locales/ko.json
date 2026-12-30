@@ -41,7 +41,6 @@
     "makingFrames": "에이전트용으로 복사 중",
     "copiedForAgent": "에이전트용으로 복사됨",
     "onlyVideo": "비디오만 복사됨",
-    "attached": "{app}에 첨부됨",
     "notSaved": "저장할 수 없음",
     "saveElsewhere": "다른 곳에 저장…",
     "lost": "찾을 수 없음"
@@ -95,13 +94,6 @@
     "later": "나중에",
     "open": "시스템 설정 열기",
     "reopenButton": "다시 열기"
-  },
-  "attach": {
-    "title": "자동 첨부",
-    "allow": "캡처하면 입력란에 첨부",
-    "needs": "‘손쉬운 사용’ 권한 필요",
-    "add": "+로 추가하고 ‘항상’ 선택",
-    "lacks": "허용 안 됨"
   },
   "agents": {
     "title": "에이전트",

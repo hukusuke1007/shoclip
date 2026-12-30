@@ -41,7 +41,6 @@
     "makingFrames": "Copiando para o agente",
     "copiedForAgent": "Copiado para o agente",
     "onlyVideo": "Só o vídeo copiado",
-    "attached": "Anexado no {app}",
     "notSaved": "Não foi possível salvar",
     "saveElsewhere": "Salvar em Outro Lugar…",
     "lost": "Não encontrado"
@@ -95,13 +94,6 @@
     "later": "Mais Tarde",
     "open": "Abrir Ajustes do Sistema",
     "reopenButton": "Reabrir"
-  },
-  "attach": {
-    "title": "Anexar automaticamente",
-    "allow": "Anexar ao campo em foco",
-    "needs": "Requer acesso de Acessibilidade",
-    "add": "Adicione com + e escolha Sempre",
-    "lacks": "Sem permissão"
   },
   "agents": {
     "title": "Agentes",

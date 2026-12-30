@@ -41,7 +41,6 @@
     "makingFrames": "Copying for agent",
     "copiedForAgent": "Copied for agent",
     "onlyVideo": "Copied video only",
-    "attached": "Attached in {app}",
     "notSaved": "Couldn’t save",
     "saveElsewhere": "Save Elsewhere…",
     "lost": "Not found"
@@ -95,13 +94,6 @@
     "later": "Later",
     "open": "Open System Settings",
     "reopenButton": "Reopen"
-  },
-  "attach": {
-    "title": "Auto-attach",
-    "allow": "Attach to the focused input",
-    "needs": "Needs Accessibility access",
-    "add": "Add with +, then choose Always",
-    "lacks": "Not allowed"
   },
   "agents": {
     "title": "Agents",

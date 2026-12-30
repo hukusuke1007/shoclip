@@ -2,7 +2,6 @@
 
 use std::path::PathBuf;
 
-use shoclip_core::attach::Place;
 use shoclip_core::trouble::Trouble;
 use shoclip_mac::overlay::{Message, Mood, Press};
 use shoclip_mac::thumbnail::Thumbnail;
@@ -27,11 +26,6 @@ pub enum Notice<'a> {
     MakingFrames,
     /// 動画と、コマの画像
     ForAgent {
-        files: &'a [PathBuf],
-    },
-    /// 使っているアプリの入力欄に貼った
-    Attached {
-        place: Place,
         files: &'a [PathBuf],
     },
 }
@@ -81,7 +75,6 @@ impl Notice<'_> {
             Self::MakingFrames => Some(say.making_frames.clone()),
             Self::ForAgent { files: [_] } => Some(say.only_video.clone()),
             Self::ForAgent { .. } => Some(say.copied_for_agent.clone()),
-            Self::Attached { place, .. } => Some(fill(&say.attached, &[("app", place.name())])),
         };
         let seconds = thumbnail.and_then(Thumbnail::seconds);
         Text {
@@ -96,7 +89,7 @@ impl Notice<'_> {
         let mood = match self {
             Self::Converting | Self::MakingFrames => Mood::Busy,
             Self::Unsaved { .. } | Self::NotRecorded { .. } | Self::Lost => Mood::Sad,
-            Self::Saved { .. } | Self::ForAgent { .. } | Self::Attached { .. } => Mood::Done,
+            Self::Saved { .. } | Self::ForAgent { .. } => Mood::Done,
         };
         let is_video = !matches!(self.files(), [file, ..] if is_image(file));
         let button = match self {
@@ -123,7 +116,7 @@ impl Notice<'_> {
     fn files(&self) -> &[PathBuf] {
         match self {
             Self::Saved { file, .. } | Self::Unsaved { file } => std::slice::from_ref(*file),
-            Self::ForAgent { files } | Self::Attached { files, .. } => files,
+            Self::ForAgent { files } => files,
             Self::Converting | Self::NotRecorded { .. } | Self::Lost | Self::MakingFrames => &[],
         }
     }
@@ -135,7 +128,7 @@ impl Notice<'_> {
             // 読んで、押すまでの時間を取る。閉じても、メニューから保存できる。
             Self::Unsaved { .. } | Self::NotRecorded { .. } => Some(20),
             // 渡す先のアプリを探して、つかむまでの時間を取る。
-            Self::Saved { .. } | Self::ForAgent { .. } | Self::Attached { .. } => Some(10),
+            Self::Saved { .. } | Self::ForAgent { .. } => Some(10),
             Self::Lost => Some(6),
         }
     }

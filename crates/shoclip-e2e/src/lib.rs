@@ -6,7 +6,6 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
-use shoclip_core::attach::Place;
 use shoclip_core::language::Language;
 use shoclip_core::session::Kind;
 use shoclip_core::shortcut::Shortcut;
@@ -39,12 +38,6 @@ pub struct State {
     pub is_busy: bool,
     /// エージェントからの頼みごとを受け付けているか
     pub serves_agents: bool,
-    /// 添付を許しているアプリ
-    pub can_attach: Vec<Place>,
-    /// 許可を、システム設定で足す macOS か
-    pub adds_by_hand: bool,
-    /// 添付の許可を頼まれた数
-    pub asked_attach: u32,
     /// クリップボードの文字
     pub copied: String,
     pub installed: Vec<String>,
@@ -187,23 +180,6 @@ impl System for Fake {
     fn serve_agents(&self, allows: bool) -> Result<(), String> {
         self.state().serves_agents = allows;
         Ok(())
-    }
-    fn lacks_attach(&self, place: Place) -> bool {
-        !self.state().can_attach.contains(&place)
-    }
-    fn adds_by_hand(&self) -> bool {
-        self.state().adds_by_hand
-    }
-    fn ask_attach(&self) {
-        self.state().asked_attach += 1;
-    }
-    fn open_attach(&self) {
-        self.state().opened.push("アクセシビリティ");
-    }
-    fn app_icon(&self, place: Place) -> Option<Vec<u8>> {
-        // Slack だけ、入っていないことにする。
-        (place != Place::Slack)
-            .then(|| include_bytes!("../../../apps/desktop/src-tauri/icons/32x32.png").to_vec())
     }
     fn program(&self) -> Option<PathBuf> {
         Some("/Applications/ShoClip.app/Contents/MacOS/shoclip".into())

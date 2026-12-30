@@ -319,10 +319,8 @@ test("左の一覧は、キーでも切り替えられる", async ({ page }) => 
   await expect(format(page)).toBeVisible();
 });
 
-/** すべての項目を出して、どの言語のどの分類でも、`expected` のとおりに収まるかを見る。 */
-async function measure(page: Page, expected: { scrolls?: boolean }) {
+test("どの言語でも、高さは変わらず、文がはみ出さない", async ({ page }) => {
   await page.getByRole("radio").nth(1).check();
-  await page.getByRole("checkbox", { name: "撮ったら入力欄に添付" }).click();
   await page.getByRole("checkbox", { name: "MCP での撮影を許可" }).click();
   await page.getByRole("button", { name: "コピー" }).click();
   await expect(page.getByRole("status")).toBeVisible();
@@ -336,7 +334,7 @@ async function measure(page: Page, expected: { scrolls?: boolean }) {
       const sizes = await page.getByRole("main").evaluate((main) => {
         const body = main.querySelector(".body");
         const boxes = [...main.querySelectorAll(".panes label, .row, .popup > span")];
-        const lines = [...main.querySelectorAll(".row > *, .name")];
+        const lines = [...main.querySelectorAll(".row > *")];
         return {
           height: main.getBoundingClientRect().height,
           scrolls: body !== null && body.scrollHeight > body.clientHeight,
@@ -344,20 +342,10 @@ async function measure(page: Page, expected: { scrolls?: boolean }) {
           tall: lines.filter((one) => one.getBoundingClientRect().height > 24).length,
         };
       });
-      const all = { language, at, height: 620, wide: 0, tall: 0, ...expected };
-      expect({ language, at, ...sizes }).toMatchObject(all);
+      const all = { language, at, height: 620, scrolls: false, wide: 0, tall: 0 };
+      expect({ language, at, ...sizes }).toEqual(all);
     }
   }
-}
-
-test("どの言語でも、高さは変わらず、文がはみ出さない", async ({ page, app }) => {
-  await app.control({ canAttach: ["t3-code", "cmux", "ghostty", "grok-build", "vs-code"] });
-  await measure(page, { scrolls: false });
-});
-
-test("許可が足りない間も、文がはみ出さない", async ({ page, app }) => {
-  await app.control({ canAttach: ["t3-code"], addsByHand: true });
-  await measure(page, {});
 });
 
 test("窓を広げると、中身も広がる", async ({ page }) => {

@@ -10,7 +10,7 @@ interface Props {
 export function Switch({ isOn, onChange, children }: Props) {
   return (
     <label className="row">
-      <span className="name">{children}</span>
+      <span>{children}</span>
       <input
         type="checkbox"
         className="switch"

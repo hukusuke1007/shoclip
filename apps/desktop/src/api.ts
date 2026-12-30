@@ -35,13 +35,6 @@ export interface Settings {
   allowsAgents: boolean;
   /** MCP の登録用のコマンド */
   commands: { agent: Agent; text: string }[];
-  /** 撮ったら、使っているアプリの入力欄に添付するか */
-  attaches: boolean;
-  attachTo: AttachPlace[];
-  /** 添付すると決めたのに、macOS の許可が足りないアプリ */
-  lacksAttach: AttachPlace[];
-  /** 許可を、システム設定で足す macOS か */
-  addsByHand: boolean;
   version: string;
 }
 
@@ -60,9 +53,6 @@ export interface Update {
 export type UpdateRequest = { type: "update" | "check-update" | "install-update" };
 
 export type Agent = "claude" | "codex" | "agy" | "open-code" | "grok";
-
-/** 添付できるアプリ */
-export type AttachPlace = "t3-code" | "cmux" | "ghostty" | "grok-build" | "vs-code" | "slack";
 
 export type Link = "github" | "x" | "license";
 
@@ -91,9 +81,7 @@ export type SettingsRequest =
   | { type: "set-login"; opens: boolean }
   | { type: "set-language"; language: Language | null }
   | { type: "set-check-updates"; checks: boolean }
-  | { type: "set-agents"; allows: boolean }
-  | { type: "set-attach"; attaches: boolean }
-  | { type: "set-attach-to"; place: AttachPlace; attaches: boolean };
+  | { type: "set-agents"; allows: boolean };
 
 type PermissionRequest = { type: "ask-permission" | "reopen" | "later" };
 
@@ -121,14 +109,6 @@ export const openLink = (link: Link) =>
 /** MCP の登録用のコマンドを、クリップボードに入れる。 */
 export const copyCommand = (agent: Agent) =>
   invoke<null>("call", { request: { type: "copy-command", agent } });
-
-/** 添付できるアプリの絵。この Mac に入っているものだけ。 */
-export const askAppIcons = () =>
-  invoke<{ place: AttachPlace; url: string }[]>("call", { request: { type: "app-icons" } });
-
-/** システム設定の、添付の許可の画面を開く。 */
-export const openAttachPermission = () =>
-  invoke<null>("call", { request: { type: "allow-attach" } });
 
 /** システム設定の、macOS のショートカットの画面を開く。 */
 export const openKeyboard = () => invoke<null>("call", { request: { type: "open-keyboard" } });

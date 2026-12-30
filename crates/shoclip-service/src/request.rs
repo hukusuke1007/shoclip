@@ -1,7 +1,6 @@
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use shoclip_core::attach::Place;
 use shoclip_core::language::Language;
 use shoclip_core::session::Kind;
 use shoclip_core::settings::{Folder, Format, ImageFormat};
@@ -64,19 +63,6 @@ pub enum Request {
     SetAgents {
         allows: bool,
     },
-    /// 撮ったら、使っているアプリの入力欄に添付するか
-    SetAttach {
-        attaches: bool,
-    },
-    /// 添付するアプリに加える、または外す
-    SetAttachTo {
-        place: Place,
-        attaches: bool,
-    },
-    /// 添付できるアプリの絵
-    AppIcons,
-    /// 添付に要る許可の設定を開く
-    AllowAttach,
     /// macOS のショートカットの設定を開く
     OpenKeyboard,
     /// MCP の登録用のコマンドを、クリップボードに入れる

@@ -90,45 +90,6 @@ test.describe("エージェント", () => {
     await expect(allow).not.toBeChecked();
     expect((await app.control()).servesAgents).toBe(false);
   });
-
-  test("入力欄への添付は、許可を頼み、アプリを選べる", async ({ page, app }) => {
-    const attach = page.getByRole("region", { name: "自動で添付" });
-    const allow = attach.getByRole("checkbox", { name: "撮ったら入力欄に添付" });
-    await expect(allow).not.toBeChecked();
-    await expect(attach.getByRole("checkbox")).toHaveCount(1);
-    await allow.click();
-    await expect(attach.getByRole("alert")).toBeVisible();
-    expect((await app.control()).askedAttach).toBe(1);
-    await attach.getByRole("button", { name: "システム設定を開く" }).click();
-    await expect.poll(async () => (await app.control()).opened).toEqual(["アクセシビリティ"]);
-
-    // 許可して戻ると、案内が消える。
-    const back = () => page.evaluate(() => window.dispatchEvent(new Event("focus")));
-    const places = ["t3-code", "cmux", "ghostty", "grok-build", "slack"];
-    await expect(attach.getByText("未許可")).toHaveCount(0);
-    await app.control({ canAttach: places, addsByHand: true });
-    await back();
-    // 一部のアプリだけを許したら、足りないものが分かる。
-    await expect(attach.getByRole("alert")).toHaveText("「＋」で追加し「常に許可」に");
-    await expect(attach.getByText("未許可")).toHaveCount(1);
-    await expect(attach.getByRole("checkbox", { name: "VS Code 未許可" })).toBeChecked();
-    await app.control({ canAttach: [...places, "vs-code"] });
-    await back();
-    await expect(attach.getByRole("alert")).toHaveCount(0);
-
-    const slack = attach.getByRole("checkbox", { name: "Slack" });
-    await expect(slack).not.toBeChecked();
-    for (const name of ["T3 Code", "cmux", "Ghostty", "Grok Build", "VS Code"]) {
-      await expect(attach.getByRole("checkbox", { name })).toBeChecked();
-    }
-    // 入っているアプリには、絵を付ける。
-    await expect(attach.locator("img")).toHaveCount(5);
-    await slack.click();
-    await attach.getByRole("checkbox", { name: "VS Code" }).click();
-    await page.reload();
-    await expect(slack).toBeChecked();
-    await expect(attach.getByRole("checkbox", { name: "VS Code" })).not.toBeChecked();
-  });
 });
 
 test.describe("アプリについて", () => {

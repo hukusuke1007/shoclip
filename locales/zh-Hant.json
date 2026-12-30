@@ -41,7 +41,6 @@
     "makingFrames": "正在為 AI 代理拷貝",
     "copiedForAgent": "已為 AI 代理拷貝",
     "onlyVideo": "僅拷貝了影片",
-    "attached": "已附加到 {app}",
     "notSaved": "無法儲存",
     "saveElsewhere": "儲存到其他位置⋯",
     "lost": "找不到"
@@ -95,13 +94,6 @@
     "later": "稍後",
     "open": "打開系統設定",
     "reopenButton": "重新打開"
-  },
-  "attach": {
-    "title": "自動附加",
-    "allow": "擷取後附加到輸入欄位",
-    "needs": "需要「輔助使用」權限",
-    "add": "用「+」加入，並選「總是」",
-    "lacks": "未允許"
   },
   "agents": {
     "title": "AI 代理",

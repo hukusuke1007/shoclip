@@ -15,7 +15,6 @@ import { useCarry } from "../effects/useCarry";
 import { LANGUAGES, type Language, useTexts } from "../texts";
 import { About } from "./About";
 import { Agents } from "./Agents";
-import { Attach } from "./Attach";
 import { type Pane, Panes, usePaneNames } from "./Panes";
 import { type Choice, Popup } from "./Popup";
 import { ShortcutField } from "./ShortcutField";
@@ -230,20 +229,12 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
           </>
         )}
         {pane === "agents" && (
-          <>
-            <Attach
-              settings={settings}
-              onChange={(attaches) => send({ type: "set-attach", attaches })}
-              onPlace={(place, attaches) => send({ type: "set-attach-to", place, attaches })}
-              note={note("set-attach", "set-attach-to")}
-            />
-            <Agents
-              allows={settings.allowsAgents}
-              commands={settings.commands}
-              onChange={(allows) => send({ type: "set-agents", allows })}
-              note={note("set-agents")}
-            />
-          </>
+          <Agents
+            allows={settings.allowsAgents}
+            commands={settings.commands}
+            onChange={(allows) => send({ type: "set-agents", allows })}
+            note={note("set-agents")}
+          />
         )}
         {pane === "general" && (
           <>

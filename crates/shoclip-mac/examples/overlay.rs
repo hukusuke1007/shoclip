@@ -73,8 +73,6 @@ fn main() {
     };
     let title = fill(&notice.stopped, &[("minutes", "10")]);
     card("stopped.png", Some(&title), stopped);
-    let sent = fill(&notice.attached, &[("app", "T3 Code")]);
-    card("sent.png", Some(&sent), image());
     let wait = Message {
         mood: Mood::Busy,
         progress: Some(0.62),

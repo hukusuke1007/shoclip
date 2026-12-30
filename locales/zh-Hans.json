@@ -41,7 +41,6 @@
     "makingFrames": "正在为智能体拷贝",
     "copiedForAgent": "已为智能体拷贝",
     "onlyVideo": "仅拷贝了视频",
-    "attached": "已附加到 {app}",
     "notSaved": "无法保存",
     "saveElsewhere": "保存到其他位置…",
     "lost": "未找到"
@@ -95,13 +94,6 @@
     "later": "以后",
     "open": "打开系统设置",
     "reopenButton": "重新打开"
-  },
-  "attach": {
-    "title": "自动附加",
-    "allow": "截取后附加到输入框",
-    "needs": "需要“辅助功能”权限",
-    "add": "用“+”添加，并选“始终”",
-    "lacks": "未允许"
   },
   "agents": {
     "title": "智能体",

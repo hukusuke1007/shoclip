@@ -1,10 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use base64::Engine;
-use base64::engine::general_purpose::STANDARD;
 use serde_json::{Value, json};
-use shoclip_core::attach::Place;
 use shoclip_core::language::Language;
 use shoclip_core::session::Kind;
 use shoclip_core::settings::{Folder, Settings};
@@ -240,16 +237,6 @@ impl Service {
                 Ok(())
             })?,
             Request::SetAgents { allows } => self.set_agents(allows)?,
-            Request::SetAttach { attaches } => self.set_attach(attaches)?,
-            Request::SetAttachTo { place, attaches } => self.change(|settings| {
-                settings.set_attach_to(place, attaches);
-                Ok(())
-            })?,
-            Request::AppIcons => return Ok(self.app_icons()),
-            Request::AllowAttach => {
-                self.system.open_attach();
-                return Ok(Value::Null);
-            }
             Request::OpenKeyboard => {
                 self.system.open_keyboard();
                 return Ok(Value::Null);
@@ -300,23 +287,12 @@ impl Service {
         self.updates.install(&*self.system)
     }
 
-    /// 添付できるアプリの絵。入っていないアプリは含めない。
-    fn app_icons(&self) -> Value {
-        let icon = |place| {
-            let png = STANDARD.encode(self.system.app_icon(place)?);
-            Some(json!({ "place": place, "url": format!("data:image/png;base64,{png}") }))
-        };
-        Place::ALL.into_iter().filter_map(icon).collect()
-    }
-
     fn update(&self) -> Value {
         json!(self.updates.view(self.system.can_update()))
     }
 
     fn view(&self) -> Value {
         let opens_at_login = self.system.opens_at_login();
-        let lacks_attach = self.lacking(&self.settings());
-        let adds_by_hand = self.system.adds_by_hand();
         let system_uses_keys = self.system.is_used_by_system(&Shortcut::system_image());
         let shown = self.language();
         let program = self.system.program().unwrap_or_default();
@@ -350,10 +326,6 @@ impl Service {
             "checksUpdates": settings.check_updates,
             "allowsAgents": settings.allows_agents,
             "commands": commands,
-            "attaches": settings.attaches,
-            "attachTo": settings.attach_to(),
-            "lacksAttach": lacks_attach,
-            "addsByHand": adds_by_hand,
             "version": self.system.version(),
         })
     }
@@ -382,25 +354,6 @@ impl Service {
             let _ = serve(!allows);
         }
         changed
-    }
-
-    fn set_attach(&self, attaches: bool) -> Result<(), Failure> {
-        self.change(|settings| {
-            settings.attaches = attaches;
-            Ok(())
-        })?;
-        if attaches && !self.lacking(&self.settings()).is_empty() {
-            self.system.ask_attach();
-        }
-        Ok(())
-    }
-
-    /// 添付すると決めたのに、macOS の許可が足りないアプリ。
-    fn lacking(&self, settings: &Settings) -> Vec<Place> {
-        let places = settings.attach_to().iter().copied();
-        places
-            .filter(|place| settings.attaches && self.system.lacks_attach(*place))
-            .collect()
     }
 
     fn set_folder(&self, kind: Kind, folder: Folder) -> Result<(), Failure> {

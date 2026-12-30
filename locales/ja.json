@@ -41,7 +41,6 @@
     "makingFrames": "エージェント用にコピー中",
     "copiedForAgent": "エージェント用にコピー済み",
     "onlyVideo": "動画だけコピー済み",
-    "attached": "{app} に添付済み",
     "notSaved": "保存できませんでした",
     "saveElsewhere": "別の場所に保存…",
     "lost": "見つかりませんでした"
@@ -95,13 +94,6 @@
     "later": "あとで",
     "open": "システム設定を開く",
     "reopenButton": "開き直す"
-  },
-  "attach": {
-    "title": "自動で添付",
-    "allow": "撮ったら入力欄に添付",
-    "needs": "「アクセシビリティ」の許可が必要",
-    "add": "「＋」で追加し「常に許可」に",
-    "lacks": "未許可"
   },
   "agents": {
     "title": "エージェント",

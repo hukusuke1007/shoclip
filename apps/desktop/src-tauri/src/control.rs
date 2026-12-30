@@ -23,7 +23,6 @@ use shoclip_core::session::{Action, Event, Id, Kind, Session, State};
 use shoclip_core::settings::Format;
 use shoclip_core::trouble::Trouble;
 use shoclip_mac::capture::{self, Recording, Shot};
-use shoclip_mac::field::{self, Target};
 use shoclip_mac::overlay::{Choice, Content, Frame, Hud, Press, Screen, Selection, Spot};
 use shoclip_mac::thumbnail::Thumbnail;
 use shoclip_mac::{disk, permission};
@@ -33,7 +32,7 @@ use tauri::AppHandle;
 use crate::agent::{self, Take, Taken, Wish};
 use crate::leave;
 use crate::notice::{Cut, Note, Notice};
-use crate::store::{self, Clip, Job, Moved, Stored, Unsaved, is_image};
+use crate::store::{self, Clip, Job, Moved, Stored, Unsaved};
 use crate::system::{self, Desktop};
 use crate::{tray, windows};
 
@@ -55,10 +54,8 @@ pub enum Signal {
     },
     /// 前回のものを使う用意ができた
     Opened(Clip, Use),
-    /// 撮ったものを、使っているアプリの入力欄に貼ってよいかが分かった。番号は、クリップボードに入れたときのもの
-    Judged(u64, Clip, Option<Note>, Option<Target>),
     /// エージェント用のコマの画像ができた。番号は、頼んだときのもの。貼る先があれば、そこに貼る
-    Framed(u64, Clip, Vec<PathBuf>, Option<Target>),
+    Framed(u64, Clip, Vec<PathBuf>),
     Tick(Id),
     /// 処理中のカニを、次の形にする
     Move,
@@ -124,7 +121,6 @@ pub fn start(app: &AppHandle, service: Arc<Service>) {
         recording: None,
         began: None,
         cut: None,
-        aim: None,
         copying: 0,
         unsaved: Vec::new(),
         framing: 0,
@@ -187,8 +183,6 @@ struct Control {
     began: Option<Instant>,
     /// 頼まれる前に止めた理由
     cut: Option<Cut>,
-    /// 撮り終えたときに手前にあった、添付できるアプリ
-    aim: Option<Target>,
     /// 今作っているエージェント用のコピーの番号。後からほかのものをコピーしたら、古いほうは入れない
     copying: u64,
     unsaved: Vec<Unsaved>,
@@ -243,15 +237,7 @@ impl Control {
                 }
             }
             Signal::Opened(clip, wanted) => self.opened(clip, wanted, mtm),
-            Signal::Judged(copying, clip, note, target) => {
-                // 待つ間に次のものを撮り始めていたら、邪魔をしない。
-                if copying == self.copying && self.session.state() == State::Idle {
-                    self.judged(clip, note, target, mtm);
-                }
-            }
-            Signal::Framed(copying, clip, frames, target) => {
-                self.framed(copying, &clip, &frames, target, mtm);
-            }
+            Signal::Framed(copying, clip, frames) => self.framed(copying, &clip, &frames, mtm),
             Signal::Tick(id) => self.tick(id, mtm),
             Signal::Move => self.animate(),
             Signal::Expired(notice) => self.expired(notice),
@@ -339,10 +325,6 @@ impl Control {
             Some(Action::ShowSelection(kind)) => {
                 self.close_notice();
                 self.selection = None;
-                if let Some(target) = self.target() {
-                    // Electron のアプリは、初めて聞かれてから部品をそろえ始める。撮る前に聞いておく。
-                    thread::spawn(move || system::takes(target));
-                }
                 let texts = &self.service.texts().screen;
                 let hint = match kind {
                     Kind::Video => &texts.record,
@@ -427,7 +409,6 @@ impl Control {
 
     fn shoot(&mut self, id: Id) {
         self.selection = None;
-        self.aim = self.target();
         self.copying += 1;
         self.cut = None;
         let Some((screen, region)) = self.place else {
@@ -523,7 +504,6 @@ impl Control {
             });
             return;
         }
-        self.aim = self.target();
         if job.format == Format::Gif {
             let thumbnail = Thumbnail::of(&job.shot.file);
             self.say(&Notice::Converting, thumbnail.as_ref(), mtm);
@@ -538,7 +518,6 @@ impl Control {
 
     fn stored(&mut self, id: Id, stored: Stored, mtm: MainThreadMarker) {
         self.step(Event::Stored(id), mtm);
-        let aim = self.aim.take();
         match stored {
             Ok(saved) => {
                 let clip = saved.clip;
@@ -548,15 +527,7 @@ impl Control {
                 } else {
                     self.cut.map(Note::Cut)
                 };
-                if let Some(target) = aim {
-                    let copying = self.copying;
-                    thread::spawn(move || {
-                        let target = system::takes(target).then_some(target);
-                        post(Signal::Judged(copying, clip, note, target));
-                    });
-                } else {
-                    self.saved(&clip, note, mtm);
-                }
+                self.saved(&clip, note, mtm);
                 self.refresh();
                 self.leave_if_asked(mtm);
             }
@@ -580,55 +551,6 @@ impl Control {
             file: &unsaved.file,
         };
         self.say(&notice, unsaved.thumbnail.as_ref(), mtm);
-    }
-
-    /// 設定で許していれば、手前にある、添付できるアプリ。
-    fn target(&self) -> Option<Target> {
-        let settings = self.service.settings();
-        if !settings.attaches {
-            return None;
-        }
-        system::front().filter(|target| settings.attach_to().contains(&target.place))
-    }
-
-    fn judged(
-        &mut self,
-        clip: Clip,
-        note: Option<Note>,
-        target: Option<Target>,
-        mtm: MainThreadMarker,
-    ) {
-        match target {
-            Some(_) if !is_image(&clip.file) => self.copy_for_agent(clip, target, mtm),
-            Some(target) => {
-                // 待つ間に、ほかのものをコピーしていることがある。
-                self.copy(&clip);
-                let files = std::slice::from_ref(&clip.file);
-                if !self.attach(target, files, &clip, mtm) {
-                    self.saved(&clip, note, mtm);
-                }
-            }
-            None => self.saved(&clip, note, mtm),
-        }
-    }
-
-    /// クリップボードに入れたものを貼る。手前のアプリが替わっていたら、貼らずに `false` を返す。
-    fn attach(
-        &mut self,
-        target: Target,
-        files: &[PathBuf],
-        clip: &Clip,
-        mtm: MainThreadMarker,
-    ) -> bool {
-        // 待つ間に設定を切ったときも、ここで外れる。
-        if self.target() != Some(target) {
-            return false;
-        }
-        field::paste(target.pid);
-        let place = target.place;
-        let notice = Notice::Attached { place, files };
-        self.say(&notice, clip.thumbnail.as_ref(), mtm);
-        true
     }
 
     /// 1枚も撮れなかった、または書けなかった。
@@ -770,7 +692,7 @@ impl Control {
                 if !is_beside {
                     self.place = None;
                 }
-                self.copy_for_agent(clip, None, mtm);
+                self.copy_for_agent(clip, mtm);
             }
         }
     }
@@ -781,27 +703,18 @@ impl Control {
     }
 
     /// 動画と、代表のコマの画像を、一緒にクリップボードに入れる。
-    fn copy_for_agent(&mut self, clip: Clip, target: Option<Target>, mtm: MainThreadMarker) {
+    fn copy_for_agent(&mut self, clip: Clip, mtm: MainThreadMarker) {
         self.say(&Notice::MakingFrames, clip.thumbnail.as_ref(), mtm);
         self.copying += 1;
         self.framing += 1;
         let (service, copying) = (self.service.clone(), self.copying);
         thread::spawn(move || {
             let frames = store::frames(&service, &clip.file);
-            // 作っている間に、入力欄から離れていることがある。
-            let target = target.filter(|target| system::takes(*target));
-            post(Signal::Framed(copying, clip, frames, target));
+            post(Signal::Framed(copying, clip, frames));
         });
     }
 
-    fn framed(
-        &mut self,
-        copying: u64,
-        clip: &Clip,
-        frames: &[PathBuf],
-        target: Option<Target>,
-        mtm: MainThreadMarker,
-    ) {
+    fn framed(&mut self, copying: u64, clip: &Clip, frames: &[PathBuf], mtm: MainThreadMarker) {
         self.framing -= 1;
         if copying != self.copying {
             return;
@@ -809,10 +722,7 @@ impl Control {
         let files: Vec<_> = std::iter::once(&clip.file).chain(frames).cloned().collect();
         self.copying += 1;
         system::copy(&files.iter().map(PathBuf::as_path).collect::<Vec<_>>());
-        if self.session.state() != State::Idle {
-            return;
-        }
-        if !target.is_some_and(|target| self.attach(target, &files, clip, mtm)) {
+        if self.session.state() == State::Idle {
             let notice = Notice::ForAgent { files: &files };
             self.say(&notice, clip.thumbnail.as_ref(), mtm);
         }

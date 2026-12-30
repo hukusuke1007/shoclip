@@ -20,7 +20,7 @@ export function App() {
     queryKey: ["settings"],
     queryFn: () => askSettings({ type: "settings" }),
   });
-  // システム設定で許可して戻ってきたら、すぐ反映する。
+  // システム設定で変えて戻ってきたら、すぐ反映する。
   useEventListener("focus", () => void refetch());
   if (!settings) return null;
 
