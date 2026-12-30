@@ -209,6 +209,8 @@ impl System for Desktop {
     }
 
     fn open_attach(&self) {
+        // 頼まないと、一覧に ShoClip が載らない。
+        field::ask();
         open(ACCESSIBILITY);
     }
 

@@ -92,11 +92,12 @@ button.main:hover {
 .form {
   box-sizing: border-box;
   width: 580px;
-  height: 520px;
+  height: 620px;
   display: grid;
-  grid-template-columns: 172px 1fr;
+  grid-template: 46px minmax(0, 1fr) / 172px 1fr;
 }
 .panes {
+  grid-row: 1 / -1;
   display: grid;
   align-content: start;
   gap: 2px;
@@ -144,9 +145,17 @@ button.main:hover {
   stroke-linejoin: round;
 }
 
+/* 窓のタイトルバーの代わり。つかむと窓が動く。 */
+.header {
+  padding: 0 24px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 45px;
+}
 .body {
   min-width: 0;
-  padding: 16px 24px;
+  padding: 12px 24px 16px;
   display: grid;
   align-content: start;
   gap: 20px;
@@ -185,6 +194,22 @@ section > .note,
 section > .hint {
   display: block;
   margin-bottom: 12px;
+}
+/* 端末に貼るものなので、省かずに見せ、選べるようにする。 */
+.command {
+  display: block;
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--control);
+  font:
+    11px/16px ui-monospace,
+    Menlo,
+    monospace;
+  overflow-wrap: anywhere;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
 }
 label.row {
   cursor: pointer;

@@ -15,7 +15,7 @@ import { LANGUAGES, type Language, useTexts } from "../texts";
 import { About } from "./About";
 import { Agents } from "./Agents";
 import { Attach } from "./Attach";
-import { type Pane, Panes } from "./Panes";
+import { type Pane, Panes, usePaneNames } from "./Panes";
 import { type Choice, Popup } from "./Popup";
 import { ShortcutField } from "./ShortcutField";
 import { Switch } from "./Switch";
@@ -42,6 +42,7 @@ interface Props {
 
 export function SettingsForm({ settings, pane, onPane }: Props) {
   const texts = useTexts();
+  const names = usePaneNames();
   useCarry();
   const client = useQueryClient();
   // 続けて変えると、`useMutation` は最後の頼みの結果しか持たない。先の頼みが断られたことも見せる。
@@ -146,6 +147,9 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
   return (
     <main className="form" ref={fitWindow}>
       <Panes pane={pane} onPane={onPane} />
+      <h1 className="header" data-carry>
+        {names[pane]}
+      </h1>
       <div className="body" data-carry>
         {pane === "capture" && (
           <>
@@ -205,6 +209,7 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
             />
             <Agents
               allows={settings.allowsAgents}
+              commands={settings.commands}
               onChange={(allows) => send({ type: "set-agents", allows })}
               note={note("set-agents")}
             />

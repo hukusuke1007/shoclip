@@ -78,11 +78,11 @@ test.describe("エージェント", () => {
     ] as const) {
       await agents.getByRole("combobox", { name: "登録用のコマンド" }).selectOption(name);
       await expect(agents.getByRole("status")).toHaveCount(0);
+      const command = `${add} shoclip -- '/Applications/ShoClip.app/Contents/MacOS/shoclip' mcp`;
+      await expect(agents.getByText(command)).toBeVisible();
       await agents.getByRole("button", { name: "コピー" }).click();
       await expect(agents.getByRole("status")).toBeVisible();
-      await expect
-        .poll(async () => (await app.control()).copied)
-        .toBe(`${add} shoclip -- '/Applications/ShoClip.app/Contents/MacOS/shoclip' mcp`);
+      await expect.poll(async () => (await app.control()).copied).toBe(command);
     }
 
     await page.reload();

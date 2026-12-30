@@ -105,7 +105,7 @@ impl From<FolderChoice> for Folder {
 }
 
 /// 登録用のコマンドがあるエージェント。
-#[derive(Debug, Clone, Copy, Deserialize)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Agent {
     Claude,
@@ -117,6 +117,14 @@ pub enum Agent {
 }
 
 impl Agent {
+    pub(crate) const ALL: [Self; 5] = [
+        Self::Claude,
+        Self::Codex,
+        Self::Agy,
+        Self::OpenCode,
+        Self::Grok,
+    ];
+
     /// シェルに貼り付ける、1行のコマンド。
     pub(crate) fn command(self, program: &Path) -> String {
         let add = match self {

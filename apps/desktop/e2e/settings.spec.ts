@@ -232,11 +232,11 @@ test("表示言語を変えると、その場で変わり、開き直しても�
 
   await expect(popup(page, "Langue")).toHaveValue("fr");
   await open(page, "Capture");
-  await expect(page.getByRole("heading")).toHaveText(["Image", "Vidéo"]);
+  await expect(page.getByRole("heading")).toHaveText(["Capture", "Image", "Vidéo"]);
   await open(page, "Général");
   await popup(page, "Langue").selectOption("auto");
   await open(page, "撮影");
-  await expect(page.getByRole("heading")).toHaveText(["画像", "動画"]);
+  await expect(page.getByRole("heading")).toHaveText(["撮影", "画像", "動画"]);
 });
 
 test("左の一覧は、キーでも切り替えられる", async ({ page }) => {
@@ -274,7 +274,7 @@ test("どの言語でも、高さは変わらず、文がはみ出さない", as
           tall: lines.filter((one) => one.getBoundingClientRect().height > 24).length,
         };
       });
-      const expected = { height: 520, scrolls: false, wide: 0, tall: 0 };
+      const expected = { height: 620, scrolls: false, wide: 0, tall: 0 };
       expect({ language, at, ...sizes }).toEqual({ language, at, ...expected });
     }
   }
@@ -284,7 +284,7 @@ test.describe("対応していない言語の Mac", () => {
   test.use({ language: "de-DE" });
 
   test("英語で出す", async ({ page }) => {
-    await expect(page.getByRole("heading")).toHaveText(["Image", "Video"]);
+    await expect(page.getByRole("heading")).toHaveText(["Capture", "Image", "Video"]);
     await open(page, "General");
     await expect(popup(page, "Language").locator("option:checked")).toHaveText(
       "Automatic (system)",

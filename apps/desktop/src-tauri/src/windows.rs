@@ -126,7 +126,7 @@ fn show(app: &AppHandle, label: &str, page: &str) {
             .title(&app.state::<Arc<Service>>().texts().settings.title)
             .title_bar_style(TitleBarStyle::Overlay)
             .hidden_title(true)
-            .traffic_light_position(LogicalPosition::new(16.0, 28.0))
+            .traffic_light_position(LogicalPosition::new(16.0, 25.0))
             .inner_size(580.0, 100.0)
     } else {
         window.title("ShoClip").inner_size(400.0, 100.0)

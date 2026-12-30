@@ -115,6 +115,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn Error>> {
     if drive::start() {
         return Ok(());
     }
+    service.open_at_login_first();
     update::keep_checking(service.clone());
     let has_shortcuts = service.use_shortcuts();
     // メニューバーに出ただけでは、起動したことも、使うキーも分からない。

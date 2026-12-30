@@ -11,7 +11,7 @@ use shoclip_core::settings::{Folder, Settings};
 use shoclip_core::shortcut::Shortcut;
 
 use crate::files::{Files, NotPlaced, Record, place};
-use crate::request::{Failure, Refusal, Request};
+use crate::request::{Agent, Failure, Refusal, Request};
 use crate::system::System;
 use crate::texts::Texts;
 use crate::update::Updates;
@@ -95,6 +95,24 @@ impl Service {
         let waits = self.state().waits;
         if waits {
             self.use_shortcuts();
+        }
+    }
+
+    /// 初めて起動したときに、ログイン時に開くようにする。利用者が切った後は、もう登録しない。
+    pub fn open_at_login_first(&self) {
+        // 開発中の実行ファイルは登録しない。
+        if self.settings().has_set_login || !self.system.can_update() {
+            return;
+        }
+        // 覚えられなければ、切っても次の起動で戻ってしまうので、登録しない。
+        let kept = self.change(|settings| {
+            settings.has_set_login = true;
+            Ok(())
+        });
+        if kept.is_ok()
+            && let Err(error) = self.system.open_at_login(true)
+        {
+            eprintln!("ログイン時に開くようにできませんでした: {error}");
         }
     }
 
@@ -298,6 +316,9 @@ impl Service {
         let opens_at_login = self.system.opens_at_login();
         let can_attach = self.system.can_attach();
         let shown = self.language();
+        let program = self.system.program().unwrap_or_default();
+        let command = |agent: Agent| json!({ "agent": agent, "text": agent.command(&program) });
+        let commands: Vec<_> = Agent::ALL.into_iter().map(command).collect();
         let state = self.state();
         let settings = &state.record.settings;
         let (folder, image_folder) = (settings.folder(Kind::Video), settings.folder(Kind::Image));
@@ -320,6 +341,7 @@ impl Service {
             "shownLanguage": shown,
             "checksUpdates": settings.check_updates,
             "allowsAgents": settings.allows_agents,
+            "commands": commands,
             "attaches": settings.attaches,
             "attachTo": settings.attach_to(),
             "canAttach": can_attach,

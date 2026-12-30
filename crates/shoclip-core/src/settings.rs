@@ -104,6 +104,9 @@ pub struct Settings {
     /// 画面の言語。`None` なら OS に合わせる
     #[serde(deserialize_with = "or_empty")]
     pub language: Option<Language>,
+    /// ログイン時に開くことを、初めの値として一度登録したか。今の値は macOS が持つ
+    #[serde(deserialize_with = "or_empty")]
+    pub has_set_login: bool,
     /// 新しい版を自動で調べるか
     #[serde(deserialize_with = "or_empty")]
     pub check_updates: bool,
@@ -138,6 +141,7 @@ impl Default for Settings {
             shortcut: Shortcut::video(),
             image_shortcut: Shortcut::image(),
             language: None,
+            has_set_login: false,
             check_updates: true,
             allows_agents: false,
             attaches: false,

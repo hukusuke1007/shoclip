@@ -51,7 +51,7 @@ It works in T3 Code, cmux, Ghostty, Grok Build, and VS Code, and you can turn ea
 ShoClip includes an MCP server. It’s off until you turn it on.
 
 1. In Settings > Agents, turn on Allow capturing via MCP.
-2. Next to Setup command, choose Claude Code, Codex, agy, OpenCode, or Grok. Click Copy, and run the command in a terminal.
+2. Next to Setup command, choose Claude Code, Codex, agy, OpenCode, or Grok. The command appears below it. Click Copy, and run it in a terminal.
 
 For other agents, register this as a stdio server:
 
@@ -85,7 +85,7 @@ Choose Settings from the menu bar icon.
 | Image folder, video folder | Desktop, Movies, Downloads, or any folder |
 | Image shortcut, video shortcut | Two or more modifier keys with a letter, a number, or F1–F12 |
 | Language | English, French, Portuguese, Italian, Spanish, Japanese, Korean, and Chinese (Simplified and Traditional). Follows macOS at first, or English if your language isn’t supported |
-| Open at login | Off at first |
+| Open at login | On at first |
 | Attach to the focused input | Off at first |
 | Allow capturing via MCP | Off at first |
 | Check for new versions automatically | On at first |
@@ -111,6 +111,7 @@ This builds `target/quick/bundle/macos/ShoClip.app` and opens it. macOS asks for
 
 - **“Couldn’t save” appeared.** Your capture hasn’t been lost. Click Save Elsewhere…, or choose Save Unsaved Items… from the menu. After you quit, it stays in `~/Library/Caches/app.product.shoclip/recordings/` for 7 days.
 - **macOS asks for permission again after a rebuild.** Without a Developer ID certificate, macOS treats each local build as a different app, and capturing fails even if ShoClip looks turned on. In System Settings, remove ShoClip from Screen & System Audio Recording, then allow it again. If your Mac has a certificate, `pnpm run app` signs with it and the permission carries over.
+- **ShoClip isn’t listed under Accessibility.** In ShoClip’s settings, click Open System Settings again. If it’s still missing, click + under the list and choose ShoClip.app.
 - **The menu bar icon is missing.** macOS hides icons when there are too many. The shortcuts still work. To see the settings, open ShoClip again from Finder.
 
 ## Development

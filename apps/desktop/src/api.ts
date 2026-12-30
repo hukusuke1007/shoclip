@@ -29,6 +29,8 @@ export interface Settings {
   checksUpdates: boolean;
   /** エージェントが MCP で撮ることを許しているか */
   allowsAgents: boolean;
+  /** MCP の登録用のコマンド */
+  commands: { agent: Agent; text: string }[];
   /** 撮ったら、使っているアプリの入力欄に添付するか */
   attaches: boolean;
   attachTo: AttachPlace[];

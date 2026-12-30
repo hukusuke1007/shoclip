@@ -1,7 +1,7 @@
 import process from "node:process";
 import { defineConfig, devices } from "@playwright/test";
 
-const viewport = { width: 580, height: 520 };
+const viewport = { width: 580, height: 620 };
 const webkit = { name: "webkit", use: { ...devices["Desktop Safari"], viewport } };
 const chrome = {
   name: "chrome",

@@ -11,6 +11,13 @@ fn ask(service: &Service, request: Value) -> Result<Value, Refusal> {
     service.handle(serde_json::from_value(request).unwrap())
 }
 
+/// 今の設定。登録用のコマンドは長いので、画面のテストで確かめる。
+fn settings(service: &Service) -> Value {
+    let mut now = ask(service, json!({"type": "settings"})).unwrap();
+    now.as_object_mut().unwrap().remove("commands").unwrap();
+    now
+}
+
 fn keys(key: &str) -> Value {
     json!({"type": "set-shortcut", "kind": "video", "shortcut": {
         "control": false, "option": false, "shift": true, "command": true, "key": key
@@ -23,7 +30,7 @@ fn the_first_settings_are_the_ones_we_promised() {
     let service = Fake::new(root.path()).unwrap().service().unwrap();
 
     assert_eq!(
-        ask(&service, json!({"type": "settings"})).unwrap(),
+        settings(&service),
         json!({
             "format": "mp4", "rate": 30, "rates": [15, 30, 60], "imageFormat": "png",
             "folder": "desktop", "folderName": "Desktop",
@@ -62,7 +69,7 @@ fn settings_survive_a_restart() {
     ] {
         ask(&service, request).unwrap();
     }
-    let after = ask(&fake.service().unwrap(), json!({"type": "settings"})).unwrap();
+    let after = settings(&fake.service().unwrap());
 
     assert_eq!(
         after,
@@ -80,6 +87,19 @@ fn settings_survive_a_restart() {
         })
     );
     assert_eq!(fake.state().shortcuts, ["⇧⌘R", "⇧⌘6"]);
+}
+
+#[test]
+fn opening_at_login_is_turned_on_only_once() {
+    let root = tempfile::tempdir().unwrap();
+    let fake = Fake::new(root.path()).unwrap();
+    let service = fake.service().unwrap();
+    service.open_at_login_first();
+    assert!(fake.state().opens_at_login);
+
+    ask(&service, json!({"type": "set-login", "opens": false})).unwrap();
+    fake.service().unwrap().open_at_login_first();
+    assert!(!fake.state().opens_at_login);
 }
 
 /// 断られたキーに替えて、録画を始められなくなることを防ぐ。

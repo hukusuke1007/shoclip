@@ -63,7 +63,7 @@ pub trait System: Send + Sync {
     fn can_attach(&self) -> bool;
     /// 「アクセシビリティ」の許可を macOS に頼む。
     fn ask_attach(&self);
-    /// システム設定の「アクセシビリティ」を開く。
+    /// 許可を頼み直し、システム設定の「アクセシビリティ」を開く。
     fn open_attach(&self);
     /// アプリの絵（PNG）。入っていなければ `None`。
     fn app_icon(&self, place: Place) -> Option<Vec<u8>>;

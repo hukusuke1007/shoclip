@@ -17,6 +17,12 @@ const ICONS: Record<Pane, string> = {
   about: "M2 8a6 6 0 1 0 12 0A6 6 0 1 0 2 8M8 7.5V11M8 5v.01",
 };
 
+/** 分類の名前 */
+export const usePaneNames = (): Record<Pane, string> => {
+  const { settings, agents } = useTexts();
+  return { ...settings, agents: agents.title };
+};
+
 interface Props {
   pane: Pane;
   onPane: (pane: Pane) => void;
@@ -24,8 +30,7 @@ interface Props {
 
 /** 左の一覧。空いている所をつかむと、窓が動く。 */
 export function Panes({ pane, onPane }: Props) {
-  const { settings, agents } = useTexts();
-  const names = { ...settings, agents: agents.title };
+  const names = usePaneNames();
   return (
     <fieldset className="panes" data-carry>
       {PANES.map((one) => (
