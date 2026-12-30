@@ -1,6 +1,7 @@
 use std::cell::Cell;
 use std::ptr::NonNull;
 use std::rc::Rc;
+use std::time::Duration;
 
 use block2::RcBlock;
 use objc2::MainThreadMarker;
@@ -10,7 +11,7 @@ use objc2_core_foundation::{CGPoint, CGRect};
 use objc2_foundation::{NSRunLoop, NSRunLoopCommonModes, NSTimer};
 use shoclip_core::geometry::Rect;
 
-use super::cursor;
+use super::cursor::{self, Pointed};
 use super::edge::Edge;
 use super::grip::{Grip, Moves};
 use super::hud::Press;
@@ -39,6 +40,7 @@ pub struct Frame {
     watch: Retained<NSTimer>,
     /// 撮影範囲（macOS の座標）
     region: Rc<Cell<CGRect>>,
+    pointed: Rc<Pointed>,
 }
 
 impl Frame {
@@ -64,10 +66,12 @@ impl Frame {
             layer.setCornerRadius(LINE + GAP);
         }
         line.setContentView(Some(&border));
+        let pointed = Rc::new(Pointed::default());
         let edges = [(); 4].map(|()| {
             let edge = new(NSPopUpMenuWindowLevel);
             edge.catch_mouse();
-            edge.setContentView(Some(&Edge::new(place.clone(), press.clone(), mtm)));
+            let view = Edge::new(place.clone(), pointed.clone(), press.clone(), mtm);
+            edge.setContentView(Some(&view));
             edge
         });
         // 停止ボタンが範囲の中にあっても押せるように、その下に置く。
@@ -84,6 +88,7 @@ impl Frame {
             inside,
             watch,
             region: place,
+            pointed,
         };
         frame.move_to(screen, region);
         frame.inside.orderFrontRegardless();
@@ -92,6 +97,14 @@ impl Frame {
             edge.orderFrontRegardless();
         }
         frame
+    }
+
+    /// マウスが枠に載っていれば、最後に動いてからの長さ。枠の中は含まない。
+    #[must_use]
+    pub fn since_pointed(&self) -> Option<Duration> {
+        let at = NSEvent::mouseLocation();
+        let has_mouse = self.edges.iter().any(|edge| holds(edge.frame(), at));
+        self.pointed.since().filter(|_| has_mouse)
     }
 
     pub fn move_to(&self, screen: &Screen, region: Rect) {

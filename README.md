@@ -29,7 +29,7 @@ For an image, press ⌘⇧6 and drag. It’s taken when you let go, and goes to 
 
 You can take images and start more recordings while one is running. Each recording has its own Stop button. With two or more running, click the crab and choose Stop All Recordings to end them together. Captures line up side by side when they’re done.
 
-Press Esc to cancel while you’re selecting. The frame and the Stop button don’t appear in the video.
+Press Esc to cancel while you’re selecting. To throw away a recording, move the pointer onto the Stop button or the red frame and press Esc: nothing is saved. The frame and the Stop button don’t appear in the video.
 
 To make the area larger while you’re recording, drag an edge or a corner of the red frame. The recording changes when you let go. The finished video is large enough for every size you used, with black around the smaller part.
 
@@ -37,7 +37,7 @@ To move the area, drag the arrows next to the time, or hold ⌘ and drag inside 
 
 When it’s done, a crab holds out your capture next to the area. Drag the capture into another app to hand it over. Click a video to play or pause it right there, or press Space while the pointer is over it. To resize a video, drag an edge or a corner, pinch on the trackpad, or use the button at the right end of the playback bar.
 
-The save button above the capture closes it and keeps the file. The trash button, or ⇧⌘⌫, moves the file to the Trash. If you do nothing, the crab leaves after 10 seconds and the file stays; once you’ve played a video, it waits until you close it. After the crab disappears, choose Show Last Video in Finder or Show Last Image in Finder from the menu to find it.
+The check mark above the capture closes it and keeps the file. The trash button, or ⇧⌘⌫, moves the file to the Trash. If you do nothing, the crab leaves after 10 seconds and the file stays; once you’ve played a video, it waits until you close it. After the crab disappears, choose Show Last Video in Finder or Show Last Image in Finder from the menu to find it.
 
 The crab in the menu bar moves its claws while ShoClip is processing a capture.
 

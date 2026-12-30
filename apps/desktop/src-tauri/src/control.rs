@@ -66,6 +66,9 @@ pub enum Signal {
     Expired(Id, u64),
     /// 停止ボタンや知らせの部品が押された
     Press(Id, Press),
+    /// 録画を中断する。マウスを載せずに確かめる
+    #[cfg(feature = "drive")]
+    Drop(Id),
     /// 最後に出した停止ボタンか知らせを押す
     #[cfg(feature = "drive")]
     PressLast(Press),
@@ -79,7 +82,7 @@ pub enum Signal {
     TrashKey,
     /// 動画の知らせにマウスを載せている間に、スペースが押された、または離された
     Space(bool),
-    /// スペースを受け取り続けるかを、見直す
+    /// 載せているマウスで決まるキーを、受け取り続けるかを見直す
     Watch,
     /// ショートカットを登録し直した。`waits` は、設定の窓で新しいキーを待っているか
     Keys {
@@ -127,6 +130,8 @@ pub fn start(app: &AppHandle, service: Arc<Service>) {
         is_carrying: false,
         caught: Caught::default(),
         space: Space::default(),
+        droppable: None,
+        is_watched: false,
         waits_keys: false,
         unsaved: Vec::new(),
         shooting: 0,
@@ -178,7 +183,7 @@ struct Caught {
     space: bool,
 }
 
-/// スペースを受け取り続けるかを、見直す間隔。
+/// 載せているマウスで決まるキーを、受け取り続けるかを見直す間隔。
 const WATCH: Duration = Duration::from_millis(200);
 
 /// スペースの押され方。
@@ -187,8 +192,6 @@ struct Space {
     is_down: bool,
     /// 最後に離した時刻
     freed: Option<Instant>,
-    /// 見直すことが、もう決まっているか
-    is_watched: bool,
 }
 
 struct Control {
@@ -207,6 +210,10 @@ struct Control {
     /// 知らせのために受け取っているキー
     caught: Caught,
     space: Space,
+    /// Esc で中断する録画
+    droppable: Option<Id>,
+    /// 載せているマウスで決まるキーを見直すことが、もう決まっているか
+    is_watched: bool,
     /// 設定の窓で、新しいキーを待っている
     waits_keys: bool,
     unsaved: Vec<Unsaved>,
@@ -286,6 +293,8 @@ impl Control {
                     self.press(id, press, mtm);
                 }
             }
+            #[cfg(feature = "drive")]
+            Signal::Drop(id) => self.drop_reel(id, mtm),
             Signal::StopAll => self.stop_all(mtm),
             // 2つ以上なら、メニューが開く。
             Signal::Clicked => {
@@ -293,10 +302,10 @@ impl Control {
                     self.stop_all(mtm);
                 }
             }
-            Signal::Escape => self.escape(),
+            Signal::Escape => self.escape(mtm),
             Signal::TrashKey => self.trash_key(mtm),
             Signal::Space(is_down) => self.space(is_down, mtm),
-            Signal::Watch => self.space.is_watched = false,
+            Signal::Watch => self.is_watched = false,
             Signal::Keys { waits } => {
                 self.waits_keys = waits;
                 // 登録し直したときに、外れている。
@@ -339,17 +348,19 @@ impl Control {
         }
         // 範囲を選んでいる間の Esc は選択画面が、運んでいる間は macOS が使う。
         let is_free = !self.session.is_selecting() && !self.is_carrying && !self.waits_keys;
+        self.droppable = self.pointed_reel().filter(|_| is_free);
         let has = |can: fn(&Stage) -> bool| is_free && self.stages.values().any(can);
         self.catch(Caught {
-            escape: has(|stage| stage.can_escape),
+            escape: self.droppable.is_some() || has(|stage| stage.can_escape),
             trash: has(|stage| stage.can_trash)
                 .then(|| tray::accelerator(&self.service.settings().trash_shortcut)),
             space: is_free && self.wants_space(),
         });
         if !self.caught.space {
             self.space.is_down = false;
-        } else if !self.space.is_watched {
-            self.space.is_watched = true;
+        }
+        if (self.caught.space || self.droppable.is_some()) && !self.is_watched {
+            self.is_watched = true;
             post_after(WATCH, Signal::Watch);
         }
         let (works, now) = (self.is_working(), Instant::now());
@@ -627,10 +638,38 @@ impl Control {
         stage.reel.take().map(|reel| reel.job)
     }
 
+    /// 録画を中断する。
+    fn drop_reel(&mut self, id: Id, mtm: MainThreadMarker) {
+        let stage = self.stages.get_mut(&id);
+        if let Some(stage) = stage.filter(|stage| stage.reel.is_some()) {
+            stage.is_dropped = true;
+            self.step(Event::Stop(id), mtm);
+        }
+    }
+
+    /// 中断した録画が止まった。
+    fn dropped(&mut self, id: Id, job: Job, mtm: MainThreadMarker) {
+        thread::spawn(move || job.discard());
+        self.step(Event::Stored(id), mtm);
+        if self.is_for_agent(id) {
+            self.end_take(Err(agent::DROPPED.into()));
+        }
+        self.close(id);
+        self.leave_if_asked(mtm);
+    }
+
+    fn is_dropped(&self, id: Id) -> bool {
+        self.stages.get(&id).is_some_and(|stage| stage.is_dropped)
+    }
+
     fn store(&mut self, id: Id, mtm: MainThreadMarker) {
+        let is_dropped = self.is_dropped(id);
         let Some(job) = self.finish(id) else {
             return self.step(Event::Stored(id), mtm);
         };
+        if is_dropped {
+            return self.dropped(id, job, mtm);
+        }
         if self.is_for_agent(id) {
             let service = self.service.clone();
             thread::spawn(move || {
@@ -707,8 +746,12 @@ impl Control {
 
     /// 1枚も撮れなかった、または書けなかった。
     fn failed(&mut self, id: Id, trouble: &Trouble, mtm: MainThreadMarker) {
-        self.finish(id);
+        let is_dropped = self.is_dropped(id);
+        let job = self.finish(id);
         self.session.on(Event::Ended(id));
+        if let Some(job) = job.filter(|_| is_dropped) {
+            return self.dropped(id, job, mtm);
+        }
         self.session.on(Event::Stored(id));
         let is_agent = self.is_for_agent(id);
         if is_agent {
@@ -1034,13 +1077,38 @@ impl Control {
         }
     }
 
-    /// 撮り終えた知らせを、1つ閉じる。
-    fn escape(&mut self) {
-        if self.caught.escape
-            && let Some(id) = self.front(|stage| stage.can_escape)
-        {
+    /// マウスを載せている録画を中断する。なければ、撮り終えた知らせを1つ閉じる。
+    fn escape(&mut self, mtm: MainThreadMarker) {
+        if !self.caught.escape {
+            return;
+        }
+        if let Some(id) = self.droppable {
+            self.drop_reel(id, mtm);
+        } else if let Some(id) = self.front(|stage| stage.can_escape) {
             self.close(id);
         }
+    }
+
+    /// 停止ボタンか赤い枠に、マウスを載せている録画。枠の中の Esc は、撮られているアプリのもの。載せたまま文字を打ち
+    /// 始めたら、マウスを動かすまで受け取らない。使っているアプリの Esc で、録画を失わせない。
+    fn pointed_reel(&self) -> Option<Id> {
+        let is_on_notice =
+            |stage: &Stage| stage.can_escape && stage.hud.as_ref().is_some_and(Hud::has_mouse);
+        if self.stages.values().any(is_on_notice) {
+            return None;
+        }
+        let find = |since: fn(&Stage, &Reel) -> Option<Duration>| {
+            let is_used = |stage: &Stage| {
+                let since = stage.reel.as_ref().and_then(|reel| since(stage, reel));
+                since.is_some_and(|since| typing::since_key() > since)
+            };
+            self.stages
+                .iter()
+                .rfind(|(_, stage)| is_used(stage))
+                .map(|(id, _)| *id)
+        };
+        find(|stage, _| stage.hud.as_ref()?.since_pointed())
+            .or_else(|| find(|_, reel| reel.frame.since_pointed()))
     }
 
     /// 撮り終えた知らせのものを、1つゴミ箱に入れる。

@@ -37,6 +37,8 @@ pub struct Stage {
     pub file: Option<PathBuf>,
     /// その写真
     pub thumbnail: Option<Thumbnail>,
+    /// 録画を中断したか。止まったら、保存せずに捨てる
+    pub is_dropped: bool,
     /// 頼まれる前に止めた理由
     pub cut: Option<Cut>,
 }

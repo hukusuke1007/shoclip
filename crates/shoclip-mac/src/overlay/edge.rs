@@ -10,7 +10,7 @@ use objc2_app_kit::{NSEvent, NSTrackingAreaOptions, NSView};
 use objc2_core_foundation::{CGPoint, CGRect};
 use shoclip_core::geometry::{Point, Rect, Side};
 
-use super::cursor;
+use super::cursor::{self, Pointed};
 use super::hud::Press;
 use super::parts::{arrow_for, rect, side_at, track};
 
@@ -21,6 +21,8 @@ pub(super) struct EdgeState {
     /// 撮影範囲（macOS の座標）
     region: Rc<Cell<CGRect>>,
     tell: Rc<dyn Fn(Press)>,
+    /// 枠の4辺で共有する
+    pointed: Rc<Pointed>,
     /// つかんだ所と端
     held: Cell<Option<(CGPoint, Side)>>,
 }
@@ -56,6 +58,8 @@ define_class!(
         fn exited(&self, _event: &NSEvent) {
             if self.ivars().held.get().is_none() {
                 cursor::reset();
+                self.ivars().pointed.leave();
+                (self.ivars().tell)(Press::Over);
             }
         }
 
@@ -86,12 +90,14 @@ define_class!(
 impl Edge {
     pub fn new(
         region: Rc<Cell<CGRect>>,
+        pointed: Rc<Pointed>,
         tell: Rc<dyn Fn(Press)>,
         mtm: MainThreadMarker,
     ) -> Retained<Self> {
         let this = Self::alloc(mtm).set_ivars(EdgeState {
             region,
             tell,
+            pointed,
             held: Cell::new(None),
         });
         let place = rect(Rect::new(0.0, 0.0, 0.0, 0.0));
@@ -114,6 +120,9 @@ impl Edge {
     fn point(&self) {
         if self.ivars().held.get().is_none() {
             cursor::show(&arrow_for(self.side(NSEvent::mouseLocation())));
+            if self.ivars().pointed.touch() {
+                (self.ivars().tell)(Press::Over);
+            }
         }
     }
 }

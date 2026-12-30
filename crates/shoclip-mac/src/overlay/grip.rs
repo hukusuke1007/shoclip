@@ -3,7 +3,7 @@
 
 use std::cell::{Cell, OnceCell};
 use std::rc::Rc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use objc2::rc::Retained;
 use objc2::runtime::NSObjectProtocol;
@@ -14,14 +14,11 @@ use objc2_foundation::NSPoint;
 use shoclip_core::geometry::{Point, Rect};
 
 use super::crab::Crab;
-use super::cursor;
+use super::cursor::{self, Pointed};
 use super::handle::Handle;
 use super::hud::Press;
 use super::parts::{Button, rect, track};
 use super::player::Slider;
-
-/// これより長く止まっていたマウスが動いたら、載ったことを知らせ直す。
-const REST: Duration = Duration::from_millis(150);
 
 /// つかんだときに動かすもの。
 pub(super) enum Moves {
@@ -36,8 +33,7 @@ pub(super) struct GripState {
     /// つかんだときの、マウスと窓の位置（macOS の座標）
     from: Cell<Option<(CGPoint, CGPoint)>>,
     has_moved: Cell<bool>,
-    /// 載っているマウスが、最後に動いた時刻
-    pointed: Cell<Option<Instant>>,
+    pointed: Pointed,
     /// マウスが載ったことと、離れたことを知らせる先
     tell: OnceCell<Rc<dyn Fn(Press)>>,
 }
@@ -90,7 +86,7 @@ define_class!(
 
         #[unsafe(method(mouseExited:))]
         fn exited(&self, _event: &NSEvent) {
-            self.ivars().pointed.set(None);
+            self.ivars().pointed.leave();
             // つかんでいる間は、速く動かすと一瞬離れる。
             if NSEvent::pressedMouseButtons() == 0 {
                 cursor::reset();
@@ -142,7 +138,7 @@ impl Grip {
             moves,
             from: Cell::new(None),
             has_moved: Cell::new(false),
-            pointed: Cell::new(None),
+            pointed: Pointed::default(),
             tell: OnceCell::new(),
         });
         // SAFETY: `NSView` の決まった初期化を呼ぶだけ。
@@ -164,8 +160,7 @@ impl Grip {
     }
 
     fn point(&self) {
-        let last = self.ivars().pointed.replace(Some(Instant::now()));
-        if last.is_none_or(|at| at.elapsed() > REST)
+        if self.ivars().pointed.touch()
             && let Some(tell) = self.ivars().tell.get()
         {
             tell(Press::Over);
@@ -207,7 +202,7 @@ impl Grip {
 
     /// マウスが載っていれば、最後に動いてからの長さ。
     pub fn since_pointed(&self) -> Option<Duration> {
-        Some(self.ivars().pointed.get()?.elapsed())
+        self.ivars().pointed.since()
     }
 
     fn retain_view(&self) -> Retained<NSView> {

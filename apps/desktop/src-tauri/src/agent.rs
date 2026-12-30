@@ -105,6 +105,9 @@ pub struct Take {
     is_left: bool,
 }
 
+/// 利用者が中断した録画の、代わりの返事。
+pub const DROPPED: &str = "The user cancelled this recording, so nothing was saved.";
+
 /// 録画のファイル。撮れなければ、その理由。
 pub type Taken = Result<PathBuf, String>;
 

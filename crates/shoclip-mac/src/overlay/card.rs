@@ -16,7 +16,7 @@ use super::handle::{Handle, LIFT, Offer};
 use super::hud::{Made, Message, Mood, Press, Shape};
 use super::parts::{Boxed, Button, Color, bends, fill, label, name, rect, text};
 use super::player::{BAR, player as new_player};
-use crate::glyph::{CHECK, CROSS, FOLDER, KEEP, Line, TRASH, glyph};
+use crate::glyph::{CHECK, CROSS, FOLDER, Line, TRASH, glyph};
 
 const PHOTO: f64 = 216.0;
 const TAG: f64 = 24.0;
@@ -158,7 +158,7 @@ pub(super) fn card(
     }
 }
 
-/// 閉じるボタン。保存できているものなら、残して閉じることが分かるように、保存の印にする。
+/// 閉じるボタン。保存できているものなら、残して閉じることが分かるように、チェックにする。
 fn close(
     message: &Message<'_>,
     place: Rect,
@@ -166,7 +166,7 @@ fn close(
     mtm: MainThreadMarker,
 ) -> Option<Retained<Boxed>> {
     let title = message.close?;
-    let mark = if message.is_saved { KEEP } else { CROSS };
+    let mark = if message.is_saved { CHECK } else { CROSS };
     let button = new_button("", Press::Close, (tone, press), mtm);
     button.setImage(Some(&glyph(mark, 15.0, 0.0, tone.ink().ns())));
     button.setImagePosition(NSCellImagePosition::ImageOnly);

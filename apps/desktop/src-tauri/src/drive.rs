@@ -110,6 +110,7 @@ pub fn start() -> bool {
                     Some(id) => Signal::Press(id, Press::Stop),
                     None => Signal::PressLast(Press::Stop),
                 },
+                "drop" => Signal::Drop(word(&words, 1)),
                 "stop-all" => Signal::StopAll,
                 "click" => Signal::Clicked,
                 "play" => Signal::PressLast(Press::Play),

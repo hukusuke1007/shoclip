@@ -32,6 +32,14 @@ impl Job {
         self.take.parts.len() > 1
     }
 
+    /// 保存せずに捨てる。
+    pub fn discard(&self) {
+        let _ = fs::remove_file(&self.shot.file);
+        for part in &self.take.parts {
+            let _ = fs::remove_file(&part.file);
+        }
+    }
+
     /// 1つの動画にまとめて、その範囲と一緒に返す。まとめられなければ、分かれたまま残す。
     fn whole(&self, progress: impl Fn(f64)) -> Result<(PathBuf, Rect), Trouble> {
         let Shot {
