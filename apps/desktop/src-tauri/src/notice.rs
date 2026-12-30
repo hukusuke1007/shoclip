@@ -81,17 +81,15 @@ impl Notice<'_> {
             Self::Lost => Some(say.lost.clone()),
         };
         let is_saved = matches!(self, Self::Saved { .. });
-        let with = |text: &str, key: &str| {
-            if keys::CATCHES {
-                format!("{text} {key}")
-            } else {
-                text.to_owned()
-            }
-        };
+        let close = if is_saved { &say.keep } else { &say.close };
         Text {
             title,
-            trash: with(&say.trash, &key.to_string()),
-            close: with(if is_saved { &say.keep } else { &say.close }, "esc"),
+            trash: if keys::CATCHES {
+                format!("{} {key}", say.trash)
+            } else {
+                say.trash.clone()
+            },
+            close: format!("{close} esc"),
             texts,
         }
     }

@@ -12,7 +12,7 @@ use std::{fs, thread};
 use shoclip_core::session::{Event, Kind};
 use shoclip_core::shortcut::{Purpose, Shortcut};
 use shoclip_linux::desktop::open_shortcuts;
-use shoclip_linux::overlay::{Keys, key};
+use shoclip_linux::overlay::{Key, Keys, key};
 use shoclip_linux::shortcuts::{self, Wanted};
 use shoclip_linux::{MainThreadMarker, typing};
 use shoclip_service::Service;
@@ -23,7 +23,8 @@ use crate::control::{Signal, post};
 use crate::os::permission;
 use crate::tray;
 
-/// 知らせを出している間だけ、Esc などをほかのアプリより先に受け取れるか。
+/// 使っているアプリから入力を奪わずに、Esc などを先に受け取れるか。受け取れないので、知らせにマウスを載せている間だけ
+/// 入力を移す。
 pub const CATCHES: bool = false;
 
 /// 頼むもの。ゴミ箱のものは、知らせを出している間だけ効かせることができないので、頼まない。
@@ -131,36 +132,70 @@ pub fn open_settings(app: &AppHandle) {
     }
 }
 
-/// マウスが載っている間だけ受け取るもの。ほかは、使っているアプリから入力を奪い続けることになるので、受け取らない。
-const SPACE: &str = "Space";
+type Answer = fn(bool) -> Option<Signal>;
 
-thread_local! {
-    static KEYS: RefCell<Option<Keys>> = const { RefCell::new(None) };
+/// 受け取っているもの。1つもなければ、窓を出さない。
+#[derive(Default)]
+struct Caught {
+    escape: Option<Answer>,
+    space: Option<Answer>,
+    window: Option<Keys>,
 }
 
-/// スペースを受け取る。ほかのキーが押されたら、使っているアプリに入力を返す。
-pub fn catch(_: &AppHandle, name: &str, signal: fn(bool) -> Option<Signal>) {
-    let Some(mtm) = MainThreadMarker::new().filter(|_| name == SPACE) else {
+impl Caught {
+    fn answer(&mut self, name: &str) -> Option<&mut Option<Answer>> {
+        match name {
+            "Escape" => Some(&mut self.escape),
+            "Space" => Some(&mut self.space),
+            // 修飾キーを押したときに、使っているアプリに入力を返すので、組み合わせは受け取れない。
+            _ => None,
+        }
+    }
+}
+
+thread_local! {
+    static CAUGHT: RefCell<Caught> = RefCell::default();
+}
+
+/// 使っているアプリの代わりに受け取る。頼んでいないキーが押されたら、使っているアプリに入力を返す。
+pub fn catch(_: &AppHandle, name: &str, answer: Answer) {
+    let Some(mtm) = MainThreadMarker::new() else {
         return;
     };
-    let on = move |pressed, is_down| {
-        if pressed == key::space {
-            if let Some(signal) = signal(is_down) {
-                post(signal);
-            }
-        } else if is_down {
-            typing::typed();
-            post(Signal::Watch);
+    CAUGHT.with_borrow_mut(|caught| {
+        if let Some(own) = caught.answer(name) {
+            *own = Some(answer);
+            caught
+                .window
+                .get_or_insert_with(|| Keys::catch(on_key, mtm));
         }
-    };
-    KEYS.with_borrow_mut(|keys| {
-        keys.get_or_insert_with(|| Keys::catch(on, mtm));
     });
 }
 
 pub fn release(_: &AppHandle, name: &str) {
-    if name == SPACE {
-        KEYS.take();
+    CAUGHT.with_borrow_mut(|caught| {
+        if let Some(own) = caught.answer(name) {
+            *own = None;
+        }
+        if caught.escape.is_none() && caught.space.is_none() {
+            caught.window = None;
+        }
+    });
+}
+
+fn on_key(pressed: Key, is_down: bool) {
+    let answer = CAUGHT.with_borrow(|caught| match pressed {
+        key::Escape => caught.escape,
+        key::space => caught.space,
+        _ => None,
+    });
+    if let Some(answer) = answer {
+        if let Some(signal) = answer(is_down) {
+            post(signal);
+        }
+    } else if is_down {
+        typing::typed();
+        post(Signal::Watch);
     }
 }
 

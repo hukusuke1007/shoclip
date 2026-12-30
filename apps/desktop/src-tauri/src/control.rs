@@ -347,13 +347,20 @@ impl Control {
         }
         // 範囲を選んでいる間の Esc は選択画面が、運んでいる間は macOS が使う。
         let is_free = !self.session.is_selecting() && !self.is_carrying && !self.waits_keys;
-        self.droppable = self.pointed_reel().filter(|_| is_free);
+        self.droppable = self.pointed_reel().filter(|_| is_free && keys::CATCHES);
         let has = |can: fn(&Stage) -> bool| is_free && self.stages.values().any(can);
+        let is_on = |can: fn(&Stage) -> bool| is_free && self.is_pointed(can);
+        let can_escape = |stage: &Stage| stage.can_escape;
+        let escapes = if keys::CATCHES {
+            has(can_escape)
+        } else {
+            is_on(can_escape)
+        };
         self.catch(Caught {
-            escape: self.droppable.is_some() || has(|stage| stage.can_escape),
+            escape: self.droppable.is_some() || escapes,
             trash: has(|stage| stage.can_trash)
                 .then(|| tray::accelerator(&self.service.settings().trash_shortcut)),
-            space: is_free && self.wants_space(),
+            space: is_on(|stage| stage.can_play),
         });
         if !self.caught.space {
             self.space.is_down = false;
@@ -1151,10 +1158,10 @@ impl Control {
         }
     }
 
-    /// 動画の知らせにマウスを載せているか。載せたまま文字を打ち始めたら、マウスを動かすまで受け取らない。使っている
+    /// `can` の知らせにマウスを載せているか。載せたまま文字を打ち始めたら、マウスを動かすまで受け取らない。使っている
     /// アプリで、スペースが打てなくなる。
-    fn wants_space(&self) -> bool {
-        let pointed = self.stages.values().filter(|stage| stage.can_play);
+    fn is_pointed(&self, can: fn(&Stage) -> bool) -> bool {
+        let pointed = self.stages.values().filter(|stage| can(stage));
         let mut pointed = pointed.filter_map(|stage| stage.hud.as_ref()?.since_pointed());
         let freed = self.space.freed.map_or(Duration::MAX, |at| at.elapsed());
         pointed.any(|pointed| self.space.is_down || typing::since_key() > pointed.min(freed))

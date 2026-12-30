@@ -20,6 +20,6 @@ mod selection;
 
 pub use frame::Frame;
 pub use hud::{Content, Film, Hud, Message, Mood, Press, Spot};
-pub use keys::{Keys, key};
+pub use keys::{Key, Keys, key};
 pub use screen::Screen;
 pub use selection::{Choice, Selection};

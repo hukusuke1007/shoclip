@@ -16,7 +16,7 @@ use crate::os::MainThreadMarker;
 use crate::system::is_driven;
 use crate::tray::accelerator;
 
-/// 知らせを出している間だけ、Esc などをほかのアプリより先に受け取れるか。
+/// 使っているアプリから入力を奪わずに、Esc などを先に受け取れるか。
 pub const CATCHES: bool = true;
 
 /// 起動したときに、保存してあるショートカットを効かせる。どれかが効かなければ `false` を返す。
