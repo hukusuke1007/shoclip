@@ -12,4 +12,4 @@ export const DOWNLOADS = {
 };
 
 /** Cloudflare Web Analytics のサイトの番号。ページに載る公開の値で、秘密ではない。サイトを公開するときに入れる。 */
-export const ANALYTICS_TOKEN: string = "";
+export const ANALYTICS_TOKEN: string = "a94b9e3a2aa54cbb82a9786231447aaf";
