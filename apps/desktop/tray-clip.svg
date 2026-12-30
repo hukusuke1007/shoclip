@@ -1,3 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22">
-  <path transform="translate(1.500 2.500)" d="M14 6.500H6.500A1.500 1.500 0 0 0 5 8v1a1.500 1.500 0 0 0 1.500 1.500H15a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10" fill="none" stroke="#000" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -.8 26 26">
+  <mask id="crab" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24" stroke-linecap="round" stroke-linejoin="round">
+    <g fill="#fff" stroke="#fff">
+      <g id="claw"><path d="M4.86 7.39 7.41 4.46A3.5 3.5 0 1 1 4.78 3.51Z" stroke-width=".9"/><path d="M5.6 14.5C4.9 13.2 4.7 12 4.9 10" fill="none" stroke-width="2.4"/></g>
+      <use href="#claw" transform="matrix(-1 0 0 1 24 0)"/>
+      <path d="M2.6 20.6C2.6 15 6.4 11.6 12 11.6S21.4 15 21.4 20.6C21.4 21.3 20.9 21.7 20.3 21.7H3.7C3.1 21.7 2.6 21.3 2.6 20.6Z" stroke="none"/>
+    </g>
+    <circle cx="8.5" cy="16.2" r="1.35"/>
+    <circle cx="15.5" cy="16.2" r="1.35"/>
+    <path d="M10.5 17.7C11.1 18.7 12.9 18.7 13.5 17.7" fill="none" stroke="#000"/>
+  </mask>
+  <rect width="24" height="24" mask="url(#crab)"/>
 </svg>

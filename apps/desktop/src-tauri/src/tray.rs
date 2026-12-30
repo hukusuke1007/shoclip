@@ -2,9 +2,11 @@
 
 use std::sync::Arc;
 
-use objc2_app_kit::NSFont;
+use objc2::MainThreadMarker;
+use objc2_app_kit::{NSFont, NSStatusBarButton};
 use shoclip_core::session::{Event, Kind};
 use shoclip_core::shortcut::Shortcut;
+use shoclip_mac::menu_bar;
 use shoclip_service::Service;
 use tauri::image::Image;
 use tauri::menu::{IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
@@ -17,7 +19,8 @@ use crate::windows;
 
 const TRAY: &str = "tray";
 const CLIP: Image<'_> = include_image!("icons/tray-clip.png");
-const RECORD: Image<'_> = include_image!("icons/tray-record.png");
+/// 録画中の形の元にする
+const CRAB: &[u8] = include_bytes!("../icons/tray-clip.png");
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let tray = TrayIconBuilder::with_id(TRAY)
@@ -38,16 +41,21 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         })
         .build(app)?;
     // 1秒ごとに幅が変わって、隣のアイコンが動くのを防ぐ。
+    with_button(&tray, |button| {
+        button.setFont(Some(&NSFont::monospacedDigitSystemFontOfSize_weight(
+            0.0, 0.0,
+        )));
+    })
+}
+
+fn with_button(
+    tray: &TrayIcon,
+    change: impl FnOnce(&NSStatusBarButton) + Send + 'static,
+) -> tauri::Result<()> {
     tray.with_inner_tray_icon(|tray| {
-        let mtm = objc2::MainThreadMarker::new();
-        if let Some(button) = tray
-            .ns_status_item()
-            .zip(mtm)
-            .and_then(|(item, mtm)| item.button(mtm))
-        {
-            button.setFont(Some(&NSFont::monospacedDigitSystemFontOfSize_weight(
-                0.0, 0.0,
-            )));
+        let item = tray.ns_status_item().zip(MainThreadMarker::new());
+        if let Some(button) = item.and_then(|(item, mtm)| item.button(mtm)) {
+            change(&button);
         }
     })
 }
@@ -62,7 +70,11 @@ pub fn show_recording(app: &AppHandle, time: &str) {
 pub fn start_recording(app: &AppHandle) {
     change(app, |tray| {
         tray.set_menu(None::<Menu<Wry>>)?;
-        tray.set_icon(Some(RECORD))
+        with_button(tray, |button| {
+            if let Some(image) = menu_bar::recording(CRAB) {
+                button.setImage(Some(&image));
+            }
+        })
     });
 }
 

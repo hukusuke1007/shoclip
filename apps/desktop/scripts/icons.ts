@@ -17,7 +17,6 @@ const draw = async (svg: string, side: number, path: string) => {
 const folder = mkdtempSync(join(tmpdir(), "shoclip-icons-"));
 await draw("app-icon.svg", 1024, join(folder, "app.png"));
 await draw("tray-clip.svg", 44, "src-tauri/icons/tray-clip.png");
-await draw("tray-record.svg", 44, "src-tauri/icons/tray-record.png");
 await browser.close();
 
 execFileSync("pnpm", ["tauri", "icon", join(folder, "app.png"), "-o", join(folder, "out")]);
