@@ -45,8 +45,8 @@ test.describe("一般", () => {
     await update.getByRole("button", { name: "更新して再起動" }).click();
     await expect(update.getByRole("button", { name: "更新しています…" })).toBeDisabled();
     await expect(update.getByRole("alert")).toHaveCount(0);
-    const { installed, reopened } = await app.control();
-    expect({ installed, reopened }).toEqual({ installed: ["0.2.0"], reopened: 1 });
+    await expect.poll(async () => (await app.control()).reopened).toBe(1);
+    expect((await app.control()).installed).toEqual(["0.2.0"]);
   });
 
   test("配布元につながらなければ、そう伝える", async ({ page, app }) => {
@@ -102,18 +102,18 @@ test.describe("エージェント", () => {
   });
 
   test("エージェントは、ほかを閉じずに開け閉めできる", async ({ page }) => {
-    const opened = () => page.locator("details[open] > summary").allTextContents();
-    expect(await opened()).toEqual(["Claude Code"]);
+    const opened = page.locator("details[open] > summary");
+    await expect(opened).toHaveText(["Claude Code"]);
     await toggle(page, "Codex");
     await toggle(page, "Grok");
-    expect(await opened()).toEqual(["Claude Code", "Codex", "Grok"]);
+    await expect(opened).toHaveText(["Claude Code", "Codex", "Grok"]);
     await toggle(page, "Claude Code");
-    expect(await opened()).toEqual(["Codex", "Grok"]);
+    await expect(opened).toHaveText(["Codex", "Grok"]);
 
     await row(page, "agy").locator("summary").press("Enter");
-    expect(await opened()).toEqual(["Codex", "agy", "Grok"]);
+    await expect(opened).toHaveText(["Codex", "agy", "Grok"]);
     await scope(page, "プロジェクト").check();
-    expect(await opened()).toEqual(["Codex", "agy", "Grok"]);
+    await expect(opened).toHaveText(["Codex", "agy", "Grok"]);
   });
 
   test("開け閉めしても登録先を替えても、ほかの部品の幅と高さは変わらない", async ({ page }) => {
@@ -130,6 +130,7 @@ test.describe("エージェント", () => {
           }),
         );
     const lines = async () => [...new Set(await sizes())].toSorted();
+    await expect(page.locator("details[open]")).toHaveCount(1);
     const first = await lines();
     for (const name of ["Codex", "agy", "OpenCode", "Grok"]) await toggle(page, name);
     expect(await lines()).toEqual(first);

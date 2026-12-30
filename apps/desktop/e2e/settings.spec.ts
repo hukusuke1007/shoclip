@@ -57,6 +57,7 @@ test("Preview のものをゴミ箱に入れるキーと、保存の音を変え
   const recordSound = part(page, "動画").getByRole("checkbox", { name: "開始と保存で音を鳴らす" });
   await expect(recordSound).toBeChecked();
   await recordSound.click();
+  await expect(recordSound).not.toBeChecked();
   await page.reload();
   await expect(sound).not.toBeChecked();
   await expect(recordSound).not.toBeChecked();
@@ -272,7 +273,7 @@ test("ログイン時に開く設定は、macOS に断られたら元に戻る",
   await open(page, "一般");
   const box = page.getByRole("checkbox", { name: "ログイン時に開く" });
   await box.click();
-  await expect(box).toBeChecked();
+  await expect.poll(async () => (await app.control()).opensAtLogin).toBe(true);
   await app.control({ refusesLogin: true });
   await box.click();
   await expect(page.getByRole("alert")).toContainText("ログイン項目");
