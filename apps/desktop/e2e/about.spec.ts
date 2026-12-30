@@ -70,7 +70,6 @@ test.describe("一般", () => {
     }
     await slack.click();
     await attach.getByRole("checkbox", { name: "VS Code" }).click();
-    await expect(attach.getByText("Slack には、すぐ送られます")).toBeVisible();
     await page.reload();
     await expect(slack).toBeChecked();
     await expect(attach.getByRole("checkbox", { name: "VS Code" })).not.toBeChecked();

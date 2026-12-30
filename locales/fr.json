@@ -101,7 +101,6 @@
     "title": "Joindre automatiquement",
     "allow": "Joindre au champ actif",
     "terminal": "Colle aussi dans un shell ou vim",
-    "slack": "Slack l’envoie aussitôt",
     "needs": "Accès Accessibilité requis"
   },
   "agents": {

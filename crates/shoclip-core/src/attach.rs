@@ -24,7 +24,7 @@ impl Place {
         Self::Slack,
     ];
 
-    /// 初めの対象。Slack は、貼った時点でファイルが送られるので、選んだときだけにする。
+    /// 初めの対象。Slack は、投稿する前でも、貼った時点でファイルがアップロードされるので、選んだときだけにする。
     #[must_use]
     pub fn first() -> Vec<Self> {
         let is_safe = |place: &Self| *place != Self::Slack;

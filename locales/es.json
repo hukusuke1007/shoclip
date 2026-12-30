@@ -101,7 +101,6 @@
     "title": "Adjuntar automáticamente",
     "allow": "Adjuntar al campo activo",
     "terminal": "También pega en shell o vim",
-    "slack": "Slack lo envía al instante",
     "needs": "Requiere acceso de Accesibilidad"
   },
   "agents": {

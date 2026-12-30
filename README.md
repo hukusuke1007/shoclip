@@ -40,7 +40,7 @@ T3 Code receives the files as attachments. Terminals such as cmux and Ghostty re
 
 ShoClip can press ⌘V for you. In Settings > General, turn on Attach to the focused input, and allow ShoClip under Accessibility when macOS asks. From then on, a capture goes into the input you were typing in. It’s never submitted for you.
 
-It works in T3 Code, cmux, Ghostty, Grok Build, and VS Code, and you can turn each one off. Slack is off at first because it uploads a file as soon as it’s pasted. Videos are attached together with the images for agents.
+It works in T3 Code, cmux, Ghostty, Grok Build, and VS Code, and you can turn each one off. Slack is off at first because it uploads a file as soon as it’s pasted, before you post the message. Videos are attached together with the images for agents.
 
 - In a terminal, the path goes in even if you’re at a shell prompt or in vim.
 - Code editors, search fields, commit messages, and password fields are skipped.

@@ -101,7 +101,6 @@
     "title": "자동 첨부",
     "allow": "캡처하면 입력란에 첨부",
     "terminal": "셸이나 vim에도 입력됩니다",
-    "slack": "Slack에는 바로 전송됩니다",
     "needs": "‘손쉬운 사용’ 권한 필요"
   },
   "agents": {

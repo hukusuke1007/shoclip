@@ -101,7 +101,6 @@
     "title": "Auto-attach",
     "allow": "Attach to the focused input",
     "terminal": "Also pastes into a shell or vim",
-    "slack": "Slack uploads it right away",
     "needs": "Needs Accessibility access"
   },
   "agents": {

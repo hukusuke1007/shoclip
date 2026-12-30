@@ -101,7 +101,6 @@
     "title": "自动附加",
     "allow": "截取后附加到输入框",
     "terminal": "也会输入到 Shell 或 vim",
-    "slack": "Slack 会立即上传",
     "needs": "需要“辅助功能”权限"
   },
   "agents": {

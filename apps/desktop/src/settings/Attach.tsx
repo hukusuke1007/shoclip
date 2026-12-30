@@ -59,7 +59,6 @@ export function Attach({ settings, onChange, onPlace }: Props) {
             ))}
           </div>
           {hasTerminal && <p className="hint">{attach.terminal}</p>}
-          {attachTo.includes("slack") && <p className="hint">{attach.slack}</p>}
         </>
       )}
     </section>

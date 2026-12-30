@@ -101,7 +101,6 @@
     "title": "Anexar automaticamente",
     "allow": "Anexar ao campo em foco",
     "terminal": "Também cola em shell ou vim",
-    "slack": "O Slack envia na hora",
     "needs": "Requer acesso de Acessibilidade"
   },
   "agents": {

@@ -101,7 +101,6 @@
     "title": "Allega in automatico",
     "allow": "Allega al campo attivo",
     "terminal": "Incolla anche in shell o vim",
-    "slack": "Slack lo invia subito",
     "needs": "Serve l’accesso Accessibilità"
   },
   "agents": {
