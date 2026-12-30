@@ -47,41 +47,7 @@ function Plate({ rx, opacity = 1, ...box }: Box & { rx: number; opacity?: number
   );
 }
 
-/** 打った文と、エージェントの答えの大きさ */
-export const LETTER = 11;
-
-interface TypedProps {
-  x: number;
-  y: number;
-  text: string;
-  /** 打ち終えた割合。0 から 1 */
-  at: number;
-  /** カーソルを出すか */
-  hasCaret: boolean;
-}
-
-/** 打っている途中の文 */
-export function Typed({ x, y, text, at, hasCaret }: TypedProps) {
-  const typed = text.slice(0, Math.round(text.length * at));
-  return (
-    <>
-      <text x={x} y={y} fontSize={LETTER}>
-        {typed}
-      </text>
-      {hasCaret && (
-        <rect
-          x={x + widthOf(typed, LETTER) + 1.5}
-          y={y - 10}
-          width={1.5}
-          height={13}
-          fill="var(--ink)"
-        />
-      )}
-    </>
-  );
-}
-
-function Mark({ path, x, y, size }: { path: string; x: number; y: number; size: number }) {
+export function Mark({ path, x, y, size }: { path: string; x: number; y: number; size: number }) {
   return (
     <path
       d={path}
@@ -115,13 +81,15 @@ interface CrabProps {
 }
 
 /** 形は `app-icon.svg` と同じ。 */
-function Crab({ x, y, size, fill, face, edge, turn = CLOSED }: CrabProps) {
+export function Crab({ x, y, size, fill, face, edge, turn = CLOSED }: CrabProps) {
   const claws = (color: string, tip: number, arm: number) => (
     <g fill={color} stroke={color}>
       {["", "matrix(-1 0 0 1 24 0) "].map((flip, side) => (
         <g key={flip} transform={`${flip}rotate(${-turn[side]} 5.6 14.5)`}>
-          <path d={TIP} strokeWidth={tip} />
-          <path d={ARM} strokeWidth={arm} fill="none" />
+          <g className="claw">
+            <path d={TIP} strokeWidth={tip} />
+            <path d={ARM} strokeWidth={arm} fill="none" />
+          </g>
         </g>
       ))}
     </g>

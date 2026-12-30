@@ -1,10 +1,10 @@
 import { useTexts } from "../../texts";
+import { Recording, Selection, stopBox } from "./capture";
 import { Chart, RANGE, REEL, SHOT, Veil, WINDOW } from "./Chart";
 import { Give, REST } from "./Give";
 import { type Film, go, mix, seen, snap, widthOf } from "./motion";
 import {
   AppWindow,
-  around,
   Fade,
   HEIGHT,
   KeyCaps,
@@ -37,6 +37,8 @@ export const SHOOT: Film = {
 };
 
 const CENTER = middle(RANGE);
+/** 録画を始めてから、停止を押すまで */
+const PRESSED = REEL - 0.3;
 
 const clock = (t: number) => `0:0${Math.min(3, Math.floor(t * 1.4))}`;
 
@@ -51,7 +53,7 @@ export function Shoot({ t, image, video }: { t: number; image: string; video: st
       <Take t={t} shortcut={image} saved={CHOSEN} isVideo={false} />
       {/* 動画の知らせは消さず、そのまま、エージェントに渡す場面が引き継ぐ。 */}
       {t < GIVE && <Take t={t - VIDEO} shortcut={video} saved={CHOSEN + REEL} isVideo />}
-      {isRecording && <Recording t={reel} />}
+      {isRecording && <Stopping t={reel} />}
       {t >= GIVE && <Give t={t - GIVE} next={CHANGE - GIVE} end={SHOOT.length - GIVE} />}
       <ChangeKeys t={t - CHANGE} shortcut={image} />
       <MenuBar time={isRecording ? clock(reel) : undefined} turn={snap(t, 2.3, 3.1)} />
@@ -75,7 +77,7 @@ function Take({ t, shortcut, saved, isVideo }: TakeProps) {
         <KeyCaps shortcut={shortcut} down={down} />
       </Fade>
       <Fade opacity={seen(t, 1.2, CHOSEN + 0.05, 0.12)}>
-        <Selection at={go(t, 1.5, 2.15)} />
+        <Selection range={RANGE} at={go(t, 1.5, 2.15)} />
       </Fade>
       <Fade opacity={seen(t, saved, isVideo ? Infinity : saved + 2.2)}>
         <Veil />
@@ -92,62 +94,18 @@ function Take({ t, shortcut, saved, isVideo }: TakeProps) {
   );
 }
 
-/** 範囲をドラッグして選ぶ。 */
-function Selection({ at }: { at: number }) {
-  const { x, y } = RANGE;
-  const [width, height] = [RANGE.width * at, RANGE.height * at];
-  const cross = `M${x + width - 10} ${y + height}h20m-10-10v20`;
-  return (
-    <>
-      <path
-        d={`M0 0h${WIDTH}v${HEIGHT}H0zM${x} ${y}h${width}v${height}h${-width}z`}
-        fill="#0a0e12"
-        fillOpacity={0.42}
-        fillRule="evenodd"
-      />
-      <rect x={x} y={y} width={width} height={height} fill="none" stroke="#fff" />
-      <path d={cross} stroke="#000" strokeWidth={3} />
-      <path d={cross} stroke="#fff" />
-    </>
-  );
-}
-
-const CARRY = "M8 1v14M1 8h14M6 3l2-2 2 2M6 13l2 2 2-2M3 6 1 8l2 2M13 6l2 2-2 2";
-
-/** 赤い枠と停止ボタン。最後に停止を押す。 */
-function Recording({ t }: { t: number }) {
+/** 停止を押しに行くカーソル */
+function Stopping({ t }: { t: number }) {
   const { screen } = useTexts();
-  const face = widthOf(screen.stop, 12, 500) + 31;
-  const right = RANGE.x + RANGE.width + 2;
-  const stop = { x: right - face - 3, y: RANGE.y + RANGE.height + 10 };
-  const bar = { x: stop.x - 62, y: stop.y - 3, width: face + 65, height: 28 };
+  const stop = middle(stopBox(RANGE, screen.stop));
   const at = go(t, 1.1, 2);
-  const isDown = t > REEL - 0.3;
   return (
     <>
-      <rect {...around(RANGE, 1.5)} rx={2} fill="none" stroke="var(--record)" strokeWidth={2} />
-      <g color="#f6f6f7">
-        <rect {...bar} rx={9} fill="#1c1c1e" stroke="#6a6a70" />
-        <path
-          d={CARRY}
-          transform={`translate(${bar.x + 8} ${bar.y + 8}) scale(.75)`}
-          fill="none"
-          stroke="#bcbcc3"
-          strokeWidth={1.5}
-        />
-        <text x={bar.x + 28} y={bar.y + 18.5} fontWeight={600}>
-          {clock(t)}
-        </text>
-        <rect {...stop} width={face} height={22} rx={6} fill={isDown ? "#b92015" : "#d42a1e"} />
-        <rect x={stop.x + 8} y={stop.y + 7} width={8} height={8} rx={1.5} fill="#fff" />
-        <text x={stop.x + 22} y={stop.y + 15.2} fontWeight={500}>
-          {screen.stop}
-        </text>
-      </g>
+      <Recording range={RANGE} time={clock(t)} isDown={t > PRESSED} />
       <Pointer
-        x={mix(CENTER.x + 20, stop.x + face / 2, at)}
-        y={mix(CENTER.y + 10, stop.y + 12, at)}
-        isDown={isDown}
+        x={mix(CENTER.x + 20, stop.x, at)}
+        y={mix(CENTER.y + 10, stop.y + 1, at)}
+        isDown={t > PRESSED}
       />
     </>
   );

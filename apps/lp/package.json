@@ -1,0 +1,27 @@
+{
+  "name": "lp",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "npx -y wrangler@4 pages dev",
+    "e2e": "playwright test",
+    "og": "node scripts/og.ts",
+    "deploy": "scripts/deploy.sh"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.1.8",
+    "@types/react-dom": "^19.1.6",
+    "marked": "^18.4.4",
+    "typescript": "~7.1.2",
+    "vite": "^8.0.16"
+  }
+}

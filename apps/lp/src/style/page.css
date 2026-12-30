@@ -1,0 +1,561 @@
+@import "../../../desktop/src/tutorial/stage/stage.css";
+
+/* 絵の色は、アプリの使い方（apps/desktop/src/app.css）と同じ値。 */
+:root {
+  color-scheme: light;
+  --panel: #ffffff;
+  --side: #f3f3f4;
+  --inner: #e4e4e6;
+  --inner-hover: #d9d9dc;
+  --gray: #c9c9ce;
+  --off: var(--gray);
+  --line: #e4e4e7;
+  --ink: #1d1d1f;
+  --sub: #5c5c63;
+  --wait: #3a7fe0;
+  /* 先頭の絵で、エージェントが直した後の棒の色 */
+  --blue: #3a7fe0;
+  --back: #c9d3dc;
+  --bar: #edf1f4;
+  --edge: rgba(0, 0, 0, 0.16);
+  --shade: rgba(0, 0, 0, 0.12);
+  --record: #ff4a3d;
+}
+:root[data-look="dark"] {
+  color-scheme: dark;
+  --panel: #1e1e1f;
+  --side: #28282a;
+  --inner: #363637;
+  --inner-hover: #434345;
+  --gray: #5a5a60;
+  --line: #38383b;
+  --ink: #ececee;
+  --sub: #a9a9b1;
+  --wait: #7db0f5;
+  --blue: #5b9bf0;
+  --back: #3a434c;
+  --bar: #26282b;
+  --edge: rgba(255, 255, 255, 0.2);
+  --shade: rgba(0, 0, 0, 0.3);
+}
+
+* {
+  box-sizing: border-box;
+}
+html {
+  background: var(--panel);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+}
+html:lang(ko) {
+  word-break: keep-all;
+}
+body {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 40px 48px;
+  font:
+    16px/1.8 -apple-system,
+    system-ui,
+    "Hiragino Sans",
+    sans-serif;
+  line-break: strict;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+p {
+  text-wrap: pretty;
+}
+small {
+  display: block;
+  color: var(--sub);
+  font-size: 13px;
+}
+a {
+  color: inherit;
+}
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+:is(a, button, select):focus-visible {
+  outline: 2px solid var(--wait);
+  outline-offset: 2px;
+}
+
+header,
+footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+}
+header {
+  margin-bottom: 56px;
+}
+:is(header, footer) a {
+  color: var(--sub);
+  font-size: 14px;
+  text-decoration: none;
+}
+:is(header, footer) a:hover {
+  text-decoration: underline;
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+.name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+[data-look="dark"] .name img {
+  filter: drop-shadow(0 0 0.5px rgba(255, 255, 255, 0.6));
+}
+
+/* 言語と明るさ */
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tools a {
+  margin-right: 8px;
+}
+.tools :is(select, button) {
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.tools :is(select, button):hover {
+  background: var(--side);
+}
+.tools select {
+  padding: 0 8px;
+}
+.tools button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  padding: 0;
+}
+.tools svg {
+  width: 18px;
+  height: 18px;
+}
+
+.hero,
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 48px;
+  align-items: start;
+}
+h1 {
+  /* 日本語の1行（12文字）が、左の列に収まる大きさまで縮める。 */
+  font-size: min(36px, (100vw - 128px) * 5 / 12 / 12.4);
+  font-weight: 700;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.hero h1 {
+  padding-top: 24px;
+}
+.hero p {
+  margin: 20px 0 28px;
+}
+.gets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.gets + small {
+  margin-top: 10px;
+}
+.get {
+  display: inline-block;
+  padding: 10px 22px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--panel);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.get:hover {
+  opacity: 0.86;
+}
+.source {
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--gray);
+  color: var(--ink);
+}
+
+.stage {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  background: var(--back);
+  box-shadow: 0 0 0 1px var(--edge);
+  color: var(--ink);
+  font-size: 12px;
+}
+/* 行を押すと、その場面から見せる。 */
+.cuts {
+  margin-top: 12px;
+}
+.cuts button {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-size: 14px;
+  text-align: left;
+}
+.cuts button + button::before {
+  content: "";
+  position: absolute;
+  inset: 0 12px auto;
+  height: 1px;
+  background: var(--line);
+}
+.cuts button:hover,
+.cuts [aria-current] {
+  background: var(--side);
+}
+.cuts span:last-child {
+  color: var(--sub);
+  white-space: nowrap;
+}
+kbd {
+  display: inline-block;
+  min-width: 24px;
+  margin-left: 3px;
+  padding: 0 4px;
+  border: 1px solid var(--gray);
+  border-radius: 5px;
+  background: var(--panel);
+  color: var(--ink);
+  font: 500 12px/22px system-ui;
+  text-align: center;
+}
+
+.agents {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin: 56px 0;
+  color: var(--sub);
+}
+.agents ul {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.agents img {
+  display: block;
+}
+
+.row {
+  gap: 12px 48px;
+  padding: 48px 0;
+  border-top: 1px solid var(--line);
+}
+.row h2 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 29px;
+}
+.row h2 + p {
+  margin-top: 12px;
+}
+.row h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.row p + h3 {
+  margin-top: 20px;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 16px;
+}
+.tabs button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0 4px;
+  border-bottom: 2px solid transparent;
+  color: var(--sub);
+  font-size: 14px;
+}
+.tabs button:hover {
+  color: var(--ink);
+}
+.tabs [aria-pressed="true"] {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.command {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 12px;
+  padding: 8px 8px 8px 16px;
+  border-radius: 8px;
+  background: var(--side);
+}
+.command code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font:
+    13px/1.6 ui-monospace,
+    Menlo,
+    monospace;
+}
+.command button {
+  flex: none;
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: var(--inner);
+  font-size: 13px;
+}
+.command button:hover {
+  background: var(--inner-hover);
+}
+
+/* 締め。絵と同じデスクトップの上で、カニがダウンロードを差し出す。 */
+.last {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  overflow: hidden;
+  margin-bottom: 40px;
+  padding: 72px 24px 0;
+  border-radius: 14px;
+  background: var(--back);
+  box-shadow: 0 0 0 1px var(--edge);
+}
+.card {
+  position: relative;
+  width: min(100%, 640px);
+  padding: 48px 40px 92px;
+  border: 7px solid var(--panel);
+  border-radius: 26px;
+  background: var(--side);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    0 10px 28px var(--shade);
+  text-align: center;
+}
+.card h2 {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.card p {
+  margin: 8px 0 24px;
+}
+.card .gets {
+  justify-content: center;
+}
+.holder {
+  position: relative;
+  overflow: visible;
+  width: 188px;
+  height: 172px;
+  margin-top: -80px;
+}
+.claw {
+  transform-origin: 5.6px 14.5px;
+  transition: transform 0.18s;
+}
+/* 押そうとすると、ハサミを開いて渡す。 */
+.card:has(.get:hover, .get:focus-visible) + .holder .claw {
+  transform: rotate(-12deg);
+}
+/* 撮る範囲。カードより、まわりに 12px 大きい。 */
+.field {
+  position: absolute;
+  inset: 60px 0 92px;
+  width: min(100% - 24px, 664px);
+  margin: 0 auto;
+}
+.pick {
+  position: relative;
+  border: 1px solid #fff;
+  box-shadow: 0 0 0 2000px rgba(10, 14, 18, 0.42);
+}
+.pick svg {
+  position: absolute;
+  right: -11px;
+  bottom: -11px;
+  width: 21px;
+  height: 21px;
+}
+
+/* プライバシーポリシーなど、文だけのページ */
+.plain {
+  max-width: 720px;
+  margin: 0 auto 72px;
+}
+.plain h1 {
+  font-size: 32px;
+}
+.plain h2 {
+  margin-top: 48px;
+  font-size: 22px;
+}
+.plain h3 {
+  margin-top: 32px;
+  font-size: 17px;
+}
+.plain :is(p, ul, .table) {
+  margin: 12px 0 0;
+}
+.plain ul {
+  padding-left: 1.4em;
+}
+.plain .date {
+  color: var(--sub);
+  font-size: 14px;
+}
+.plain .get {
+  margin-top: 28px;
+}
+.plain table {
+  width: 100%;
+  margin-top: 16px;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.plain :is(th, td) {
+  padding: 10px 16px 10px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.plain code {
+  overflow-wrap: anywhere;
+  font:
+    0.9em ui-monospace,
+    Menlo,
+    monospace;
+}
+
+@media (max-width: 900px) {
+  body {
+    padding: 20px 24px 40px;
+  }
+  header {
+    margin-bottom: 24px;
+  }
+  .hero,
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero {
+    gap: 32px;
+  }
+  h1 {
+    font-size: 36px;
+  }
+  .hero h1 {
+    padding-top: 0;
+  }
+  .agents {
+    margin: 40px 0;
+  }
+}
+@media (max-width: 560px) {
+  body {
+    padding: 16px 20px 32px;
+  }
+  h1 {
+    font-size: min(29px, (100vw - 40px) / 12.05);
+  }
+  .command {
+    align-items: end;
+  }
+  .last {
+    padding: 40px 12px 0;
+  }
+  .field {
+    top: 28px;
+    width: calc(100% - 8px);
+  }
+  .card {
+    padding: 32px 16px 84px;
+  }
+  .card h2 {
+    font-size: 25px;
+  }
+  footer {
+    flex-direction: column;
+    align-items: start;
+  }
+  .plain h1 {
+    font-size: 27px;
+  }
+  /* 表は、1行ずつ縦に並べる。 */
+  .plain thead {
+    display: none;
+  }
+  .plain :is(tr, td) {
+    display: block;
+  }
+  .plain tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .plain td {
+    padding: 0;
+    border: 0;
+  }
+  .plain td:first-child {
+    font-weight: 600;
+  }
+}
+/* いちばん狭い幅では、GitHub はフッターだけに置く。 */
+@media (max-width: 380px) {
+  .tools a {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .claw {
+    transition: none;
+  }
+}

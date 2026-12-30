@@ -1,3 +1,5 @@
+@import "./tutorial/stage/stage.css";
+
 /* 色と寸法は、macOS の標準の部品を描画して測った値に合わせてある（docs/DESIGN.md の「見た目」）。 */
 :root {
   color-scheme: light dark;
@@ -749,50 +751,6 @@ summary span {
   from {
     opacity: 0;
   }
-}
-.stage text {
-  fill: currentColor;
-  font-variant-numeric: tabular-nums;
-  white-space: pre;
-}
-.stage .code {
-  font-family: ui-monospace, Menlo, monospace;
-}
-.stage .file {
-  font-size: 9.5px;
-  font-weight: 500;
-  text-anchor: middle;
-}
-.stage .line,
-.stage .prompt,
-.stage .corners {
-  fill: none;
-  stroke: var(--off);
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.stage .dots {
-  stroke-width: 6;
-}
-.stage .prompt {
-  stroke: var(--sub);
-  stroke-width: 1.6;
-}
-.stage .corners {
-  stroke: var(--ink);
-  stroke-width: 2.5;
-}
-.stage .play {
-  fill: #1c1c1e;
-  fill-opacity: 0.72;
-}
-/* macOS のフォルダと同じ、水色にする。 */
-.stage .folder {
-  fill: #3d94d2;
-}
-.stage .front {
-  fill: #6dbbee;
 }
 .words h1 {
   margin-bottom: 4px;

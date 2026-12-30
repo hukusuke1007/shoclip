@@ -1,0 +1,9 @@
+{
+  "extends": "../desktop/tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "vite/client"],
+    // 使い方の絵と訳は、アプリのものを使う。
+    "paths": { "@app/*": ["../desktop/src/*"] }
+  },
+  "include": ["src", "functions", "scripts", "e2e", "*.config.ts"]
+}

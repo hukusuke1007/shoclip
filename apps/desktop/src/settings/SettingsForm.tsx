@@ -14,7 +14,8 @@ import {
 } from "../api";
 import { useCarry } from "../effects/useCarry";
 import { FOLDER } from "../marks";
-import { LANGUAGES, type Language, useTexts } from "../texts";
+import { LANGUAGES, type Language } from "../languages";
+import { useTexts } from "../texts";
 import { About } from "./About";
 import { Agents } from "./Agents";
 import { Design } from "./Design";

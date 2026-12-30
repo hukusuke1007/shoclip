@@ -48,6 +48,15 @@ OpenH264 を使うと、初回にダウンロードが起きる。「通信を�
 - 作り直す: `shoclip-mac` に当たる部分（撮影、書き出し、重ねて出す画面、クリップボード）。`shoclip-linux` として分ける。
 - 直す: `apps/desktop/src-tauri` は、`shoclip-mac` と AppKit を直接呼んでいる。OS ごとに差し替えられる形にする。文にも macOS や Finder の名前が入っている。
 
+## 公式サイト
+
+`apps/lp` は、今は「Linux 版は準備中」と出している。配り始めるときに、次を直す。
+
+- `src/site.ts` の `linux` に、受け取る URL を入れる。「準備中」が消えて、ダウンロードのボタンが出る。
+- `src/copy/` の `note`（対応する OS）、`pasteText`（⇧⌘6、⇧⌘7、⌘V）、`a3`（GIF）は、macOS のことだけを書いている。
+- `src/parts/agents.tsx` の登録のコマンドは、`/Applications` の中を指している。
+- プライバシーポリシー（`src/pages/privacy.*.md`）の保存場所。OpenH264 を後からダウンロードするなら、「外部と通信するとき」にも書く。
+
 ## 先に確かめること
 
 1. Ubuntu の GNOME で「範囲を選び、MP4 で撮り、貼る」だけの試作を作る。

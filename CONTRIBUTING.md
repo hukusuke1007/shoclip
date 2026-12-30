@@ -10,17 +10,18 @@ pnpm --filter desktop exec playwright install webkit    # E2E テスト用。1�
 pnpm dev
 ```
 
-`pnpm dev` は 1430 と 1431 のポートを使います。画面収録の許可は、起動したターミナルに対して求められます。
+`pnpm dev` は 1430 と 1431、公式サイトの `pnpm lp` は 1432 のポートを使います。画面収録の許可は、起動したターミナルに対して求められます。
 
 ## 検査
 
 | コマンド | 内容 |
 | --- | --- |
-| `pnpm check` | 整形、lint、型、clippy、Rust のテスト、E2E テスト。変更を渡す前に必ず通す |
+| `pnpm check` | 整形、lint、型、clippy、Rust のテスト、アプリと公式サイトの E2E テスト。変更を渡す前に必ず通す |
 | `pnpm --filter desktop libraries` | 「アプリについて」に出す、ライブラリのライセンスの一覧を作り直す。依存を変えたら動かす |
 | `pnpm specs` | `specs/` の TLA+ の仕様。Java が要る。`session.rs` を変えたら動かす |
 | `pnpm deny`、`pnpm audit` | 依存の脆弱性とライセンス |
 | `pnpm run app` | 手元で使う `.app` を作り、動いているものと入れ替える。Developer ID の証明書があれば署名し、画面収録の許可を保つ |
+| `pnpm --filter lp og` | 公式サイトを SNS に貼ったときの画像を作り直す。使い方の絵か見出しを変えたら動かす |
 | `pnpm --filter desktop icons` | SVG からアイコンを作り直す |
 | `scripts/test-install.sh` | `install.sh` を、偽の配布元と一時フォルダで試す。`pnpm check` にも入っている |
 | `pnpm dist`、`pnpm release` | 配るファイルを作る、版を付けて出す。[配布の手順](docs/RELEASE.md) |
@@ -33,6 +34,6 @@ E2E テストは、設定と許可の窓を、偽の OS をつないだ本物の
 
 - 判断は `shoclip-core` に書き、テストを付ける。macOS に触るコードは `shoclip-mac` に閉じる。
 - React の effect は `src/effects/` の中だけで使う。
-- 画面に出す文は `locales/` に置き、9つの言語をすべて揃える。README を変えたら、日本語版（`docs/readme/README.ja.md`）も揃える。
+- 画面に出す文は `locales/` に置き、9つの言語をすべて揃える。README を変えたら、日本語版（`docs/readme/README.ja.md`）も揃える。公式サイトの文は `apps/lp/src/copy/` にあり、機能を変えたら見直す。
 - コメントには、コードから読めない理由だけを書く。検査をコメントで止めない。
 - 録画の試し撮りには自分の画面が映る。リポジトリや Issue に入れない。

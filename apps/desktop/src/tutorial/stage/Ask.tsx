@@ -1,6 +1,8 @@
 import { useTexts } from "../../texts";
+import { Line, Typed } from "./agent";
+import { Corners } from "./capture";
 import { type Film, go, isBlinkOn, mix, seen, snap } from "./motion";
-import { AppWindow, around, between, type Box, Fade, LETTER, MenuBar, Photo, Typed } from "./parts";
+import { AppWindow, around, between, type Box, Fade, MenuBar, Photo } from "./parts";
 
 export const ASK: Film = { length: 10.5, cuts: [{ at: 0, still: 9 }] };
 
@@ -38,9 +40,9 @@ export function Ask({ t }: { t: number }) {
         hasCaret={t < 2.1 && isBlinkOn(t)}
       />
       <Fade opacity={seen(t, 2.7, 3.6, 0.15)}>
-        <Corners />
+        <Corners {...RANGE} />
       </Fade>
-      <Line at={TOP + 26} opacity={seen(t, 2.1, ASK.length)} isDone={t > 4.3} isCode>
+      <Line x={LEFT} y={TOP + 26} opacity={seen(t, 2.1, ASK.length)} isDone={t > 4.3} isCode>
         take_screenshot
       </Line>
       {t > 3.4 && (
@@ -50,44 +52,12 @@ export function Ask({ t }: { t: number }) {
           </Photo>
         </Fade>
       )}
-      <Line at={SMALL.y + SMALL.height + 21} opacity={seen(t, 5.4, ASK.length)} isDone>
+      <Line x={LEFT} y={SMALL.y + SMALL.height + 21} opacity={seen(t, 5.4, ASK.length)} isDone>
         {tutorial.fixed}
       </Line>
       {/* 撮っている間は、本物と同じように、メニューバーのカニだけが動く。 */}
       <MenuBar turn={snap(t, 2.7, 4.3)} />
     </>
-  );
-}
-
-interface LineProps {
-  at: number;
-  opacity: number;
-  isDone: boolean;
-  isCode?: boolean;
-  children: string;
-}
-
-/** エージェントの答えの1行 */
-function Line({ at, opacity, isDone, isCode, children }: LineProps) {
-  return (
-    <Fade opacity={opacity}>
-      <circle cx={LEFT - 14} cy={at - 4} r={3} fill={isDone ? "var(--ink)" : "var(--off)"} />
-      <text x={LEFT} y={at} fontSize={LETTER} className={isCode ? "code" : undefined}>
-        {children}
-      </text>
-    </Fade>
-  );
-}
-
-/** 撮っている範囲のかど */
-function Corners() {
-  const { x, y, width, height } = RANGE;
-  const [right, bottom] = [x + width, y + height];
-  return (
-    <path
-      className="corners"
-      d={`M${x} ${y + 12}v-12h12M${right - 12} ${y}h12v12M${right} ${bottom - 12}v12h-12M${x + 12} ${bottom}h-12v-12`}
-    />
   );
 }
 

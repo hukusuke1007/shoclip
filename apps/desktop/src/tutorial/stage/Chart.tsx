@@ -12,8 +12,8 @@ export const WINDOW: Box = { x: 44, y: 42, width: 464, height: 250 };
 export const SHOT = photoBox(RANGE.x + RANGE.width / 2, RANGE.y + RANGE.height / 2 - 4, RANGE);
 
 /** 知らせの後ろの窓を薄くして、撮ったものを見分けられるようにする。 */
-export function Veil() {
-  return <rect {...WINDOW} rx={9} fill="var(--panel)" fillOpacity={0.78} />;
+export function Veil({ box = WINDOW }: { box?: Box }) {
+  return <rect {...box} rx={9} fill="var(--panel)" fillOpacity={0.78} />;
 }
 
 const BARS = [0.42, 0.66, 0.5, 0.82, 0.6, 0.94, 0.74];

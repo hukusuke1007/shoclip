@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { Language } from "./texts";
+import type { Language } from "./languages";
 
 /** 保存先。`other` は、利用者が選んだフォルダ */
 export type Folder = "desktop" | "movies" | "downloads" | "other";

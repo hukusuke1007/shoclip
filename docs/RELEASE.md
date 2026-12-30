@@ -73,3 +73,4 @@ Developer ID Application 証明書の期限は 2028-01-26。それまでに作�
 3. 鍵を GitHub に登録し、`pnpm release 0.1.0` で下書きを作り、確かめて公開する。
 4. 公開した URL から `curl` の1行で入れ、`shoclip --version` と `shoclip shot` が動くことを確かめる。
 5. README の「Running it」と「動かす」に、`.dmg` のリンクと `curl` の1行を載せる。先に載せると、動かない手順になる。
+6. 公式サイトを公開する（[手順](../apps/lp/README.md#公開)）。ダウンロードと GitHub のリンクは、リポジトリとリリースを公開するまで開けないので、最後にする。

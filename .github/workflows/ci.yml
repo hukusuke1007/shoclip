@@ -36,7 +36,7 @@ jobs:
         timeout-minutes: 8
       - run: pnpm e2e
       - if: failure()
-        run: cat target/e2e/*/error-context.md || true
+        run: cat target/e2e*/*/error-context.md || true
 
   specs:
     runs-on: ubuntu-24.04

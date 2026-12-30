@@ -31,10 +31,14 @@ export function snap(t: number, from: number, to: number): [number, number] {
 /** 点滅するカーソルが、見えているところか。 */
 export const isBlinkOn = (t: number) => Math.floor(t * 2.5) % 2 === 0;
 
-const pen = document.createElement("canvas").getContext("2d");
+let pen: CanvasRenderingContext2D | null = null;
 
-/** 絵の中の文の幅。言語で長さが変わるので、面の大きさを合わせる。 */
+/**
+ * 絵の中の文の幅。言語で長さが変わるので、面の大きさを合わせる。
+ * 公式サイトの HTML を書き出すときは、画面がないので測れない。
+ */
 export function widthOf(text: string, size: number, weight = 400) {
+  if (typeof document !== "undefined") pen ??= document.createElement("canvas").getContext("2d");
   if (!pen) return 0;
   pen.font = `${weight} ${size}px system-ui`;
   return pen.measureText(text).width;

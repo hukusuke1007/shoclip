@@ -5,7 +5,8 @@ import { useEventListener } from "./effects/useEventListener";
 import { Permission } from "./permission/Permission";
 import { type Pane, paneOf } from "./settings/Panes";
 import { SettingsForm } from "./settings/SettingsForm";
-import { TextsProvider, textsOf } from "./texts";
+import { textsOf } from "./languages";
+import { TextsProvider } from "./texts";
 import { Tutorial } from "./tutorial/Tutorial";
 
 /** 窓と、設定のどこを出すかは、URL の `#` の後で決まる。アプリのメニューからも変わる。 */

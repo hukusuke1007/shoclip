@@ -1,5 +1,9 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
+  // どのページも、HTML の <script> で読む。
+  "entry": ["apps/lp/public/look.js"],
+  // SNS 用の画像を作るときだけ、apps/lp/scripts/og.ts が開く画面で読む。
+  "supportEntry": ["apps/lp/src/style/share.css"],
   "health": {
     // カバレッジを取っていないため、推定値では判断しない。
     "maxCrap": 0,

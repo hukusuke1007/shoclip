@@ -48,14 +48,16 @@
     {
       "files": [
         "apps/desktop/src/effects/useEventListener.ts",
-        "apps/desktop/src/effects/useClock.ts"
+        "apps/desktop/src/effects/useClock.ts",
+        "apps/lp/src/effects/useOnce.ts",
+        "apps/lp/src/effects/useShown.ts"
       ],
       "rules": { "eslint/no-restricted-imports": "off" }
     },
     {
       // Playwright の use は、React のフックではない。使う fixture がないときも `{}` と書く決まりがある。
       // 画面の操作は、前の操作が終わってから行う。
-      "files": ["apps/desktop/e2e/**"],
+      "files": ["apps/desktop/e2e/**", "apps/lp/e2e/**", "apps/lp/scripts/og.ts"],
       "rules": {
         "react/rules-of-hooks": "off",
         "eslint/no-empty-pattern": "off",

@@ -1,8 +1,8 @@
 import { useTexts } from "../../texts";
+import { AgentWindow, Typed } from "./agent";
 import { Chart, RANGE, SHOT, Veil } from "./Chart";
 import { go, isBlinkOn, mix, seen } from "./motion";
 import {
-  AppWindow,
   between,
   type Box,
   Fade,
@@ -13,7 +13,6 @@ import {
   photoBox,
   PlayMark,
   Pointer,
-  Typed,
   WIDTH,
 } from "./parts";
 
@@ -79,14 +78,10 @@ export function Give({ t, next, end }: GiveProps) {
 
 /** エージェントの窓。写真が入力欄に着くと縁が光り、放した後は、続けて頼みごとを書ける。 */
 function Agent({ t }: { t: number }) {
-  const { agents, tutorial } = useTexts();
+  const { tutorial } = useTexts();
   const isOver = t > 2.35 && t < DROPPED;
   return (
-    <>
-      <AppWindow {...AGENT} />
-      <text x={middle(AGENT).x} y={AGENT.y + 18.5} fontWeight={600} textAnchor="middle">
-        {agents.title}
-      </text>
+    <AgentWindow box={AGENT}>
       <path className="line" d="M40 88h118M40 104h164M40 120h92" />
       <rect
         {...FIELD}
@@ -102,7 +97,7 @@ function Agent({ t }: { t: number }) {
         at={go(t, 3.6, 4.9)}
         hasCaret={t > DROPPED + 0.4 && isBlinkOn(t)}
       />
-    </>
+    </AgentWindow>
   );
 }
 
