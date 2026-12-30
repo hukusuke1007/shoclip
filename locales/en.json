@@ -100,6 +100,22 @@
     "login": "macOS refused. Check Login Items in System Settings",
     "notSaved": "Couldn’t save the setting"
   },
+  "tutorial": {
+    "title": "Quick Guide",
+    "shoot": "Capture with a shortcut",
+    "shootText": "Drag over an area and let go. You can change the keys in Settings.",
+    "changeKeys": "Change the keys",
+    "agents": "Your agent can capture too",
+    "agentsText": "Set up MCP here, or later in Settings, and your agent can capture the screen by itself.",
+    "ask": "Check the button position",
+    "fixed": "It was off, so I fixed it",
+    "save": "Saved to your desktop",
+    "saveText": "At first, images and videos go to your desktop. You can change the folder in Settings.",
+    "changeFolder": "Change the folder",
+    "back": "Back",
+    "next": "Next",
+    "start": "Get Started"
+  },
   "permission": {
     "ask": "Allow screen recording",
     "askText": "Turn on ShoClip in “Screen & System Audio Recording”.\nNothing you capture is ever sent anywhere.",

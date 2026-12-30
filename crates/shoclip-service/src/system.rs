@@ -48,6 +48,9 @@ pub trait System: Send + Sync {
     /// 許可の窓を閉じる。
     fn close_permission(&self);
 
+    fn show_tutorial(&self);
+    fn close_tutorial(&self);
+
     /// 今終わると、撮ったものを失うか。
     fn is_busy(&self) -> bool;
 

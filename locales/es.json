@@ -100,6 +100,22 @@
     "login": "macOS lo rechazó. Revisa «Ítems de inicio» en Ajustes del Sistema",
     "notSaved": "No se pudo guardar el ajuste"
   },
+  "tutorial": {
+    "title": "Guía rápida",
+    "shoot": "Captura con un atajo",
+    "shootText": "Arrastra para seleccionar un área y suelta. Puedes cambiar las teclas en Ajustes.",
+    "changeKeys": "Cambiar las teclas",
+    "agents": "Tu agente también puede capturar",
+    "agentsText": "Configura MCP aquí o en Ajustes, y tu agente podrá capturar la pantalla por sí mismo.",
+    "ask": "Revisa la posición del botón",
+    "fixed": "Estaba desalineado, ya lo corregí",
+    "save": "Se guarda en el escritorio",
+    "saveText": "Al principio, todo va al escritorio. Puedes cambiar la carpeta en Ajustes.",
+    "changeFolder": "Cambiar la carpeta",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "start": "Empezar"
+  },
   "permission": {
     "ask": "Permite grabar la pantalla",
     "askText": "Activa ShoClip en «Grabación de pantalla y del audio del sistema».\nTus capturas nunca se envían a ningún sitio.",

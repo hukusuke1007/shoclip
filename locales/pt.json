@@ -100,6 +100,22 @@
     "login": "O macOS recusou. Verifique Itens de Início nos Ajustes do Sistema",
     "notSaved": "Não foi possível salvar o ajuste"
   },
+  "tutorial": {
+    "title": "Guia rápido",
+    "shoot": "Capture com um atalho",
+    "shootText": "Arraste para selecionar uma área e solte. Você pode mudar as teclas nos Ajustes.",
+    "changeKeys": "Mudar as teclas",
+    "agents": "Seu agente também captura",
+    "agentsText": "Configure o MCP aqui, ou depois nos Ajustes, e seu agente poderá capturar a tela sozinho.",
+    "ask": "Confira a posição do botão",
+    "fixed": "Estava fora do lugar, corrigi",
+    "save": "Salvo na Mesa",
+    "saveText": "No início, as imagens e os vídeos vão para a Mesa. Você pode mudar a pasta nos Ajustes.",
+    "changeFolder": "Mudar a pasta",
+    "back": "Voltar",
+    "next": "Avançar",
+    "start": "Começar"
+  },
   "permission": {
     "ask": "Permita a gravação de tela",
     "askText": "Ative o ShoClip em “Gravação do Áudio do Sistema e da Tela”.\nNada do que você captura é enviado para fora.",

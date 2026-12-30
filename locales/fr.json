@@ -100,6 +100,22 @@
     "login": "Refusé par macOS. Vérifiez « Ouverture » dans Réglages Système",
     "notSaved": "Impossible d’enregistrer le réglage"
   },
+  "tutorial": {
+    "title": "Guide rapide",
+    "shoot": "Capturer avec un raccourci",
+    "shootText": "Sélectionnez une zone, puis relâchez. Le raccourci se change dans les Réglages.",
+    "changeKeys": "Modifier le raccourci",
+    "agents": "Votre agent peut aussi capturer",
+    "agentsText": "Avec MCP, votre agent capture l’écran lui-même. À activer ici ou dans les Réglages.",
+    "ask": "Vérifie la position du bouton",
+    "fixed": "Il était décalé, c’est corrigé",
+    "save": "Enregistré sur le bureau",
+    "saveText": "Au départ, tout va sur le bureau. Le dossier se change dans les Réglages.",
+    "changeFolder": "Modifier le dossier",
+    "back": "Retour",
+    "next": "Suivant",
+    "start": "Commencer"
+  },
   "permission": {
     "ask": "Autorisez l’enregistrement de l’écran",
     "askText": "Activez ShoClip dans « Enregistrement de l’écran et des sons du système ».\nVos captures ne sont jamais envoyées ailleurs.",

@@ -1,4 +1,4 @@
-//! 設定と許可の窓を、ブラウザーで開くサーバー。Tauri の受け渡しの代わりに HTTP を使う。
+//! アプリの窓を、ブラウザーで開くサーバー。Tauri の受け渡しの代わりに HTTP を使う。
 
 use std::fs;
 use std::io::{self, BufRead, BufReader, Read, Write};
@@ -191,6 +191,8 @@ impl App {
             "asked": state.asked,
             "reopened": state.reopened,
             "closed": state.closed,
+            "showedTutorial": state.showed_tutorial,
+            "closedTutorial": state.closed_tutorial,
             "installed": state.installed,
             "opened": state.opened,
             "servesAgents": state.serves_agents,

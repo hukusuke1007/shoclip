@@ -216,6 +216,14 @@ impl System for Desktop {
         windows::close_permission(&self.app);
     }
 
+    fn show_tutorial(&self) {
+        post(Signal::Show(windows::show_tutorial));
+    }
+
+    fn close_tutorial(&self) {
+        windows::close_tutorial(&self.app);
+    }
+
     fn is_busy(&self) -> bool {
         leave::is_busy() || has_unsaved()
     }

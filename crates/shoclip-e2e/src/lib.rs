@@ -1,4 +1,4 @@
-//! 偽の OS。設定と許可の窓を、本物の設定やショートカットに触らずに動かす。
+//! 偽の OS。アプリの窓を、本物の設定やショートカットに触らずに動かす。
 
 use std::collections::HashSet;
 use std::fs;
@@ -31,6 +31,9 @@ pub struct State {
     pub asked: u32,
     pub reopened: u32,
     pub closed: u32,
+    /// 使い方の窓を開いた回数と、閉じた回数
+    pub showed_tutorial: u32,
+    pub closed_tutorial: u32,
     /// 配布元にある、新しい版
     pub offer: Option<String>,
     /// 配布元につながらない
@@ -169,6 +172,12 @@ impl System for Fake {
     }
     fn close_permission(&self) {
         self.state().closed += 1;
+    }
+    fn show_tutorial(&self) {
+        self.state().showed_tutorial += 1;
+    }
+    fn close_tutorial(&self) {
+        self.state().closed_tutorial += 1;
     }
     fn is_busy(&self) -> bool {
         self.state().is_busy

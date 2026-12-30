@@ -76,9 +76,14 @@ fn main() -> ExitCode {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .on_window_event(|window, event| {
-            if matches!(event, WindowEvent::Destroyed) {
-                window.state::<Arc<Service>>().stop_waiting();
-                windows::closed(window.app_handle(), window.label());
+            let app = window.app_handle();
+            match event {
+                WindowEvent::CloseRequested { .. } => windows::closing(app, window.label()),
+                WindowEvent::Destroyed => {
+                    window.state::<Arc<Service>>().stop_waiting();
+                    windows::closed(app, window.label());
+                }
+                _ => {}
             }
         })
         .on_menu_event(|app, event| tray::pressed(app, event.id().as_ref()))
@@ -130,7 +135,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn Error>> {
     // メニューバーに出ただけでは、起動したことも、使うキーも分からない。
     if is_first {
         service.keep();
-        windows::show_first(handle);
+        windows::show_tutorial(handle);
     } else if !has_shortcuts {
         windows::show_settings(handle);
     }

@@ -18,6 +18,12 @@
   --warn: #b0330f;
   --wait: #3a7fe0;
   --icon-edge: transparent;
+  /* 使い方の絵の、デスクトップ、メニューバー、面の縁と影 */
+  --back: #c9d3dc;
+  --bar: #edf1f4;
+  --edge: rgba(0, 0, 0, 0.16);
+  --shade: rgba(0, 0, 0, 0.12);
+  --record: #ff4a3d;
   --radius: 6px;
   font:
     13px/1.45 -apple-system,
@@ -48,6 +54,10 @@
     --warn: #ff9f78;
     --wait: #7db0f5;
     --icon-edge: rgba(255, 255, 255, 0.2);
+    --back: #3a434c;
+    --bar: #26282b;
+    --edge: rgba(255, 255, 255, 0.2);
+    --shade: rgba(0, 0, 0, 0.3);
   }
 }
 
@@ -616,6 +626,9 @@ label:has(:focus-visible) > .look {
   margin-top: 8px;
   font-size: 15px;
 }
+.guide {
+  margin-top: 12px;
+}
 .links {
   display: flex;
   flex-wrap: wrap;
@@ -705,4 +718,178 @@ summary span {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* 使い方の3枚。どれも同じ高さにし、上に動く絵、下に文と部品を置く。 */
+.tutorial {
+  box-sizing: border-box;
+  height: 100vh;
+  padding: 40px 24px 20px;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 12px;
+}
+.stage {
+  display: block;
+  width: 552px;
+  height: 272px;
+  margin-bottom: 4px;
+  border-radius: 9px;
+  background: var(--back);
+  box-shadow: 0 0 0 1px var(--edge);
+  color: var(--ink);
+  font-size: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage {
+    animation: appear 0.25s;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.stage text {
+  fill: currentColor;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+.stage .code {
+  font-family: ui-monospace, Menlo, monospace;
+}
+.stage .file {
+  font-size: 9.5px;
+  font-weight: 500;
+  text-anchor: middle;
+}
+.stage .line,
+.stage .prompt,
+.stage .corners {
+  fill: none;
+  stroke: var(--off);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.stage .dots {
+  stroke-width: 6;
+}
+.stage .prompt {
+  stroke: var(--sub);
+  stroke-width: 1.6;
+}
+.stage .corners {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.stage .play {
+  fill: #1c1c1e;
+  fill-opacity: 0.72;
+}
+.words h1 {
+  margin-bottom: 4px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+}
+.words p {
+  color: var(--sub);
+}
+/* 行を押すと、その場面から見せる。 */
+.cuts {
+  align-self: start;
+  padding: 4px;
+}
+.cuts button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  background: none;
+  font-weight: 400;
+  text-align: left;
+}
+.cuts button:hover,
+.cuts [aria-current] {
+  background: var(--control);
+}
+.cuts button + button::before {
+  content: "";
+  position: absolute;
+  inset: 0 8px auto;
+  height: 1px;
+  background: var(--line);
+}
+.cuts span:first-child {
+  flex: none;
+  margin-right: auto;
+}
+.cuts span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--sub);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+kbd {
+  box-sizing: border-box;
+  display: inline-block;
+  min-width: 24px;
+  margin-left: 3px;
+  padding: 0 4px;
+  border: 1px solid var(--off);
+  border-radius: 5px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 22px;
+  text-align: center;
+}
+.tutorial .register {
+  align-content: start;
+  gap: 8px;
+  padding: 0;
+}
+.tutorial .command {
+  background: var(--side);
+}
+.agents {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tutorial footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tutorial nav {
+  display: flex;
+  margin: 0 auto 0 -6px;
+}
+.tutorial nav button {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  padding: 0;
+  background: none;
+}
+.tutorial nav button::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--off);
+}
+.tutorial nav button:hover::before {
+  background: var(--sub);
+}
+.tutorial nav [aria-current]::before {
+  background: var(--ink);
 }

@@ -268,10 +268,7 @@ impl Service {
                 Ok(())
             })?,
             Request::SetAgents { allows } => self.set_agents(allows)?,
-            Request::OpenKeyboard => {
-                self.system.open_keyboard();
-                return Ok(Value::Null);
-            }
+            Request::OpenKeyboard => return Ok(self.tell(|system| system.open_keyboard())),
             Request::CopyCommand { agent, scope } => {
                 self.system.copy_text(&self.command(agent, scope)?);
                 return Ok(Value::Null);
@@ -284,20 +281,19 @@ impl Service {
                 self.system.open_page(link.url());
                 return Ok(Value::Null);
             }
-            Request::AskPermission => {
-                self.system.ask_permission();
-                return Ok(Value::Null);
-            }
-            Request::Reopen => {
-                self.system.reopen();
-                return Ok(Value::Null);
-            }
-            Request::Later => {
-                self.system.close_permission();
-                return Ok(Value::Null);
-            }
+            Request::AskPermission => return Ok(self.tell(|system| system.ask_permission())),
+            Request::Reopen => return Ok(self.tell(|system| system.reopen())),
+            Request::Later => return Ok(self.tell(|system| system.close_permission())),
+            Request::ShowTutorial => return Ok(self.tell(|system| system.show_tutorial())),
+            Request::CloseTutorial => return Ok(self.tell(|system| system.close_tutorial())),
         }
         Ok(self.view())
+    }
+
+    /// 返すもののない頼みごとをする。
+    fn tell(&self, what: impl FnOnce(&dyn System)) -> Value {
+        what(&*self.system);
+        Value::Null
     }
 
     /// 設定がオンなら、新しい版を調べる。調べ終わるまで待つ。

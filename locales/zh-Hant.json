@@ -100,6 +100,22 @@
     "login": "macOS 拒絕了此操作。請檢查系統設定中的「登入項目」",
     "notSaved": "無法儲存設定"
   },
+  "tutorial": {
+    "title": "使用方式",
+    "shoot": "用快速鍵擷取",
+    "shootText": "拖移選取區域後放開即可擷取。按鍵可在設定中更改。",
+    "changeKeys": "更改按鍵",
+    "agents": "AI 代理也能擷取",
+    "agentsText": "在此處或稍後在設定中加入 MCP，AI 代理就能自行擷取螢幕。",
+    "ask": "檢查按鈕的位置",
+    "fixed": "位置有偏移，已修正",
+    "save": "儲存到桌面",
+    "saveText": "影像和影片一開始會儲存到桌面。儲存位置可在設定中更改。",
+    "changeFolder": "更改儲存位置",
+    "back": "返回",
+    "next": "下一步",
+    "start": "開始使用"
+  },
   "permission": {
     "ask": "請允許螢幕錄影",
     "askText": "在「螢幕與系統錄音」中開啟 ShoClip。\n擷取的內容絕不會傳送到外部。",

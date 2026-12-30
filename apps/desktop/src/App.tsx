@@ -6,6 +6,7 @@ import { Permission } from "./permission/Permission";
 import { type Pane, paneOf } from "./settings/Panes";
 import { SettingsForm } from "./settings/SettingsForm";
 import { TextsProvider, textsOf } from "./texts";
+import { Tutorial } from "./tutorial/Tutorial";
 
 /** 窓と、設定のどこを出すかは、URL の `#` の後で決まる。アプリのメニューからも変わる。 */
 export function App() {
@@ -30,6 +31,8 @@ export function App() {
       <TextsProvider value={textsOf(settings.shownLanguage)}>
         {page === "#permission" || page === "#reopen" ? (
           <Permission asked={page === "#reopen"} />
+        ) : page === "#tutorial" ? (
+          <Tutorial settings={settings} />
         ) : (
           <SettingsForm settings={settings} pane={paneOf(page)} onPane={show} />
         )}

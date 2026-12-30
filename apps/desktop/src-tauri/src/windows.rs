@@ -1,4 +1,4 @@
-//! 設定と許可の窓。閉じたら捨てて、WebView のメモリを空ける。
+//! 設定、許可、使い方の窓。閉じたら捨てて、WebView のメモリを空ける。
 
 use std::sync::Arc;
 
@@ -15,6 +15,7 @@ use crate::{system, tray};
 
 const SETTINGS: &str = "settings";
 const PERMISSION: &str = "permission";
+const TUTORIAL: &str = "tutorial";
 
 pub fn show_settings(app: &AppHandle) {
     show(app, SETTINGS, SETTINGS);
@@ -41,6 +42,11 @@ pub fn show_permission(app: &AppHandle) {
     show(app, PERMISSION, permission_page());
 }
 
+/// 使い方の3枚。初めて起動したときに出し、「アプリについて」からも開ける。
+pub fn show_tutorial(app: &AppHandle) {
+    show(app, TUTORIAL, TUTORIAL);
+}
+
 fn permission_page() -> &'static str {
     if system::has_asked() {
         "reopen"
@@ -52,8 +58,15 @@ fn permission_page() -> &'static str {
 /// 言語を変えたとき。設定の窓の中は、画面が自分で変える。
 pub fn translate(app: &AppHandle) -> tauri::Result<()> {
     app.set_menu(tray::app_menu(app)?)?;
-    if let Some(window) = app.get_webview_window(SETTINGS) {
-        window.set_title(&app.state::<Arc<Service>>().texts().settings.title)?;
+    // 使い方の窓の中は、前に出たときに画面が読み直す。
+    let texts = app.state::<Arc<Service>>().texts();
+    for (label, title) in [
+        (SETTINGS, &texts.settings.title),
+        (TUTORIAL, &texts.tutorial.title),
+    ] {
+        if let Some(window) = app.get_webview_window(label) {
+            window.set_title(title)?;
+        }
     }
     if let Some(window) = app.get_webview_window(PERMISSION) {
         let page = permission_page();
@@ -62,24 +75,25 @@ pub fn translate(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// 初めて起動したとき。
-pub fn show_first(app: &AppHandle) {
-    if permission::is_allowed() {
-        show_settings(app);
-    } else {
-        show_permission(app);
-    }
+pub fn close_permission(app: &AppHandle) {
+    close(app, PERMISSION);
 }
 
-pub fn close_permission(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window(PERMISSION) {
+pub fn close_tutorial(app: &AppHandle) {
+    close(app, TUTORIAL);
+}
+
+fn close(app: &AppHandle, label: &str) {
+    if let Some(window) = app.get_webview_window(label) {
         let _ = window.close();
     }
 }
 
 /// Finder や Dock から、もう一度開いたとき。
 pub fn reopen(app: &AppHandle) {
-    if app.get_webview_window(PERMISSION).is_some() {
+    if app.get_webview_window(TUTORIAL).is_some() {
+        show_tutorial(app);
+    } else if app.get_webview_window(PERMISSION).is_some() {
         show_permission(app);
     } else {
         show_settings(app);
@@ -95,6 +109,14 @@ fn show_app_menu(app: &AppHandle, shows: bool) {
     };
     if let Err(error) = app.set_activation_policy(policy) {
         eprintln!("アプリのメニューを切り替えられませんでした: {error}");
+    }
+}
+
+/// `label` の窓が閉じるところ。
+pub fn closing(app: &AppHandle, label: &str) {
+    // 許可がないと、教わったショートカットを押しても撮れない。
+    if label == TUTORIAL && !permission::is_allowed() {
+        show_permission(app);
     }
 }
 
@@ -122,39 +144,53 @@ fn show(app: &AppHandle, label: &str, page: &str) {
     let url = WebviewUrl::App(format!("index.html#{page}").into());
     // 中身が描けて `fit` が呼ばれるまでは、出さない。
     let window = WebviewWindowBuilder::new(app, label, url);
-    let window = if label == SETTINGS {
-        // 左の一覧を窓の上端まで伸ばす。タイトルは、画面の左上のメニューや Mission Control に出る。
-        window
-            .title(&app.state::<Arc<Service>>().texts().settings.title)
+    let texts = app.state::<Arc<Service>>().texts();
+    // 中身を窓の上端まで伸ばす。タイトルは、画面の左上のメニューや Mission Control に出る。
+    let window = match label {
+        SETTINGS => window
+            .title(&texts.settings.title)
             .title_bar_style(TitleBarStyle::Overlay)
             .hidden_title(true)
             .traffic_light_position(LogicalPosition::new(16.0, 25.0))
             .inner_size(660.0, 580.0)
-            .min_inner_size(660.0, 580.0)
-    } else {
-        window
+            .min_inner_size(660.0, 580.0),
+        TUTORIAL => window
+            .title(&texts.tutorial.title)
+            .title_bar_style(TitleBarStyle::Overlay)
+            .hidden_title(true)
+            .traffic_light_position(LogicalPosition::new(14.0, 22.0))
+            .inner_size(600.0, 580.0)
+            .resizable(false)
+            .maximizable(false)
+            .minimizable(false),
+        _ => window
             .title("ShoClip")
             .inner_size(400.0, 100.0)
             .resizable(false)
             .maximizable(false)
-            .minimizable(false)
+            .minimizable(false),
     };
     let made = window
         .visible(false)
         .focused(!system::is_driven())
         .always_on_bottom(system::is_driven())
         .build();
-    if let Err(error) = made {
-        eprintln!("窓を作れませんでした: {error}");
-        closed(app, label);
+    match made {
+        #[cfg(feature = "drive")]
+        Ok(window) => crate::drive::keep_drawing(&window),
+        #[cfg(not(feature = "drive"))]
+        Ok(_) => {}
+        Err(error) => {
+            eprintln!("窓を作れませんでした: {error}");
+            closed(app, label);
+        }
     }
 }
 
-/// 中身が描けた窓を、まだ出していなければ出す。設定のほかは、高さを中身に合わせる。
+/// 中身が描けた窓を、まだ出していなければ出す。許可の窓だけは、高さを中身に合わせる。
 #[tauri::command]
 pub fn fit(window: WebviewWindow, height: f64) -> tauri::Result<()> {
-    // 設定の大きさは、利用者が決める。
-    if window.label() != SETTINGS {
+    if window.label() == PERMISSION {
         let width = window
             .inner_size()?
             .to_logical::<f64>(window.scale_factor()?)
@@ -172,7 +208,7 @@ pub fn fit(window: WebviewWindow, height: f64) -> tauri::Result<()> {
     Ok(())
 }
 
-/// 設定の窓を動かす。タイトルバーがないので、画面の空いている所をつかんだら頼む。
+/// 窓を動かす。設定と使い方の窓にはタイトルバーがないので、画面の空いている所をつかんだら頼む。
 #[tauri::command]
 pub fn carry(window: WebviewWindow) -> tauri::Result<()> {
     window.start_dragging()

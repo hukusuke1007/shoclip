@@ -46,7 +46,10 @@
   },
   "overrides": [
     {
-      "files": ["apps/desktop/src/effects/useEventListener.ts"],
+      "files": [
+        "apps/desktop/src/effects/useEventListener.ts",
+        "apps/desktop/src/effects/useClock.ts"
+      ],
       "rules": { "eslint/no-restricted-imports": "off" }
     },
     {

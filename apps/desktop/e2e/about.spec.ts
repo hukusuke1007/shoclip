@@ -182,6 +182,11 @@ test.describe("アプリについて", () => {
       ]);
   });
 
+  test("使い方を、いつでも開き直せる", async ({ page, app }) => {
+    await page.getByRole("button", { name: "使い方" }).click();
+    await expect.poll(async () => (await app.control()).showedTutorial).toBe(1);
+  });
+
   test("使っているライブラリの、ライセンスの本文を読める", async ({ page }) => {
     await page.getByText("使用しているライブラリ").click();
     const list = page.getByRole("list", { name: "使用しているライブラリ" });

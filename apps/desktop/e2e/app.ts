@@ -15,6 +15,9 @@ interface Happened {
   asked: number;
   reopened: number;
   closed: number;
+  /** 使い方の窓を、開いた回数と閉じた回数 */
+  showedTutorial: number;
+  closedTutorial: number;
   /** 入れ替えた版 */
   installed: string[];
   /** 開いたページ */
@@ -49,7 +52,7 @@ interface App {
 
 interface Fixtures {
   app: App;
-  /** 開く窓。設定は空、許可は `#permission` */
+  /** 開く窓。設定は空、許可は `#permission`、使い方は `#tutorial` */
   hash: string;
   /** OS の言語 */
   language: string;

@@ -1,17 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
-import { type Agent, askCommand, type Scope, type Settings } from "../api";
+import { askCommand, type Scope, type Settings } from "../api";
 import { useTexts } from "../texts";
+import { AGENTS, CommandLine, NotRun, RunButton } from "./Command";
 import { Group } from "./Group";
 import { Switch } from "./Switch";
-
-const NAMES: Record<Agent, string> = {
-  claude: "Claude Code",
-  codex: "Codex",
-  agy: "agy",
-  "open-code": "OpenCode",
-  grok: "Grok",
-};
 
 const SCOPES = ["user", "project"] as const;
 
@@ -60,7 +53,7 @@ function Register({ commands }: Pick<Props, "commands">) {
       {commands.map((one, index) => (
         <details key={one.agent} open={index === 0}>
           <summary className="row">
-            <span>{NAMES[one.agent]}</span>
+            <span>{AGENTS[one.agent]}</span>
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <path d="m6 3.5 4.5 4.5L6 12.5" />
             </svg>
@@ -90,44 +83,13 @@ interface CommandProps {
 function Command({ command, scope, isCopied, onCopy }: CommandProps) {
   const { agents } = useTexts();
   const run = useMutation({ mutationFn: askCommand });
-  const copyName = isCopied ? agents.copied : agents.copy;
   return (
     <div className="register">
-      <div className="command">
-        <code>{command[scope]}</code>
-        <button
-          type="button"
-          className="mark"
-          aria-label={copyName}
-          title={copyName}
-          onClick={onCopy}
-        >
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path
-              d={
-                isCopied
-                  ? "M3 8.5 6.5 12 13 4.5"
-                  : "M7.2 5.5h4.6a1.7 1.7 0 0 1 1.7 1.7v4.6a1.7 1.7 0 0 1-1.7 1.7H7.2a1.7 1.7 0 0 1-1.7-1.7V7.2a1.7 1.7 0 0 1 1.7-1.7M10.5 3.6A1.6 1.6 0 0 0 9 2.5H4.2a1.7 1.7 0 0 0-1.7 1.7V9a1.6 1.6 0 0 0 1.1 1.5"
-              }
-            />
-          </svg>
-        </button>
-      </div>
-      <button
-        type="button"
-        className="run"
-        onClick={() => run.mutate({ type: "run-command", agent: command.agent, scope })}
-      >
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M3 4.5 6.5 8 3 11.5M8.5 12H13" />
-        </svg>
+      <CommandLine command={command[scope]} isCopied={isCopied} onCopy={onCopy} />
+      <RunButton onRun={() => run.mutate({ type: "run-command", agent: command.agent, scope })}>
         {scope === "user" ? agents.run : agents.runIn}
-      </button>
-      {run.isError && (
-        <p className="note" role="alert">
-          {agents.notRun}
-        </p>
-      )}
+      </RunButton>
+      {run.isError && <NotRun />}
     </div>
   );
 }

@@ -10,8 +10,9 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use dispatch2::DispatchQueue;
-use objc2::MainThreadMarker;
 use objc2::rc::Retained;
+use objc2::runtime::AnyObject;
+use objc2::{MainThreadMarker, msg_send};
 use objc2_app_kit::NSPasteboard;
 use objc2_foundation::NSString;
 use shoclip_core::geometry::{Point, Rect, Side};
@@ -20,7 +21,7 @@ use shoclip_core::settings::Appearance;
 use shoclip_mac::overlay::{Choice, Press, Screen, stay_behind};
 
 use shoclip_service::{Request, Service};
-use tauri::{AppHandle, LogicalSize, Manager};
+use tauri::{AppHandle, LogicalSize, Manager, WebviewWindow};
 
 use crate::control::{Signal, post};
 use crate::windows;
@@ -55,6 +56,20 @@ fn side(words: &[&str]) -> Side {
     Side {
         x: word(words, 1),
         y: word(words, 2),
+    }
+}
+
+/// ほかの窓に隠れていても、描き続けさせる。WebKit は、見えない窓の中身を捨てて、動きも止める。
+pub fn keep_drawing(window: &WebviewWindow) {
+    let done = window.with_webview(|view| {
+        let view = view.inner().cast::<AnyObject>();
+        // SAFETY: Tauri が持っている、生きている WKWebView。公開されていないが、確認のときだけ使う。
+        unsafe {
+            let _: () = msg_send![view, _setWindowOcclusionDetectionEnabled: false];
+        }
+    });
+    if let Err(error) = done {
+        println!("隠れている間も描かせられない: {error}");
     }
 }
 
@@ -128,6 +143,7 @@ pub fn start() -> bool {
                 "agents" => Signal::Show(|app| windows::show_pane(app, "agents")),
                 "about" => Signal::Show(windows::show_about),
                 "permission" => Signal::Show(windows::show_permission),
+                "tutorial" => Signal::Show(windows::show_tutorial),
                 "agents-on" => Signal::Show(|app| change(app, Request::SetAgents { allows: true })),
                 "agents-off" => {
                     Signal::Show(|app| change(app, Request::SetAgents { allows: false }))

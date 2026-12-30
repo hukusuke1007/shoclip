@@ -1,4 +1,4 @@
-//! 画面に出す文。`locales/<言語>.json` を、設定と許可の窓（React）と一緒に使う。
+//! 画面に出す文。`locales/<言語>.json` を、窓の中（React）と一緒に使う。
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -21,6 +21,7 @@ pub struct Texts {
     /// 撮れなかった理由
     pub trouble: Trouble,
     pub settings: Settings,
+    pub tutorial: Tutorial,
 }
 
 #[derive(Debug, Deserialize)]
@@ -99,6 +100,11 @@ pub struct Trouble {
 
 #[derive(Debug, Deserialize)]
 pub struct Settings {
+    pub title: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Tutorial {
     pub title: String,
 }
 

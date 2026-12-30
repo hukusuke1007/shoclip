@@ -134,6 +134,10 @@ export const askCommand = (request: {
 /** システム設定の、macOS のショートカットの画面を開く。 */
 export const openKeyboard = () => invoke<null>("call", { request: { type: "open-keyboard" } });
 
+/** 使い方の窓を開く、または閉じる。 */
+export const showTutorial = () => invoke<null>("call", { request: { type: "show-tutorial" } });
+export const closeTutorial = () => invoke<null>("call", { request: { type: "close-tutorial" } });
+
 /** 押したまま動かす間、窓を動かす。 */
 export const carryWindow = () => invoke<null>("carry");
 

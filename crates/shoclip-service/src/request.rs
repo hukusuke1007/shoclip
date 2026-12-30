@@ -93,6 +93,8 @@ pub enum Request {
     Reopen,
     /// 許可の窓を閉じる
     Later,
+    ShowTutorial,
+    CloseTutorial,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]

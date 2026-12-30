@@ -100,6 +100,22 @@
     "login": "macOS ha rifiutato. Controlla “Elementi login” in Impostazioni di Sistema",
     "notSaved": "Impossibile salvare l’impostazione"
   },
+  "tutorial": {
+    "title": "Guida rapida",
+    "shoot": "Acquisisci con una scorciatoia",
+    "shootText": "Trascina per selezionare un’area e rilascia. Puoi cambiare i tasti nelle Impostazioni.",
+    "changeKeys": "Cambia i tasti",
+    "agents": "Anche il tuo agente può acquisire",
+    "agentsText": "Configura MCP qui o nelle Impostazioni: il tuo agente acquisirà lo schermo da solo.",
+    "ask": "Controlla dov’è il pulsante",
+    "fixed": "Era fuori posto, l’ho corretto",
+    "save": "Salvato sulla Scrivania",
+    "saveText": "All’inizio, tutto va sulla Scrivania. Puoi cambiare la cartella nelle Impostazioni.",
+    "changeFolder": "Cambia la cartella",
+    "back": "Indietro",
+    "next": "Avanti",
+    "start": "Inizia"
+  },
   "permission": {
     "ask": "Consenti la registrazione schermo",
     "askText": "Attiva ShoClip in “Registrazione schermo e audio di sistema”.\nLe acquisizioni non vengono mai inviate altrove.",

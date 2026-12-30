@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type SyntheticEvent, useState } from "react";
 import icon from "../../app-icon.svg?no-inline";
-import { type Link, openLink } from "../api";
+import { type Link, openLink, showTutorial } from "../api";
 import { useTexts } from "../texts";
 import { LinkIcon } from "./LinkIcon";
 
@@ -30,12 +30,15 @@ const read = async (): Promise<Licenses> => {
 const open = (link: Link) => () => void openLink(link);
 
 export function About({ version }: { version: string }) {
-  const { about, update } = useTexts();
+  const { about, tutorial, update } = useTexts();
   return (
     <section className="about">
       <img className="app-icon" src={`${icon}#svgView(viewBox(100,100,824,824))`} alt="" />
       <h2>ShoClip</h2>
       <p>{update.version.replace("{version}", version)}</p>
+      <button type="button" className="guide" onClick={() => void showTutorial()}>
+        {tutorial.title}
+      </button>
       <div className="links">
         <button type="button" onClick={open("github")}>
           <LinkIcon link="github" />
