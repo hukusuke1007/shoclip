@@ -29,7 +29,7 @@ Ubuntu 26.04 以降の、標準のデスクトップ（GNOME、Wayland）。CPU 
 | 上のバーのカニ | 押すと、いつもメニューが開く。項目の印とキーは出ない | GNOME のメニューの決まり |
 | 設定の窓 | GNOME のタイトルバーを使う | 窓の置き方と大きさを、デスクトップに任せる |
 
-「範囲の画像」「範囲の動画」のショートカットは、Ctrl+Shift+6 と Ctrl+Shift+7 を勧める。
+「範囲の画像」「範囲の動画」のショートカットは、Ctrl+Shift+1 と Ctrl+Shift+2 を勧める。
 
 VP9 の MP4 は、ブラウザーと Ubuntu の標準のプレーヤーで再生できる。[X は H.264 を求め](https://docs.x.com/x-api/media/quickstart/best-practices)、[GitHub も H.264 を勧めている](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files)。投稿する先によっては、変換が要る。
 

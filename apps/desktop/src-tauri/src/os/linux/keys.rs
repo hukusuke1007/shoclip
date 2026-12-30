@@ -94,7 +94,7 @@ fn know(app: &AppHandle) {
     tray::refresh();
 }
 
-/// デスクトップに勧めるときの書き方（`CTRL+SHIFT+6`）。
+/// デスクトップに勧めるときの書き方（`CTRL+SHIFT+1`）。
 fn trigger(keys: &Shortcut) -> String {
     let held = [
         (keys.control, "CTRL+"),
@@ -205,7 +205,7 @@ mod tests {
 
     #[test]
     fn the_first_shortcuts_are_written_for_the_desktop() {
-        assert_eq!(trigger(&Shortcut::image()), "CTRL+SHIFT+6");
-        assert_eq!(trigger(&Shortcut::video()), "CTRL+SHIFT+7");
+        assert_eq!(trigger(&Shortcut::image()), "CTRL+SHIFT+1");
+        assert_eq!(trigger(&Shortcut::video()), "CTRL+SHIFT+2");
     }
 }

@@ -49,15 +49,15 @@ test("Return でも進める", async ({ page, app }) => {
 });
 
 test("絵は自分で進み、行を押すとその場面から見せる", async ({ page }) => {
-  await expect(current(page)).toHaveText("画像⇧⌘6");
+  await expect(current(page)).toHaveText("画像⇧⌘1");
   const first = await picture(page);
   await expect.poll(() => picture(page)).not.toBe(first);
 
   await button(page, "キーの変更 設定 › 撮影").click();
   await expect(current(page)).toHaveText("キーの変更設定 › 撮影");
   await expect(page.locator(".stage")).toContainText("キーを押してください");
-  await button(page, "動画 ⇧ ⌘ 7").click();
-  await expect(current(page)).toHaveText("動画⇧⌘7");
+  await button(page, "動画 ⇧ ⌘ 2").click();
+  await expect(current(page)).toHaveText("動画⇧⌘2");
   await expect(page.locator(".stage")).toContainText("停止");
   await button(page, "エージェントに渡す ドラッグ＆ドロップ").click();
   await expect(current(page)).toHaveText("エージェントに渡すドラッグ＆ドロップ");
@@ -79,7 +79,7 @@ test("設定で変えたキーと保存先を出す", async ({ page }) => {
     { type: "set-shortcut", kind: "image", shortcut },
     { type: "set-folder", kind: "image", folder: "downloads" },
   );
-  await expect(page.locator(".cuts kbd")).toHaveText(["⌃", "⌘", "F12", "⇧", "⌘", "7"]);
+  await expect(page.locator(".cuts kbd")).toHaveText(["⌃", "⌘", "F12", "⇧", "⌘", "2"]);
   await expect(page.locator(".stage")).toContainText("F12");
   await button(page, "保存先はデスクトップ").click();
   await expect(button(page, "画像 ダウンロード")).toBeVisible();
@@ -122,13 +122,13 @@ test.describe("視差効果を減らしているとき", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
 
   test("絵を動かさず、場面ごとの1枚を見せる", async ({ page }) => {
-    await expect(current(page)).toHaveText("画像⇧⌘6");
+    await expect(current(page)).toHaveText("画像⇧⌘1");
     const first = await picture(page);
     await page.waitForTimeout(300);
     expect(await picture(page)).toBe(first);
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
-    await button(page, "動画 ⇧ ⌘ 7").click();
-    await expect(current(page)).toHaveText("動画⇧⌘7");
+    await button(page, "動画 ⇧ ⌘ 2").click();
+    await expect(current(page)).toHaveText("動画⇧⌘2");
     expect(await picture(page)).not.toBe(first);
   });
 

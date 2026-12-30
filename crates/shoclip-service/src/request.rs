@@ -198,6 +198,8 @@ impl Agent {
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Link {
+    /// 公式サイト。見る人の言語のページに、サイトが振り分ける
+    Site,
     Github,
     X,
     License,
@@ -206,6 +208,7 @@ pub enum Link {
 impl Link {
     pub(crate) const fn url(self) -> &'static str {
         match self {
+            Self::Site => "https://shoclip.pages.dev",
             Self::Github => "https://github.com/hukusuke1007/shoclip",
             Self::X => "https://x.com/hobbydevelop",
             Self::License => "https://github.com/hukusuke1007/shoclip/blob/main/LICENSE",

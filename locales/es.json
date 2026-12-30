@@ -160,6 +160,7 @@
     "busy": "Vuelve a intentarlo cuando se guarde la grabación"
   },
   "about": {
+    "site": "Sitio web de ShoClip",
     "x": "Desarrollador en X",
     "license": "Licencia",
     "libraries": "Bibliotecas de código abierto"

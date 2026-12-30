@@ -39,8 +39,8 @@ fn the_first_settings_are_the_ones_we_promised() {
             "minutes": null, "lengths": [1, 5, 10, 30, 60, null],
             "folder": "desktop", "folderName": "Desktop",
             "imageFolder": "desktop", "imageFolderName": "Desktop",
-            "shortcut": usual("7"), "hasShortcut": true,
-            "imageShortcut": usual("6"), "hasImageShortcut": true,
+            "shortcut": usual("2"), "hasShortcut": true,
+            "imageShortcut": usual("1"), "hasImageShortcut": true,
             "trashShortcut": usual("⌫"), "hasTrashShortcut": true,
             "changedShortcuts": [], "systemUsesKeys": true, "playsSound": true, "playsVideoSound": true, "opensAtLogin": false,
             "language": null, "shownLanguage": "en", "appearance": null,
@@ -92,7 +92,7 @@ fn settings_survive_a_restart() {
             "folder": "other", "folderName": root.path().join("clips"),
             "imageFolder": "downloads", "imageFolderName": "下載項目",
             "shortcut": usual("R"), "hasShortcut": true,
-            "imageShortcut": usual("6"), "hasImageShortcut": true,
+            "imageShortcut": usual("1"), "hasImageShortcut": true,
             "trashShortcut": other, "hasTrashShortcut": true,
             "changedShortcuts": ["video", "trash"], "systemUsesKeys": true, "playsSound": false, "playsVideoSound": false, "opensAtLogin": true,
             "language": "zh-Hant", "shownLanguage": "zh-Hant", "appearance": "dark",
@@ -102,7 +102,7 @@ fn settings_survive_a_restart() {
     );
     assert_eq!(
         fake.state().shortcuts,
-        [usual("R"), usual("6"), other.into()]
+        [usual("R"), usual("1"), other.into()]
     );
 }
 
@@ -160,8 +160,8 @@ fn a_refused_key_leaves_the_old_one_working() {
             json!({"reason": "used-by-system", "tried": usual("5")}),
         ),
         (
-            "Digit6",
-            json!({"reason": "used-by-other", "tried": usual("6")}),
+            "Digit1",
+            json!({"reason": "used-by-other", "tried": usual("1")}),
         ),
         (
             "Backspace",
@@ -174,7 +174,7 @@ fn a_refused_key_leaves_the_old_one_working() {
         let refusal = ask(&service, keys(key)).unwrap_err();
 
         assert_eq!(serde_json::to_value(refusal).unwrap(), answer);
-        assert_eq!(fake.state().shortcuts, [usual("7"), usual("6"), usual("⌫")]);
+        assert_eq!(fake.state().shortcuts, [usual("2"), usual("1"), usual("⌫")]);
     }
 }
 
@@ -191,7 +191,7 @@ fn a_key_macos_gave_up_can_be_used() {
 
     assert_eq!(after["shortcut"], usual("4"));
     assert_eq!(after["systemUsesKeys"], false);
-    assert_eq!(fake.state().shortcuts, [usual("4"), usual("6"), usual("⌫")]);
+    assert_eq!(fake.state().shortcuts, [usual("4"), usual("1"), usual("⌫")]);
 }
 
 #[test]
@@ -212,9 +212,9 @@ fn a_setting_that_cannot_be_saved_is_not_changed() {
     let now = ask(&service, json!({"type": "settings"})).unwrap();
     assert_eq!(
         (&now["format"], &now["shortcut"]),
-        (&json!("mp4"), &json!(usual("7")))
+        (&json!("mp4"), &json!(usual("2")))
     );
-    assert_eq!(fake.state().shortcuts, [usual("7"), usual("6"), usual("⌫")]);
+    assert_eq!(fake.state().shortcuts, [usual("2"), usual("1"), usual("⌫")]);
 }
 
 #[test]
@@ -325,9 +325,9 @@ fn each_shortcut_is_changed_on_its_own() {
 
     assert_eq!(
         (&view["shortcut"], &view["imageShortcut"]),
-        (&json!(usual("7")), &json!(usual("S")))
+        (&json!(usual("2")), &json!(usual("S")))
     );
-    assert_eq!(fake.state().shortcuts, [usual("7"), usual("S"), usual("⌫")]);
+    assert_eq!(fake.state().shortcuts, [usual("2"), usual("S"), usual("⌫")]);
 }
 
 #[test]

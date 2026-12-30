@@ -160,6 +160,7 @@
     "busy": "Try again after the recording is saved"
   },
   "about": {
+    "site": "ShoClip website",
     "x": "Developer on X",
     "license": "License",
     "libraries": "Open source libraries"

@@ -122,7 +122,7 @@ mod tests {
     #[test]
     fn every_key_we_offer_can_be_registered() {
         for (key, code) in [
-            ("Digit6", Code::Digit6),
+            ("Digit1", Code::Digit1),
             ("KeyR", Code::KeyR),
             ("F12", Code::F12),
             ("Backspace", Code::Backspace),

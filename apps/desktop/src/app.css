@@ -625,11 +625,20 @@ label:has(:focus-visible) > .look {
   display: grid;
   justify-items: center;
   gap: 4px;
-  padding-top: 16px;
+  padding-top: 12px;
   text-align: center;
 }
+.site {
+  height: auto;
+  padding: 4px;
+  border-radius: 17px;
+  line-height: 0;
+}
+.site:not(:hover) {
+  background: none;
+}
 .about h2 {
-  margin-top: 8px;
+  margin-top: 4px;
   font-size: 15px;
 }
 .guide {

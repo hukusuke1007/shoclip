@@ -50,13 +50,13 @@ impl Shortcut {
     /// 録画の、初めのショートカット。
     #[must_use]
     pub fn video() -> Self {
-        Self::usual("Digit7")
+        Self::usual("Digit2")
     }
 
-    /// スクリーンショットの、初めのショートカット。macOS の撮影（⇧⌘3〜5）の隣にする。
+    /// スクリーンショットの、初めのショートカット。画像、動画の順に、macOS の撮影（⇧⌘3〜5）の手前に並べる。
     #[must_use]
     pub fn image() -> Self {
-        Self::usual("Digit6")
+        Self::usual("Digit1")
     }
 
     /// ゴミ箱に入れる、初めのショートカット。⌘⌫ は、文字の入力で使われる。
@@ -149,15 +149,15 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn keys_are_written_with_their_names() {
-        assert_eq!(Shortcut::video().to_string(), "Ctrl+Shift+7");
+        assert_eq!(Shortcut::video().to_string(), "Ctrl+Shift+2");
         assert_eq!(keys("⌘⌥", "F12").to_string(), "Alt+Super+F12");
     }
 
     #[cfg(not(target_os = "linux"))]
     #[test]
     fn keys_are_written_in_the_order_of_menus() {
-        assert_eq!(Shortcut::video().to_string(), "⇧⌘7");
-        assert_eq!(Shortcut::image().to_string(), "⇧⌘6");
+        assert_eq!(Shortcut::video().to_string(), "⇧⌘2");
+        assert_eq!(Shortcut::image().to_string(), "⇧⌘1");
         assert_eq!(Shortcut::trash().to_string(), "⇧⌘⌫");
         assert_eq!(keys("⌘⇧⌥⌃", "KeyR").to_string(), "⌃⌥⇧⌘R");
         assert_eq!(keys("⌘⌥", "F12").to_string(), "⌥⌘F12");

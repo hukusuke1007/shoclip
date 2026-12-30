@@ -20,7 +20,7 @@ pub struct Wanted {
     pub id: &'static str,
     /// 確認の窓に出る文
     pub text: String,
-    /// 勧めるキー（`CTRL+SHIFT+6`）
+    /// 勧めるキー（`CTRL+SHIFT+1`）
     pub keys: String,
 }
 
@@ -39,7 +39,7 @@ fn bound() -> MutexGuard<'static, Option<Bound>> {
     BOUND.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// `id` に結び付いているキーの書き方（`Ctrl+Shift+6`）。
+/// `id` に結び付いているキーの書き方（`Ctrl+Shift+1`）。
 #[must_use]
 pub fn keys(id: &str) -> Option<String> {
     let bound = bound();
@@ -145,7 +145,7 @@ fn read(shortcuts: &Variant) -> Vec<(String, String)> {
     shortcuts.iter().filter_map(one).collect()
 }
 
-/// GNOME は「<Shift><Control>6 を押す」のように、キーを文にして教える。キーだけを、画面に出す書き方にする。
+/// GNOME は「<Shift><Control>1 を押す」のように、キーを文にして教える。キーだけを、画面に出す書き方にする。
 fn written(trigger: &str) -> String {
     let Some(keys) = trigger
         .split_whitespace()
@@ -179,7 +179,7 @@ mod tests {
     #[test]
     fn a_trigger_is_written_as_keys() {
         for (trigger, keys) in [
-            ("<Shift><Control>6 を押す", "Ctrl+Shift+6"),
+            ("<Shift><Control>1 を押す", "Ctrl+Shift+1"),
             ("Press <Super><Alt>r", "Alt+Super+R"),
             ("Press <Control>Print", "Ctrl+Print"),
             ("Press F9", "Press F9"),

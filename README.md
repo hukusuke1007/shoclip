@@ -24,11 +24,11 @@ Show an agent what’s on your screen instead of describing it. ShoClip lives in
 
 This section describes the Mac. For what’s different on Ubuntu, see [On Ubuntu](#on-ubuntu).
 
-1. Press ⌘⇧7 and drag over the area. Recording starts when you let go.
+1. Press ⌘⇧2 and drag over the area. Recording starts when you let go.
 2. Click Stop next to the area, or the crab in the menu bar.
 3. Press ⌘V where you want the video. It’s also saved to your desktop.
 
-For an image, press ⌘⇧6 and drag. It’s taken when you let go, and goes to the clipboard and the desktop in the same way.
+For an image, press ⌘⇧1 and drag. It’s taken when you let go, and goes to the clipboard and the desktop in the same way.
 
 You can take images and start more recordings while one is running. Each recording has its own Stop button. With two or more running, click the crab and choose Stop All Recordings to end them together. Captures line up side by side when they’re done.
 
@@ -166,7 +166,7 @@ This builds `target/quick/bundle/macos/ShoClip.app` and opens it. macOS asks for
 
 ShoClip runs on Ubuntu 26.04 or later with the standard desktop. It works as described above, with these differences:
 
-- The shortcuts are Ctrl+Shift+6 for an image and Ctrl+Shift+7 for a video. Change them in Ubuntu’s settings. The shortcut buttons in ShoClip’s settings take you there.
+- The shortcuts are Ctrl+Shift+1 for an image and Ctrl+Shift+2 for a video. Change them in Ubuntu’s settings. The shortcut buttons in ShoClip’s settings take you there.
 - Before the first capture, Ubuntu asks you to share the screen. Choose your displays and keep “Remember this selection” on, and it won’t ask again until you add a display.
 - To throw away a recording, rest the pointer on the Stop button or the red frame for a moment, then press Esc. While it rests there, the app you’re recording loses focus, and the video can show that.
 - Esc closes a finished capture only while the pointer is over it. The Trash shortcut doesn’t work; use the button.

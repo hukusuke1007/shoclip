@@ -33,7 +33,15 @@ export function About({ version }: { version: string }) {
   const { about, tutorial, update } = useTexts();
   return (
     <section className="about">
-      <img className="app-icon" src={`${icon}#svgView(viewBox(100,100,824,824))`} alt="" />
+      <button
+        type="button"
+        className="site"
+        aria-label={about.site}
+        title={about.site}
+        onClick={open("site")}
+      >
+        <img className="app-icon" src={`${icon}#svgView(viewBox(100,100,824,824))`} alt="" />
+      </button>
       <h2>ShoClip</h2>
       <p>{update.version.replace("{version}", version)}</p>
       <button type="button" className="guide" onClick={() => void showTutorial()}>

@@ -171,12 +171,18 @@ test.describe("アプリについて", () => {
 
   test("版とリンクを出す", async ({ page, app }) => {
     await expect(page.getByText("バージョン 0.1.0")).toBeVisible();
-    for (const name of ["GitHub", "開発者の X @hobbydevelop", "ライセンス MIT"]) {
+    for (const name of [
+      "ShoClip の公式サイト",
+      "GitHub",
+      "開発者の X @hobbydevelop",
+      "ライセンス MIT",
+    ]) {
       await page.getByRole("button", { name }).click();
     }
     await expect
       .poll(async () => (await app.control()).opened)
       .toEqual([
+        "https://shoclip.pages.dev",
         "https://github.com/hukusuke1007/shoclip",
         "https://x.com/hobbydevelop",
         "https://github.com/hukusuke1007/shoclip/blob/main/LICENSE",

@@ -160,6 +160,7 @@
     "busy": "녹화가 저장된 후 다시 시도하세요"
   },
   "about": {
+    "site": "ShoClip 공식 사이트",
     "x": "개발자 X",
     "license": "라이선스",
     "libraries": "오픈 소스 라이브러리"

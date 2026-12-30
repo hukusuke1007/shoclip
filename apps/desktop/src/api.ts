@@ -73,7 +73,7 @@ export type Agent = "claude" | "codex" | "agy" | "open-code" | "grok";
 /** MCP を登録する範囲。すべてのプロジェクトか、1つのプロジェクト */
 export type Scope = "user" | "project";
 
-export type Link = "github" | "x" | "license";
+export type Link = "site" | "github" | "x" | "license";
 
 /** 撮るもの */
 export type Kind = "video" | "image";

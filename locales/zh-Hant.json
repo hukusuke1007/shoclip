@@ -160,6 +160,7 @@
     "busy": "請在錄製儲存後再試一次"
   },
   "about": {
+    "site": "ShoClip 官方網站",
     "x": "開發者的 X",
     "license": "授權條款",
     "libraries": "開放原始碼函式庫"
