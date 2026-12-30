@@ -1,17 +1,16 @@
 import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
-import { type Agent, copyCommand, type Settings } from "../api";
+import { type Agent, askCommand, type Scope, type Settings } from "../api";
 import { useTexts } from "../texts";
-import { type Choice, Popup } from "./Popup";
 import { Switch } from "./Switch";
 
-const AGENTS: Choice<Agent>[] = [
-  { value: "claude", text: "Claude Code" },
-  { value: "codex", text: "Codex" },
-  { value: "agy", text: "agy" },
-  { value: "open-code", text: "OpenCode" },
-  { value: "grok", text: "Grok" },
-];
+const NAMES: Record<Agent, string> = {
+  claude: "Claude Code",
+  codex: "Codex",
+  agy: "agy",
+  "open-code": "OpenCode",
+  grok: "Grok",
+};
 
 interface Props {
   allows: boolean;
@@ -23,36 +22,104 @@ interface Props {
 /** エージェントが、MCP で直接撮るための設定。 */
 export function Agents({ allows, commands, onChange, note }: Props) {
   const { agents } = useTexts();
-  const [agent, setAgent] = useState<Agent>("claude");
-  const { mutate, isSuccess, reset } = useMutation({ mutationFn: copyCommand });
   return (
     <section aria-labelledby="mcp-title">
       <h2 id="mcp-title">MCP</h2>
       <Switch isOn={allows} onChange={onChange}>
         {agents.allow}
       </Switch>
-      {allows && (
-        <>
-          <div className="row">
-            <label htmlFor="agent">{agents.command}</label>
-            <Popup
-              id="agent"
-              value={agent}
-              choices={AGENTS}
-              onChange={(chosen) => {
-                reset();
-                setAgent(chosen);
+      {note}
+      {allows && <Commands commands={commands} />}
+    </section>
+  );
+}
+
+/** エージェントに登録するコマンド。写すか、ターミナルで実行する。 */
+function Commands({ commands }: Pick<Props, "commands">) {
+  const { agents } = useTexts();
+  const [agent, setAgent] = useState<Agent>("claude");
+  const [chosen, setChosen] = useState<Scope>("user");
+  const copy = useMutation({ mutationFn: askCommand });
+  const run = useMutation({ mutationFn: askCommand });
+  const command = commands.find((one) => one.agent === agent);
+  // プロジェクトに登録できないエージェントに替えても、選んだ範囲は覚えておく。
+  const scope = command?.project ? chosen : "user";
+  const forget = () => {
+    copy.reset();
+    run.reset();
+  };
+  return (
+    <>
+      <fieldset className="tabs" aria-label={agents.title}>
+        {commands.map((one) => (
+          <label key={one.agent}>
+            <input
+              type="radio"
+              name="agent"
+              checked={one.agent === agent}
+              onChange={() => {
+                forget();
+                setAgent(one.agent);
               }}
             />
-            <button type="button" onClick={() => mutate(agent)}>
-              {agents.copy}
-            </button>
-          </div>
-          <code className="command">{commands.find((one) => one.agent === agent)?.text}</code>
-          {isSuccess && <output className="hint">{agents.copied}</output>}
-        </>
+            {NAMES[one.agent]}
+          </label>
+        ))}
+      </fieldset>
+      <div className="command">
+        <code>{command?.[scope]}</code>
+        <button
+          type="button"
+          className="mark"
+          aria-label={copy.isSuccess ? agents.copied : agents.copy}
+          title={copy.isSuccess ? agents.copied : agents.copy}
+          onClick={() => copy.mutate({ type: "copy-command", agent, scope })}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d={
+                copy.isSuccess
+                  ? "M3 8.5 6.5 12 13 4.5"
+                  : "M7.2 5.5h4.6a1.7 1.7 0 0 1 1.7 1.7v4.6a1.7 1.7 0 0 1-1.7 1.7H7.2a1.7 1.7 0 0 1-1.7-1.7V7.2a1.7 1.7 0 0 1 1.7-1.7M10.5 3.6A1.6 1.6 0 0 0 9 2.5H4.2a1.7 1.7 0 0 0-1.7 1.7V9a1.6 1.6 0 0 0 1.1 1.5"
+              }
+            />
+          </svg>
+        </button>
+      </div>
+      <div className="row below">
+        <fieldset className="segments" aria-label={agents.scope}>
+          {(["user", "project"] as const).map((one) => (
+            <label key={one}>
+              <input
+                type="radio"
+                name="scope"
+                checked={one === scope}
+                disabled={!command?.[one]}
+                onChange={() => {
+                  forget();
+                  setChosen(one);
+                }}
+              />
+              {one === "user" ? agents.everywhere : agents.project}
+            </label>
+          ))}
+        </fieldset>
+        <button
+          type="button"
+          className="run"
+          onClick={() => run.mutate({ type: "run-command", agent, scope })}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 4.5 6.5 8 3 11.5M8.5 12H13" />
+          </svg>
+          {scope === "user" ? agents.run : agents.runIn}
+        </button>
+      </div>
+      {run.isError && (
+        <p className="note" role="alert">
+          {agents.notRun}
+        </p>
       )}
-      {note}
-    </section>
+    </>
   );
 }

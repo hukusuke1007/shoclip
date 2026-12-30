@@ -26,7 +26,7 @@ Press Esc to cancel while you’re selecting. The frame and the Stop button don�
 
 To move the area while you’re recording, drag the red frame, or the arrows next to the time. You can also hold ⌘ and drag inside the frame. The recording follows it within the same display. If the Stop button or a message is in your way, drag it somewhere else.
 
-When it’s done, a crab holds out your capture next to the area. Drag the capture into another app to hand it over. Click a video to play or pause it right there. The trash button moves the file to the Trash. After the crab disappears, choose Show Last Video in Finder or Show Last Image in Finder from the menu to find it.
+When it’s done, a crab holds out your capture next to the area. Drag the capture into another app to hand it over. Click a video to play or pause it right there. The trash button, or ⇧⌘⌫, moves the file to the Trash. After the crab disappears, choose Show Last Video in Finder or Show Last Image in Finder from the menu to find it.
 
 The crab in the menu bar moves its claws while ShoClip is processing a capture.
 
@@ -42,7 +42,9 @@ T3 Code receives the files as attachments. Terminals such as cmux and Ghostty re
 
 ShoClip includes an MCP server. It’s on from the start, and agents can use it once you register it with them.
 
-In Settings > Agents, next to Setup command, choose Claude Code, Codex, agy, OpenCode, or Grok. The command appears below it. Click Copy, and run it in a terminal.
+In Settings > Agents, choose Claude Code, Codex, agy, OpenCode, or Grok, then click Run in Terminal. Terminal opens and runs the command shown above the button. You can also copy the command and run it yourself.
+
+Global registers ShoClip for all your projects. Project registers it for one: click Run in Folder… and pick the project’s folder. The agent’s configuration file in that folder will contain the path to ShoClip on your Mac, so think twice before committing it. Codex and agy can only be registered globally.
 
 For other agents, register this as a stdio server:
 
@@ -74,7 +76,8 @@ Choose Settings from the menu bar icon.
 | Video format | MP4 (up to 10 minutes), GIF (up to 1 minute) |
 | Video frame rate | 15, 30, or 60 fps for MP4. 10 or 20 fps for GIF |
 | Image folder, video folder | Desktop, Movies, Downloads, or any folder |
-| Image shortcut, video shortcut | Two or more modifier keys with a letter, a number, or F1–F12 |
+| Image shortcut, video shortcut, Move to Trash shortcut | Two or more modifier keys with a letter, a number, ⌫, or F1–F12 |
+| Play sound when saved (images) | On at first |
 | Language | English, French, Portuguese, Italian, Spanish, Japanese, Korean, and Chinese (Simplified and Traditional). Follows macOS at first, or English if your language isn’t supported |
 | Open at login | On at first |
 | Allow capturing via MCP | On at first |

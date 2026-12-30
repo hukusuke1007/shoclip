@@ -6,6 +6,7 @@ import {
   fitWindow,
   type Kind,
   openKeyboard,
+  type Purpose,
   type Refusal,
   type Settings,
   type SettingsRequest,
@@ -50,7 +51,7 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
     null,
   );
   /** 新しいキーを待っているもの */
-  const [waiting, setWaiting] = useState<Kind | null>(null);
+  const [waiting, setWaiting] = useState<Purpose | null>(null);
   const { mutate: turnOff } = useMutation({ mutationFn: openKeyboard });
   const handlers = {
     mutationFn: askSettings,
@@ -69,18 +70,19 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
     setRefused(null);
     (request.type === "pick-folder" ? pick : change).mutate(request);
   };
-  const keysOf = (kind: Kind): Keys =>
-    kind === "video"
-      ? { shortcut: settings.shortcut, works: settings.hasShortcut }
-      : { shortcut: settings.imageShortcut, works: settings.hasImageShortcut };
+  const allKeys: Record<Purpose, Keys> = {
+    video: { shortcut: settings.shortcut, works: settings.hasShortcut },
+    image: { shortcut: settings.imageShortcut, works: settings.hasImageShortcut },
+    trash: { shortcut: settings.trashShortcut, works: settings.hasTrashShortcut },
+  };
   const note = (...types: Type[]) =>
     refused && types.includes(refused.request.type) ? (
       <p className="note" role="alert">
-        {refusalText(refused.refusal, keysOf("video"), texts)}
+        {refusalText(refused.refusal, allKeys.video, texts)}
       </p>
     ) : null;
-  const shortcut = (kind: Kind) => {
-    const keys = keysOf(kind);
+  const shortcut = (kind: Purpose, name = texts.settings.shortcut) => {
+    const keys = allKeys[kind];
     const request = refused?.request;
     const isRefused =
       (request?.type === "set-shortcut" || request?.type === "reset-shortcut") &&
@@ -89,7 +91,7 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
     return (
       <>
         <div className="row">
-          <span id={`${kind}-label`}>{texts.settings.shortcut}</span>
+          <span id={`${kind}-label`}>{name}</span>
           <ShortcutField
             id={kind}
             shortcut={keys.shortcut}
@@ -196,6 +198,13 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
               </div>
               {note("set-image-format")}
               {folder("image")}
+              <Switch
+                isOn={settings.playsSound}
+                onChange={(plays) => send({ type: "set-sound", plays })}
+              >
+                {texts.settings.sound}
+              </Switch>
+              {note("set-sound")}
             </section>
 
             <section aria-labelledby="video-title">
@@ -225,6 +234,11 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
               </div>
               {note("set-rate")}
               {folder("video")}
+            </section>
+
+            <section aria-labelledby="preview-title">
+              <h2 id="preview-title">{texts.settings.preview}</h2>
+              {shortcut("trash", texts.notice.trash)}
             </section>
           </>
         )}

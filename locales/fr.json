@@ -29,7 +29,8 @@
     "stop": "Arrêter",
     "carry": "Faites glisser pour déplacer la zone enregistrée (ou ⌘ + glisser à l’intérieur)",
     "drag": "Faites glisser la vignette vers une autre app",
-    "saveHere": "Enregistrer ici"
+    "saveHere": "Enregistrer ici",
+    "runHere": "Exécuter ici"
   },
   "notice": {
     "stopped": "Arrêté à {minutes} min",
@@ -62,6 +63,8 @@
     "about": "À propos",
     "image": "Image",
     "video": "Vidéo",
+    "preview": "Aperçu",
+    "sound": "Émettre un son à l’enregistrement",
     "shortcut": "Raccourci",
     "format": "Format",
     "rate": "Images par seconde",
@@ -78,8 +81,8 @@
   "refusal": {
     "tooSimple": "Utilisez au moins deux touches de modification, comme ⇧⌘ ou ⌥⌘.",
     "usedBySystem": "macOS utilise ces touches pour les captures d’écran.",
-    "unknownKey": "Utilisez une lettre, un chiffre ou F1 à F12.",
-    "usedByOther": "L’autre raccourci utilise déjà ces touches.",
+    "unknownKey": "Utilisez une lettre, un chiffre, ⌫ ou F1 à F12.",
+    "usedByOther": "Un autre raccourci utilise déjà ces touches.",
     "notRegistered": "macOS ne peut pas enregistrer ces touches.",
     "stays": "{shortcut} reste actif",
     "broken": "{shortcut} ne fonctionne pas non plus",
@@ -98,9 +101,14 @@
   "agents": {
     "title": "Agents",
     "allow": "Autoriser la capture via MCP",
-    "command": "Commande d’ajout",
+    "scope": "Portée",
+    "everywhere": "Global",
+    "project": "Projet",
     "copy": "Copier",
-    "copied": "À exécuter dans un terminal."
+    "copied": "Copié",
+    "run": "Exécuter dans Terminal",
+    "runIn": "Exécuter dans un dossier…",
+    "notRun": "Impossible d’ouvrir Terminal"
   },
   "update": {
     "title": "Mises à jour",

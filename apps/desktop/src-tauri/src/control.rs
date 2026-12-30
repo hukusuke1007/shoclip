@@ -74,6 +74,12 @@ pub enum Signal {
     Clicked,
     /// 知らせを出している間に、Esc が押された
     Escape,
+    /// 知らせを出している間に、ゴミ箱に入れるショートカットが押された
+    TrashKey,
+    /// ショートカットを登録し直した。`waits` は、設定の窓で新しいキーを待っているか
+    Keys {
+        waits: bool,
+    },
     SaveElsewhere,
     RevealLast,
     /// メニューバーのアイコンにマウスが載った
@@ -114,7 +120,8 @@ pub fn start(app: &AppHandle, service: Arc<Service>) {
         notices: 0,
         face: Face::Rest,
         is_carrying: false,
-        catches_escape: false,
+        caught: Caught::default(),
+        waits_keys: false,
         unsaved: Vec::new(),
         shooting: 0,
         motion: None,
@@ -155,6 +162,14 @@ pub fn has_unsaved() -> bool {
     HAS_UNSAVED.load(Ordering::Relaxed)
 }
 
+/// 知らせを出している間だけ、ほかのアプリより先に受け取るキー。
+#[derive(Default, PartialEq, Eq)]
+struct Caught {
+    escape: bool,
+    /// ゴミ箱に入れるショートカット
+    trash: Option<String>,
+}
+
 struct Control {
     app: AppHandle,
     service: Arc<Service>,
@@ -168,8 +183,10 @@ struct Control {
     face: Face,
     /// 知らせの写真を運んでいる
     is_carrying: bool,
-    /// Esc を受け取っている
-    catches_escape: bool,
+    /// 知らせのために受け取っているキー
+    caught: Caught,
+    /// 設定の窓で、新しいキーを待っている
+    waits_keys: bool,
     unsaved: Vec<Unsaved>,
     /// エージェントが頼んで、撮っている途中の画像の数
     shooting: u32,
@@ -247,6 +264,12 @@ impl Control {
                 }
             }
             Signal::Escape => self.escape(),
+            Signal::TrashKey => self.trash_key(mtm),
+            Signal::Keys { waits } => {
+                self.waits_keys = waits;
+                // 登録し直したときに、外れている。
+                self.catch(Caught::default());
+            }
             Signal::SaveElsewhere => self.save_elsewhere(None, mtm),
             Signal::RevealLast => self.look(|file| Some(Signal::Reveal(file))),
             Signal::Pointed => self.look(|_| None),
@@ -283,12 +306,13 @@ impl Control {
             self.show_time();
         }
         // 範囲を選んでいる間の Esc は選択画面が、運んでいる間は macOS が使う。
-        let can_escape = self.stages.values().any(|stage| stage.can_escape);
-        let catches = can_escape && !self.session.is_selecting() && !self.is_carrying;
-        if self.catches_escape != catches {
-            self.catches_escape = catches;
-            system::catch_escape(&self.app, catches);
-        }
+        let is_free = !self.session.is_selecting() && !self.is_carrying && !self.waits_keys;
+        let has = |can: fn(&Stage) -> bool| is_free && self.stages.values().any(can);
+        self.catch(Caught {
+            escape: has(|stage| stage.can_escape),
+            trash: has(|stage| stage.can_trash)
+                .then(|| tray::accelerator(&self.service.settings().trash_shortcut)),
+        });
         let (works, now) = (self.is_working(), Instant::now());
         if let Some(motion) = &mut self.motion {
             motion.set(works, now);
@@ -296,6 +320,31 @@ impl Control {
             self.motion = Some(Motion::start(now));
             post_after(Motion::wait(), Signal::Move);
         }
+    }
+
+    /// 知らせのために受け取るキーを、`next` だけにする。
+    fn catch(&mut self, next: Caught) {
+        const ESCAPE: &str = "Escape";
+        if self.caught == next {
+            return;
+        }
+        if next.escape {
+            system::catch(&self.app, ESCAPE, || Signal::Escape);
+        } else {
+            system::release(&self.app, ESCAPE);
+        }
+        if let Some(old) = self
+            .caught
+            .trash
+            .as_ref()
+            .filter(|_| self.caught.trash != next.trash)
+        {
+            system::release(&self.app, old);
+        }
+        if let Some(key) = &next.trash {
+            system::catch(&self.app, key, || Signal::TrashKey);
+        }
+        self.caught = next;
     }
 
     fn hud(&self, id: Id) -> Option<&Hud> {
@@ -556,6 +605,9 @@ impl Control {
             Ok(saved) => {
                 let clip = saved.clip;
                 clip.copy();
+                if store::is_image(&clip.file) && self.service.settings().plays_sound {
+                    system::play_shutter();
+                }
                 let note = if saved.fell_back {
                     Some(Note::FellBack)
                 } else {
@@ -733,7 +785,11 @@ impl Control {
                 if let Some(hud) = self.hud(id) {
                     hud.pause();
                 }
-                if let Some(file) = self.stages.get(&id).and_then(|stage| stage.file.clone()) {
+                // 続けて押したら、次の知らせのものを入れる。
+                if let Some(stage) = self.stages.get_mut(&id)
+                    && std::mem::take(&mut stage.can_trash)
+                    && let Some(file) = stage.file.clone()
+                {
                     thread::spawn(move || post(Signal::Trashed(id, disk::trash(&file))));
                 }
             }
@@ -800,9 +856,10 @@ impl Control {
         });
         self.is_picking = true;
         let desktop = Desktop::new(&self.app);
+        let button = &self.service.texts().screen.save_here;
         thread::spawn(move || {
             let start = desktop.movies().unwrap_or_default();
-            post(Signal::Picked(desktop.pick_folder(&start)));
+            post(Signal::Picked(desktop.pick_folder(&start, button)));
         });
     }
 
@@ -872,7 +929,10 @@ impl Control {
         let Some((screen, region)) = place.or_else(below_menu) else {
             return self.close(id);
         };
-        let text = notice.text(self.service.texts());
+        let text = notice.text(
+            self.service.texts(),
+            &self.service.settings().trash_shortcut,
+        );
         let content = Content::Message(notice.message(&text, thumbnail));
         let press = Rc::new(press(id));
         let hud = Hud::show(
@@ -893,6 +953,7 @@ impl Control {
             stage.hud = Some(hud);
             stage.notice = self.notices;
             stage.can_escape = notice.seconds().is_some();
+            stage.can_trash = matches!(notice, Notice::Saved { .. });
             stage.file = notice.files().first().cloned();
             stage.thumbnail = thumbnail.cloned();
         }
@@ -907,19 +968,32 @@ impl Control {
         }
     }
 
-    /// 撮り終えた知らせを、1つ閉じる。マウスが載っているものを先に、なければ、後に出したものから閉じる。
+    /// 撮り終えた知らせを、1つ閉じる。
     fn escape(&mut self) {
-        if !self.catches_escape {
-            return;
+        if self.caught.escape
+            && let Some(id) = self.front(|stage| stage.can_escape)
+        {
+            self.close(id);
         }
-        let closable = self.stages.iter().filter(|(_, stage)| stage.can_escape);
-        let first = closable.max_by_key(|(_, stage)| {
+    }
+
+    /// 撮り終えた知らせのものを、1つゴミ箱に入れる。
+    fn trash_key(&mut self, mtm: MainThreadMarker) {
+        if self.caught.trash.is_some()
+            && let Some(id) = self.front(|stage| stage.can_trash)
+        {
+            self.press(id, Press::Trash, mtm);
+        }
+    }
+
+    /// キーを受け取る知らせ。マウスが載っているものを先に、なければ、後に出したものにする。
+    fn front(&self, can: fn(&Stage) -> bool) -> Option<Id> {
+        let stages = self.stages.iter().filter(|(_, stage)| can(stage));
+        let front = stages.max_by_key(|(_, stage)| {
             let has_mouse = stage.hud.as_ref().is_some_and(Hud::has_mouse);
             (has_mouse, stage.notice)
         });
-        if let Some(id) = first.map(|(id, _)| *id) {
-            self.close(id);
-        }
+        front.map(|(id, _)| *id)
     }
 
     fn expired(&mut self, id: Id, notice: u64) {

@@ -9,6 +9,7 @@ pub mod menu_bar;
 pub mod overlay;
 pub mod permission;
 pub mod sheet;
+pub mod sound;
 pub mod still;
 pub mod system_keys;
 pub mod targets;

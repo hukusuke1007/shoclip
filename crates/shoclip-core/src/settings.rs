@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use crate::language::Language;
 use crate::session::Kind;
-use crate::shortcut::Shortcut;
+use crate::shortcut::{Purpose, Shortcut};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -100,6 +100,12 @@ pub struct Settings {
     /// スクリーンショットのショートカット
     #[serde(deserialize_with = "or_empty")]
     pub image_shortcut: Shortcut,
+    /// 撮った後の知らせのものを、ゴミ箱に入れるショートカット
+    #[serde(deserialize_with = "or_empty")]
+    pub trash_shortcut: Shortcut,
+    /// 画像を保存したら、音を鳴らすか
+    #[serde(deserialize_with = "or_empty")]
+    pub plays_sound: bool,
     /// 画面の言語。`None` なら OS に合わせる
     #[serde(deserialize_with = "or_empty")]
     pub language: Option<Language>,
@@ -133,6 +139,8 @@ impl Default for Settings {
             image_folder: None,
             shortcut: Shortcut::video(),
             image_shortcut: Shortcut::image(),
+            trash_shortcut: Shortcut::trash(),
+            plays_sound: true,
             language: None,
             has_set_login: false,
             check_updates: true,
@@ -170,17 +178,19 @@ impl Settings {
     }
 
     #[must_use]
-    pub const fn shortcut(&self, kind: Kind) -> &Shortcut {
-        match kind {
-            Kind::Video => &self.shortcut,
-            Kind::Image => &self.image_shortcut,
+    pub const fn shortcut(&self, purpose: Purpose) -> &Shortcut {
+        match purpose {
+            Purpose::Video => &self.shortcut,
+            Purpose::Image => &self.image_shortcut,
+            Purpose::Trash => &self.trash_shortcut,
         }
     }
 
-    pub const fn shortcut_mut(&mut self, kind: Kind) -> &mut Shortcut {
-        match kind {
-            Kind::Video => &mut self.shortcut,
-            Kind::Image => &mut self.image_shortcut,
+    pub const fn shortcut_mut(&mut self, purpose: Purpose) -> &mut Shortcut {
+        match purpose {
+            Purpose::Video => &mut self.shortcut,
+            Purpose::Image => &mut self.image_shortcut,
+            Purpose::Trash => &mut self.trash_shortcut,
         }
     }
 
@@ -214,6 +224,13 @@ impl Settings {
         if !can_use(&self.image_shortcut) {
             let choices = [Shortcut::image(), Shortcut::video()];
             self.image_shortcut = choices.into_iter().find(can_use).unwrap_or_default();
+        }
+        let can_use = |one: &Shortcut| {
+            one.check().is_ok() && ![&self.shortcut, &self.image_shortcut].contains(&one)
+        };
+        if !can_use(&self.trash_shortcut) {
+            let choices = [Shortcut::trash(), Shortcut::image(), Shortcut::video()];
+            self.trash_shortcut = choices.into_iter().find(can_use).unwrap_or_default();
         }
         self
     }
@@ -272,12 +289,17 @@ mod tests {
     }
 
     #[test]
-    fn the_two_shortcuts_are_never_the_same() {
+    fn the_shortcuts_are_never_the_same() {
         let settings = Settings {
             shortcut: Shortcut::image(),
             ..Settings::default()
         };
-
         assert_eq!(settings.repaired().image_shortcut, Shortcut::video());
+
+        let settings = Settings {
+            image_shortcut: Shortcut::trash(),
+            ..Settings::default()
+        };
+        assert_eq!(settings.repaired().trash_shortcut, Shortcut::image());
     }
 }

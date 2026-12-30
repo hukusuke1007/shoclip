@@ -29,7 +29,8 @@
     "stop": "停止",
     "carry": "ドラッグして、録画する範囲を動かす（枠の中は ⌘ + ドラッグ）",
     "drag": "縮小画像を、ほかのアプリへドラッグできます",
-    "saveHere": "ここに保存"
+    "saveHere": "ここに保存",
+    "runHere": "ここで実行"
   },
   "notice": {
     "stopped": "{minutes}分で停止",
@@ -62,6 +63,8 @@
     "about": "アプリについて",
     "image": "画像",
     "video": "動画",
+    "preview": "プレビュー",
+    "sound": "保存したら音を鳴らす",
     "shortcut": "ショートカット",
     "format": "形式",
     "rate": "フレームレート",
@@ -78,8 +81,8 @@
   "refusal": {
     "tooSimple": "⇧⌘ や ⌥⌘ のように、2つ以上と組み合わせてください。",
     "usedBySystem": "macOS のスクリーンショットが使っているキーです。",
-    "unknownKey": "英字、数字、F1〜F12 と組み合わせてください。",
-    "usedByOther": "もう片方のショートカットと同じキーです。",
+    "unknownKey": "英字、数字、⌫、F1〜F12 と組み合わせてください。",
+    "usedByOther": "ほかのショートカットと同じキーです。",
     "notRegistered": "macOS に登録できないキーです。",
     "stays": "今は {shortcut} のままです",
     "broken": "今の {shortcut} も効いていません",
@@ -98,9 +101,14 @@
   "agents": {
     "title": "エージェント",
     "allow": "MCP での撮影を許可",
-    "command": "登録用のコマンド",
+    "scope": "登録先",
+    "everywhere": "全体",
+    "project": "プロジェクト",
     "copy": "コピー",
-    "copied": "コピー済み。ターミナルで実行"
+    "copied": "コピー済み",
+    "run": "ターミナルで実行",
+    "runIn": "フォルダを選んで実行…",
+    "notRun": "ターミナルを開けませんでした"
   },
   "update": {
     "title": "アップデート",

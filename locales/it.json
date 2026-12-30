@@ -29,7 +29,8 @@
     "stop": "Interrompi",
     "carry": "Trascina per spostare l’area registrata (o ⌘ + trascina all’interno)",
     "drag": "Trascina la miniatura in un’altra app",
-    "saveHere": "Salva qui"
+    "saveHere": "Salva qui",
+    "runHere": "Esegui qui"
   },
   "notice": {
     "stopped": "Interrotto a {minutes} min",
@@ -62,6 +63,8 @@
     "about": "Informazioni",
     "image": "Immagine",
     "video": "Video",
+    "preview": "Anteprima",
+    "sound": "Riproduci un suono al salvataggio",
     "shortcut": "Scorciatoia",
     "format": "Formato",
     "rate": "Fotogrammi al secondo",
@@ -78,8 +81,8 @@
   "refusal": {
     "tooSimple": "Usa due o più tasti modificatori, come ⇧⌘ o ⌥⌘.",
     "usedBySystem": "macOS usa questi tasti per le istantanee schermo.",
-    "unknownKey": "Usa una lettera, un numero o F1–F12.",
-    "usedByOther": "L’altra scorciatoia usa già questi tasti.",
+    "unknownKey": "Usa una lettera, un numero, ⌫ o F1–F12.",
+    "usedByOther": "Un’altra scorciatoia usa già questi tasti.",
     "notRegistered": "macOS non può registrare questi tasti.",
     "stays": "{shortcut} resta attiva",
     "broken": "Nemmeno {shortcut} funziona",
@@ -98,9 +101,14 @@
   "agents": {
     "title": "Agenti",
     "allow": "Consenti acquisizione via MCP",
-    "command": "Comando di configurazione",
+    "scope": "Ambito",
+    "everywhere": "Globale",
+    "project": "Progetto",
     "copy": "Copia",
-    "copied": "Eseguilo in un terminale."
+    "copied": "Copiato",
+    "run": "Esegui nel Terminale",
+    "runIn": "Esegui in una cartella…",
+    "notRun": "Impossibile aprire Terminale"
   },
   "update": {
     "title": "Aggiornamenti",

@@ -29,7 +29,8 @@
     "stop": "停止",
     "carry": "拖移以移動錄製區域（區域內按住 ⌘ 拖移）",
     "drag": "可將縮圖拖移到其他 App",
-    "saveHere": "儲存在這裡"
+    "saveHere": "儲存在這裡",
+    "runHere": "在這裡執行"
   },
   "notice": {
     "stopped": "{minutes} 分鐘時停止",
@@ -62,6 +63,8 @@
     "about": "關於",
     "image": "影像",
     "video": "影片",
+    "preview": "預覽",
+    "sound": "儲存時播放聲音",
     "shortcut": "快速鍵",
     "format": "格式",
     "rate": "影格率",
@@ -78,8 +81,8 @@
   "refusal": {
     "tooSimple": "請使用兩個或更多變更鍵，例如 ⇧⌘ 或 ⌥⌘。",
     "usedBySystem": "macOS 螢幕截圖正在使用這些按鍵。",
-    "unknownKey": "請使用字母、數字或 F1–F12。",
-    "usedByOther": "另一個快速鍵已使用這些按鍵。",
+    "unknownKey": "請使用字母、數字、⌫ 或 F1–F12。",
+    "usedByOther": "其他快速鍵已使用這些按鍵。",
     "notRegistered": "macOS 無法註冊這些按鍵。",
     "stays": "仍使用 {shortcut}",
     "broken": "{shortcut} 也無法使用",
@@ -98,9 +101,14 @@
   "agents": {
     "title": "AI 代理",
     "allow": "允許透過 MCP 擷取",
-    "command": "設定指令",
+    "scope": "範圍",
+    "everywhere": "全域",
+    "project": "專案",
     "copy": "拷貝",
-    "copied": "已拷貝。請在終端機中執行。"
+    "copied": "已拷貝",
+    "run": "在終端機中執行",
+    "runIn": "選擇檔案夾並執行⋯",
+    "notRun": "無法打開終端機"
   },
   "update": {
     "title": "更新",

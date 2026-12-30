@@ -318,6 +318,7 @@ mod tests {
             ("Digit6", Code::Digit6),
             ("KeyR", Code::KeyR),
             ("F12", Code::F12),
+            ("Backspace", Code::Backspace),
         ] {
             let keys = Keys::from_str(&accelerator(&shortcut(key))).unwrap();
             let all = Modifiers::CONTROL | Modifiers::ALT | Modifiers::SHIFT | Modifiers::SUPER;

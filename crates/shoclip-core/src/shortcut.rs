@@ -4,6 +4,16 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
+/// ショートカットですること。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Purpose {
+    Video,
+    Image,
+    /// 撮った後の知らせのものを、ゴミ箱に入れる
+    Trash,
+}
+
 /// 押したキー。`key` は、キーの位置を表す名前（`KeyboardEvent.code`）。
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
@@ -45,6 +55,12 @@ impl Shortcut {
     #[must_use]
     pub fn image() -> Self {
         Self::shift_command("Digit6")
+    }
+
+    /// ゴミ箱に入れる、初めのショートカット。⌘⌫ は、文字の入力で使われる。
+    #[must_use]
+    pub fn trash() -> Self {
+        Self::shift_command("Backspace")
     }
 
     /// macOS のスクリーンショットの、範囲を選ぶショートカット。macOS 側で切ってあれば、使える。
@@ -102,6 +118,7 @@ fn name(key: &str) -> Option<&str> {
     one(LETTERS, "Key")
         .or_else(|| one(DIGITS, "Digit"))
         .or_else(|| one(FUNCTIONS, ""))
+        .or_else(|| (key == "Backspace").then_some("⌫"))
 }
 
 #[cfg(test)]
@@ -124,6 +141,8 @@ mod tests {
         assert_eq!(Shortcut::video().to_string(), "⇧⌘7");
         assert_eq!(Shortcut::image().check(), Ok(()));
         assert_eq!(Shortcut::image().to_string(), "⇧⌘6");
+        assert_eq!(Shortcut::trash().check(), Ok(()));
+        assert_eq!(Shortcut::trash().to_string(), "⇧⌘⌫");
     }
 
     #[test]
@@ -137,6 +156,7 @@ mod tests {
         for (marks, key, reason) in [
             ("⌘", "KeyV", Unusable::TooSimple),
             ("⇧", "KeyA", Unusable::TooSimple),
+            ("⌘", "Backspace", Unusable::TooSimple),
             ("", "F5", Unusable::TooSimple),
             ("⇧⌘", "Escape", Unusable::UnknownKey),
             ("⇧⌘", "KeyAA", Unusable::UnknownKey),

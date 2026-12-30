@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use shoclip_core::language::Language;
 use shoclip_core::session::Kind;
 use shoclip_core::settings::{Folder, Format, ImageFormat};
-use shoclip_core::shortcut::{Shortcut, Unusable};
+use shoclip_core::shortcut::{Purpose, Shortcut, Unusable};
 
 /// 窓からの頼みごと。画面から渡せるものは、ここにあるものだけにする。
 #[derive(Debug, Clone, Deserialize)]
@@ -34,16 +34,20 @@ pub enum Request {
         kind: Kind,
     },
     SetShortcut {
-        kind: Kind,
+        kind: Purpose,
         shortcut: Shortcut,
     },
     /// 初めのキーに戻す
     ResetShortcut {
-        kind: Kind,
+        kind: Purpose,
     },
     /// 新しいキーを待つ間は、今のショートカットで録画を始めない
     WaitForKeys {
         waits: bool,
+    },
+    /// 画像を保存したら、音を鳴らすか
+    SetSound {
+        plays: bool,
     },
     SetLogin {
         opens: bool,
@@ -68,6 +72,12 @@ pub enum Request {
     /// MCP の登録用のコマンドを、クリップボードに入れる
     CopyCommand {
         agent: Agent,
+        scope: Scope,
+    },
+    /// 同じコマンドを、ターミナルで実行する。プロジェクトに登録するなら、先にフォルダを選ぶ
+    RunCommand {
+        agent: Agent,
+        scope: Scope,
     },
     OpenLink {
         link: Link,
@@ -108,6 +118,21 @@ pub enum Agent {
     Grok,
 }
 
+/// MCP を登録する範囲。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Scope {
+    /// この Mac の、すべてのプロジェクト
+    User,
+    /// 1つのプロジェクト。そのフォルダで実行する
+    Project,
+}
+
+/// シェルが読み替える文字が入っていてもよいように、囲む。
+pub(crate) fn quoted(path: &Path) -> String {
+    format!("'{}'", path.display().to_string().replace('\'', r"'\''"))
+}
+
 impl Agent {
     pub(crate) const ALL: [Self; 5] = [
         Self::Claude,
@@ -117,19 +142,20 @@ impl Agent {
         Self::Grok,
     ];
 
-    /// シェルに貼り付ける、1行のコマンド。
-    pub(crate) fn command(self, program: &Path) -> String {
-        let add = match self {
-            Self::Claude => "claude mcp add --scope user",
-            Self::Codex => "codex mcp add",
-            Self::Agy => "agy mcp add",
-            Self::OpenCode => "opencode mcp add --global",
-            // 初めから、すべてのプロジェクトで使える。
-            Self::Grok => "grok mcp add",
+    /// シェルに貼り付ける、1行のコマンド。その範囲に登録できないエージェントなら `None`。
+    pub(crate) fn command(self, scope: Scope, program: &Path) -> Option<String> {
+        let add = match (self, scope) {
+            (Self::Claude, Scope::User) => "claude mcp add --scope user",
+            (Self::Claude, Scope::Project) => "claude mcp add --scope project",
+            (Self::Codex, Scope::User) => "codex mcp add",
+            (Self::Agy, Scope::User) => "agy mcp add",
+            (Self::Codex | Self::Agy, Scope::Project) => return None,
+            (Self::OpenCode, Scope::User) => "opencode mcp add --global",
+            (Self::OpenCode, Scope::Project) => "opencode mcp add",
+            (Self::Grok, Scope::User) => "grok mcp add --scope user",
+            (Self::Grok, Scope::Project) => "grok mcp add --scope project",
         };
-        // シェルが読み替える文字が、場所に入っていてもよいようにする。
-        let program = program.display().to_string().replace('\'', r"'\''");
-        format!("{add} shoclip -- '{program}' mcp")
+        Some(format!("{add} shoclip -- {} mcp", quoted(program)))
     }
 }
 
@@ -192,6 +218,8 @@ pub enum Failure {
     Misplaced,
     /// 録画や保存の途中
     Busy,
+    /// ターミナルを開けない
+    NotRun,
 }
 
 impl From<Unusable> for Failure {

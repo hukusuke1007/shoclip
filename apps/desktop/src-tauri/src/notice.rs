@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use shoclip_core::shortcut::Shortcut;
 use shoclip_core::trouble::Trouble;
 use shoclip_mac::overlay::{Film, Message, Mood, Press};
 use shoclip_mac::thumbnail::Thumbnail;
@@ -47,11 +48,14 @@ pub enum Cut {
 /// 文を、出している間だけ持つ。
 pub struct Text {
     title: Option<String>,
+    /// ゴミ箱のボタンの案内
+    trash: String,
     texts: &'static Texts,
 }
 
 impl Notice<'_> {
-    pub fn text(&self, texts: &'static Texts) -> Text {
+    /// `key` は、ゴミ箱に入れるショートカット。
+    pub fn text(&self, texts: &'static Texts, key: &Shortcut) -> Text {
         let say = &texts.notice;
         let title = match self {
             Self::Converting => Some(say.converting.clone()),
@@ -70,7 +74,11 @@ impl Notice<'_> {
             Self::NotRecorded { trouble } => Some(reason(trouble, texts).into()),
             Self::Lost => Some(say.lost.clone()),
         };
-        Text { title, texts }
+        Text {
+            title,
+            trash: format!("{} {key}", say.trash),
+            texts,
+        }
     }
 
     pub fn message<'a>(&'a self, text: &'a Text, thumbnail: Option<&'a Thumbnail>) -> Message<'a> {
@@ -107,7 +115,7 @@ impl Notice<'_> {
             mood,
             progress: matches!(self, Self::Converting).then_some(0.0),
             reveal: is_saved.then_some(&say.show),
-            trash: is_saved.then_some(&say.trash),
+            trash: is_saved.then_some(&text.trash),
             button,
         }
     }

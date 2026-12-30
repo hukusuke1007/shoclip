@@ -5,15 +5,15 @@ use serde_json::{Value, json};
 use shoclip_core::language::Language;
 use shoclip_core::session::Kind;
 use shoclip_core::settings::{Folder, Settings};
-use shoclip_core::shortcut::Shortcut;
+use shoclip_core::shortcut::{Purpose, Shortcut};
 
 use crate::files::{Files, NotPlaced, Record, place};
-use crate::request::{Agent, Failure, Refusal, Request};
+use crate::request::{Agent, Failure, Refusal, Request, Scope, quoted};
 use crate::system::System;
 use crate::texts::Texts;
 use crate::update::Updates;
 
-const KINDS: [Kind; 2] = [Kind::Video, Kind::Image];
+const PURPOSES: [Purpose; 3] = [Purpose::Video, Purpose::Image, Purpose::Trash];
 
 pub struct Service {
     files: Files,
@@ -25,7 +25,7 @@ pub struct Service {
 struct Known {
     record: Record,
     /// macOS に登録できているショートカット
-    working: Vec<Kind>,
+    working: Vec<Purpose>,
     /// 新しいキーを待っていて、今のショートカットを外しているか
     waits: bool,
     /// 最後に見たとき、前回の動画があったか
@@ -78,9 +78,9 @@ impl Service {
     /// 保存してある設定のショートカットを効かせる。どれかが効かなければ `false` を返す。
     pub fn use_shortcuts(&self) -> bool {
         let settings = self.settings();
-        let wanted = KINDS.map(|kind| (kind, settings.shortcut(kind)));
+        let wanted = PURPOSES.map(|one| (one, settings.shortcut(one)));
         let working = self.system.use_shortcuts(&wanted);
-        let is_all = working.len() == KINDS.len();
+        let is_all = working.len() == PURPOSES.len();
         let mut state = self.state();
         state.working = working;
         state.waits = false;
@@ -198,7 +198,9 @@ impl Service {
             Request::SetFolder { kind, folder } => self.set_folder(kind, folder.into())?,
             Request::PickFolder { kind } => {
                 let now = self.place_of(self.settings().folder(kind));
-                if let Some(folder) = self.system.pick_folder(&now.unwrap_or_default()) {
+                if let Some(folder) =
+                    self.pick(&now.unwrap_or_default(), |texts| &texts.screen.save_here)
+                {
                     self.set_folder(kind, self.known(folder))?;
                 }
             }
@@ -213,6 +215,10 @@ impl Service {
             Request::WaitForKeys { waits: false } => {
                 self.use_shortcuts();
             }
+            Request::SetSound { plays } => self.change(|settings| {
+                settings.plays_sound = plays;
+                Ok(())
+            })?,
             Request::SetLogin { opens } => {
                 self.system
                     .open_at_login(opens)
@@ -241,9 +247,12 @@ impl Service {
                 self.system.open_keyboard();
                 return Ok(Value::Null);
             }
-            Request::CopyCommand { agent } => {
-                let program = self.system.program().ok_or(Failure::NotAllowed)?;
-                self.system.copy_text(&agent.command(&program));
+            Request::CopyCommand { agent, scope } => {
+                self.system.copy_text(&self.command(agent, scope)?);
+                return Ok(Value::Null);
+            }
+            Request::RunCommand { agent, scope } => {
+                self.run_command(agent, scope)?;
                 return Ok(Value::Null);
             }
             Request::OpenLink { link } => {
@@ -296,15 +305,18 @@ impl Service {
         let system_uses_keys = self.system.is_used_by_system(&Shortcut::system_image());
         let shown = self.language();
         let program = self.system.program().unwrap_or_default();
-        let command = |agent: Agent| json!({ "agent": agent, "text": agent.command(&program) });
+        let command = |agent: Agent| {
+            let of = |scope| agent.command(scope, &program);
+            json!({ "agent": agent, "user": of(Scope::User), "project": of(Scope::Project) })
+        };
         let commands: Vec<_> = Agent::ALL.into_iter().map(command).collect();
         let state = self.state();
         let settings = &state.record.settings;
         let (folder, image_folder) = (settings.folder(Kind::Video), settings.folder(Kind::Image));
         let texts = Texts::of(shown);
         let first = Settings::default();
-        let is_changed = |kind: &Kind| settings.shortcut(*kind) != first.shortcut(*kind);
-        let changed: Vec<_> = KINDS.into_iter().filter(is_changed).collect();
+        let is_changed = |one: &Purpose| settings.shortcut(*one) != first.shortcut(*one);
+        let changed: Vec<_> = PURPOSES.into_iter().filter(is_changed).collect();
         json!({
             "format": settings.format,
             "rate": settings.rate(),
@@ -315,11 +327,14 @@ impl Service {
             "imageFolder": choice(image_folder),
             "imageFolderName": texts.folder(image_folder),
             "shortcut": settings.shortcut.to_string(),
-            "hasShortcut": state.working.contains(&Kind::Video),
+            "hasShortcut": state.working.contains(&Purpose::Video),
             "imageShortcut": settings.image_shortcut.to_string(),
-            "hasImageShortcut": state.working.contains(&Kind::Image),
+            "hasImageShortcut": state.working.contains(&Purpose::Image),
+            "trashShortcut": settings.trash_shortcut.to_string(),
+            "hasTrashShortcut": state.working.contains(&Purpose::Trash),
             "changedShortcuts": changed,
             "systemUsesKeys": system_uses_keys,
+            "playsSound": settings.plays_sound,
             "opensAtLogin": opens_at_login,
             "language": settings.language,
             "shownLanguage": shown,
@@ -341,6 +356,33 @@ impl Service {
         self.files.save(&next).map_err(|_| Failure::NotSaved)?;
         state.record = next;
         Ok(())
+    }
+
+    fn pick(&self, now: &Path, button: impl Fn(&'static Texts) -> &'static str) -> Option<PathBuf> {
+        self.system.pick_folder(now, button(self.texts()))
+    }
+
+    fn command(&self, agent: Agent, scope: Scope) -> Result<String, Failure> {
+        let program = self.system.program().ok_or(Failure::NotAllowed)?;
+        agent.command(scope, &program).ok_or(Failure::NotAllowed)
+    }
+
+    /// 登録用のコマンドを、ターミナルで実行する。フォルダを選ぶのをやめたら、何もしない。
+    fn run_command(&self, agent: Agent, scope: Scope) -> Result<(), Failure> {
+        let command = self.command(agent, scope)?;
+        let place = match scope {
+            Scope::User => "~".into(),
+            Scope::Project => match self.pick(Path::new(""), |texts| &texts.screen.run_here) {
+                Some(folder) => quoted(&folder),
+                None => return Ok(()),
+            },
+        };
+        // 何を実行したかが、結果と一緒に残るようにする。
+        let script = format!("cd {place} || exit\ncat <<'END'\n$ {command}\nEND\n{command}\n");
+        self.system.run_in_terminal(&script).map_err(|error| {
+            eprintln!("ターミナルを開けませんでした: {error}");
+            Failure::NotRun
+        })
     }
 
     fn set_agents(&self, allows: bool) -> Result<(), Failure> {
@@ -372,7 +414,7 @@ impl Service {
     }
 
     /// 断ったときは、前のショートカットを効かせ直す。
-    fn set_shortcut(&self, kind: Kind, shortcut: Shortcut) -> Result<(), Refusal> {
+    fn set_shortcut(&self, kind: Purpose, shortcut: Shortcut) -> Result<(), Refusal> {
         let tried = shortcut.to_string();
         let changed = self.try_shortcut(kind, shortcut);
         self.use_shortcuts();
@@ -382,13 +424,13 @@ impl Service {
         })
     }
 
-    fn try_shortcut(&self, kind: Kind, shortcut: Shortcut) -> Result<(), Failure> {
+    fn try_shortcut(&self, kind: Purpose, shortcut: Shortcut) -> Result<(), Failure> {
         shortcut.check()?;
         if self.system.is_used_by_system(&shortcut) {
             return Err(Failure::UsedBySystem);
         }
         let settings = self.settings();
-        if KINDS
+        if PURPOSES
             .iter()
             .any(|other| *other != kind && *settings.shortcut(*other) == shortcut)
         {

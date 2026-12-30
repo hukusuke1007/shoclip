@@ -25,6 +25,8 @@ pub struct Stage {
     pub notice: u64,
     /// 今の知らせを、Esc で閉じられるか
     pub can_escape: bool,
+    /// 知らせが差し出しているものを、ゴミ箱に入れられるか
+    pub can_trash: bool,
     /// 知らせが差し出しているもの
     pub file: Option<PathBuf>,
     /// その写真
@@ -70,6 +72,7 @@ impl Stage {
         }
         .or(self.spot);
         self.can_escape = false;
+        self.can_trash = false;
         self.file = None;
         self.thumbnail = None;
     }

@@ -29,7 +29,8 @@
     "stop": "중단",
     "carry": "드래그하여 녹화 영역 이동 (영역 안에서는 ⌘ + 드래그)",
     "drag": "축소판을 다른 앱으로 드래그할 수 있습니다",
-    "saveHere": "여기에 저장"
+    "saveHere": "여기에 저장",
+    "runHere": "여기에서 실행"
   },
   "notice": {
     "stopped": "{minutes}분에 중단",
@@ -62,6 +63,8 @@
     "about": "앱 정보",
     "image": "이미지",
     "video": "비디오",
+    "preview": "미리보기",
+    "sound": "저장 시 소리 재생",
     "shortcut": "단축키",
     "format": "포맷",
     "rate": "프레임 속도",
@@ -78,7 +81,7 @@
   "refusal": {
     "tooSimple": "⇧⌘나 ⌥⌘처럼 보조 키를 두 개 이상 사용하세요.",
     "usedBySystem": "macOS가 스크린샷에 사용하는 키입니다.",
-    "unknownKey": "영문자, 숫자 또는 F1–F12를 사용하세요.",
+    "unknownKey": "영문자, 숫자, ⌫ 또는 F1–F12를 사용하세요.",
     "usedByOther": "다른 단축키가 이미 사용하는 키입니다.",
     "notRegistered": "macOS에 등록할 수 없는 키입니다.",
     "stays": "계속 {shortcut} 사용 중",
@@ -98,9 +101,14 @@
   "agents": {
     "title": "에이전트",
     "allow": "MCP를 통한 캡처 허용",
-    "command": "등록 명령",
+    "scope": "등록 범위",
+    "everywhere": "전역",
+    "project": "프로젝트",
     "copy": "복사",
-    "copied": "터미널에서 실행하세요."
+    "copied": "복사됨",
+    "run": "터미널에서 실행",
+    "runIn": "폴더에서 실행…",
+    "notRun": "터미널을 열 수 없음"
   },
   "update": {
     "title": "업데이트",

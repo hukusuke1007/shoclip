@@ -2,8 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use shoclip_core::language::Language;
-use shoclip_core::session::Kind;
-use shoclip_core::shortcut::Shortcut;
+use shoclip_core::shortcut::{Purpose, Shortcut};
 
 use crate::request::Failure;
 use crate::update::Offer;
@@ -15,13 +14,14 @@ pub trait System: Send + Sync {
     fn movies(&self) -> Option<PathBuf>;
     fn downloads(&self) -> Option<PathBuf>;
 
-    /// フォルダを選んでもらい、閉じるまで待つ。取り消したら `None`。
-    fn pick_folder(&self, now: &Path) -> Option<PathBuf>;
+    /// フォルダを選んでもらい、閉じるまで待つ。`button` は、決めるボタンの名前。取り消したら `None`。
+    fn pick_folder(&self, now: &Path, button: &str) -> Option<PathBuf>;
 
     /// 効かせるショートカットを、渡したものだけにして、登録できたものを返す。
     ///
     /// ほかのアプリも使っているキーは、断られずに両方で動く。
-    fn use_shortcuts(&self, wanted: &[(Kind, &Shortcut)]) -> Vec<Kind>;
+    /// 撮った後の知らせのためのものは、使えるかを確かめるだけで、知らせを出している間に効かせる。
+    fn use_shortcuts(&self, wanted: &[(Purpose, &Shortcut)]) -> Vec<Purpose>;
 
     /// macOS のスクリーンショットが使っているか。使っている間は、登録できてもこのアプリに届かない。
     fn is_used_by_system(&self, shortcut: &Shortcut) -> bool;
@@ -67,6 +67,11 @@ pub trait System: Send + Sync {
     fn program(&self) -> Option<PathBuf>;
     /// クリップボードに文字を入れる。
     fn copy_text(&self, text: &str);
+    /// ターミナルを開いて、シェルの命令を実行する。終わるのは待たない。
+    ///
+    /// # Errors
+    /// ターミナルを開けないとき。
+    fn run_in_terminal(&self, script: &str) -> Result<(), String>;
 
     /// 既定のブラウザーで開く。
     fn open_page(&self, url: &'static str);

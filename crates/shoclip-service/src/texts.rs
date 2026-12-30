@@ -63,6 +63,7 @@ pub struct Screen {
     pub carry: String,
     pub drag: String,
     pub save_here: String,
+    pub run_here: String,
 }
 
 #[derive(Debug, Deserialize)]

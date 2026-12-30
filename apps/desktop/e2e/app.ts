@@ -21,6 +21,8 @@ interface Happened {
   servesAgents: boolean;
   /** クリップボードの文字 */
   copied: string;
+  /** ターミナルで実行したもの */
+  ran: string[];
 }
 
 /** これから起きること */
@@ -30,6 +32,7 @@ interface Fate {
   /** macOS のスクリーンショットが使うのをやめたキー */
   freed?: string;
   refusesLogin?: boolean;
+  refusesTerminal?: boolean;
   /** 配布元にある、新しい版 */
   offer?: string;
   isOffline?: boolean;

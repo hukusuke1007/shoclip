@@ -172,6 +172,9 @@ impl App {
         if let Some(refuses) = body["refusesLogin"].as_bool() {
             state.refuses_login = refuses;
         }
+        if let Some(refuses) = body["refusesTerminal"].as_bool() {
+            state.refuses_terminal = refuses;
+        }
         if body["offer"].is_string() {
             state.offer = text("offer");
         }
@@ -191,6 +194,7 @@ impl App {
             "opened": state.opened,
             "servesAgents": state.serves_agents,
             "copied": state.copied,
+            "ran": state.ran,
         })
     }
 

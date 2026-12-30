@@ -21,9 +21,13 @@ export interface Settings {
   imageShortcut: string;
   hasImageShortcut: boolean;
   /** 初めのキーから変えてあるもの */
-  changedShortcuts: Kind[];
+  changedShortcuts: Purpose[];
   /** ⇧⌘4 を、macOS のスクリーンショットが使っているか */
   systemUsesKeys: boolean;
+  trashShortcut: string;
+  hasTrashShortcut: boolean;
+  /** 画像を保存したら、音を鳴らすか */
+  playsSound: boolean;
   opensAtLogin: boolean;
   /** `null` なら OS に合わせる */
   language: Language | null;
@@ -33,8 +37,8 @@ export interface Settings {
   checksUpdates: boolean;
   /** エージェントが MCP で撮ることを許しているか */
   allowsAgents: boolean;
-  /** MCP の登録用のコマンド */
-  commands: { agent: Agent; text: string }[];
+  /** MCP の登録用のコマンド。`null` なら、その範囲には登録できない */
+  commands: ({ agent: Agent } & Record<Scope, string | null>)[];
   version: string;
 }
 
@@ -54,10 +58,15 @@ export type UpdateRequest = { type: "update" | "check-update" | "install-update"
 
 export type Agent = "claude" | "codex" | "agy" | "open-code" | "grok";
 
+/** MCP を登録する範囲。すべてのプロジェクトか、1つのプロジェクト */
+export type Scope = "user" | "project";
+
 export type Link = "github" | "x" | "license";
 
 /** 撮るもの */
 export type Kind = "video" | "image";
+/** ショートカットですること。`trash` は、撮った後の知らせのものをゴミ箱に入れる */
+export type Purpose = Kind | "trash";
 
 export interface Shortcut {
   control: boolean;
@@ -75,9 +84,10 @@ export type SettingsRequest =
   | { type: "set-image-format"; format: Settings["imageFormat"] }
   | { type: "set-folder"; kind: Kind; folder: Exclude<Folder, "other"> }
   | { type: "pick-folder"; kind: Kind }
-  | { type: "set-shortcut"; kind: Kind; shortcut: Shortcut }
-  | { type: "reset-shortcut"; kind: Kind }
+  | { type: "set-shortcut"; kind: Purpose; shortcut: Shortcut }
+  | { type: "reset-shortcut"; kind: Purpose }
   | { type: "wait-for-keys"; waits: boolean }
+  | { type: "set-sound"; plays: boolean }
   | { type: "set-login"; opens: boolean }
   | { type: "set-language"; language: Language | null }
   | { type: "set-check-updates"; checks: boolean }
@@ -106,9 +116,12 @@ export const askUpdate = (request: UpdateRequest) => invoke<Update>("call", { re
 export const openLink = (link: Link) =>
   invoke<null>("call", { request: { type: "open-link", link } });
 
-/** MCP の登録用のコマンドを、クリップボードに入れる。 */
-export const copyCommand = (agent: Agent) =>
-  invoke<null>("call", { request: { type: "copy-command", agent } });
+/** MCP の登録用のコマンドを、クリップボードに入れる、またはターミナルで実行する。 */
+export const askCommand = (request: {
+  type: "copy-command" | "run-command";
+  agent: Agent;
+  scope: Scope;
+}) => invoke<null>("call", { request });
 
 /** システム設定の、macOS のショートカットの画面を開く。 */
 export const openKeyboard = () => invoke<null>("call", { request: { type: "open-keyboard" } });

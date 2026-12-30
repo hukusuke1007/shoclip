@@ -29,7 +29,8 @@
     "stop": "Detener",
     "carry": "Arrastra para mover el área grabada (o ⌘ + arrastrar dentro)",
     "drag": "Arrastra la miniatura a otra app",
-    "saveHere": "Guardar aquí"
+    "saveHere": "Guardar aquí",
+    "runHere": "Ejecutar aquí"
   },
   "notice": {
     "stopped": "Detenido a los {minutes} min",
@@ -62,6 +63,8 @@
     "about": "Acerca de",
     "image": "Imagen",
     "video": "Vídeo",
+    "preview": "Previsualización",
+    "sound": "Reproducir sonido al guardar",
     "shortcut": "Atajo",
     "format": "Formato",
     "rate": "Fotogramas por segundo",
@@ -78,8 +81,8 @@
   "refusal": {
     "tooSimple": "Usa dos o más teclas modificadoras, como ⇧⌘ o ⌥⌘.",
     "usedBySystem": "macOS usa estas teclas para las capturas de pantalla.",
-    "unknownKey": "Usa una letra, un número o F1–F12.",
-    "usedByOther": "El otro atajo ya usa estas teclas.",
+    "unknownKey": "Usa una letra, un número, ⌫ o F1–F12.",
+    "usedByOther": "Otro atajo ya usa estas teclas.",
     "notRegistered": "macOS no puede registrar estas teclas.",
     "stays": "{shortcut} sigue activo",
     "broken": "{shortcut} tampoco funciona",
@@ -98,9 +101,14 @@
   "agents": {
     "title": "Agentes",
     "allow": "Permitir capturas con MCP",
-    "command": "Comando de configuración",
+    "scope": "Ámbito",
+    "everywhere": "Global",
+    "project": "Proyecto",
     "copy": "Copiar",
-    "copied": "Ejecútalo en un terminal."
+    "copied": "Copiado",
+    "run": "Ejecutar en Terminal",
+    "runIn": "Ejecutar en carpeta…",
+    "notRun": "No se pudo abrir Terminal"
   },
   "update": {
     "title": "Actualizaciones",

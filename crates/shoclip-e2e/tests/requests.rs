@@ -36,7 +36,9 @@ fn the_first_settings_are_the_ones_we_promised() {
             "folder": "desktop", "folderName": "Desktop",
             "imageFolder": "desktop", "imageFolderName": "Desktop",
             "shortcut": "⇧⌘7", "hasShortcut": true,
-            "imageShortcut": "⇧⌘6", "hasImageShortcut": true, "changedShortcuts": [], "systemUsesKeys": true, "opensAtLogin": false,
+            "imageShortcut": "⇧⌘6", "hasImageShortcut": true,
+            "trashShortcut": "⇧⌘⌫", "hasTrashShortcut": true,
+            "changedShortcuts": [], "systemUsesKeys": true, "playsSound": true, "opensAtLogin": false,
             "language": null, "shownLanguage": "en",
             "checksUpdates": true, "allowsAgents": true,
             "version": "0.1.0",
@@ -57,6 +59,10 @@ fn settings_survive_a_restart() {
         json!({"type": "pick-folder", "kind": "video"}),
         json!({"type": "set-folder", "kind": "image", "folder": "downloads"}),
         keys("KeyR"),
+        json!({"type": "set-shortcut", "kind": "trash", "shortcut": {
+            "control": true, "option": false, "shift": false, "command": true, "key": "KeyX"
+        }}),
+        json!({"type": "set-sound", "plays": false}),
         json!({"type": "set-login", "opens": true}),
         json!({"type": "set-language", "language": "zh-Hant"}),
         json!({"type": "set-check-updates", "checks": false}),
@@ -73,13 +79,15 @@ fn settings_survive_a_restart() {
             "folder": "other", "folderName": "clips",
             "imageFolder": "downloads", "imageFolderName": "下載項目",
             "shortcut": "⇧⌘R", "hasShortcut": true,
-            "imageShortcut": "⇧⌘6", "hasImageShortcut": true, "changedShortcuts": ["video"], "systemUsesKeys": true, "opensAtLogin": true,
+            "imageShortcut": "⇧⌘6", "hasImageShortcut": true,
+            "trashShortcut": "⌃⌘X", "hasTrashShortcut": true,
+            "changedShortcuts": ["video", "trash"], "systemUsesKeys": true, "playsSound": false, "opensAtLogin": true,
             "language": "zh-Hant", "shownLanguage": "zh-Hant",
             "checksUpdates": false, "allowsAgents": false,
             "version": "0.1.0",
         })
     );
-    assert_eq!(fake.state().shortcuts, ["⇧⌘R", "⇧⌘6"]);
+    assert_eq!(fake.state().shortcuts, ["⇧⌘R", "⇧⌘6", "⌃⌘X"]);
 }
 
 #[test]
@@ -109,6 +117,10 @@ fn a_refused_key_leaves_the_old_one_working() {
             json!({"reason": "used-by-system", "tried": "⇧⌘5"}),
         ),
         ("Digit6", json!({"reason": "used-by-other", "tried": "⇧⌘6"})),
+        (
+            "Backspace",
+            json!({"reason": "used-by-other", "tried": "⇧⌘⌫"}),
+        ),
         ("Escape", json!({"reason": "unknown-key"})),
     ] {
         ask(&service, json!({"type": "wait-for-keys", "waits": true})).unwrap();
@@ -116,7 +128,7 @@ fn a_refused_key_leaves_the_old_one_working() {
         let refusal = ask(&service, keys(key)).unwrap_err();
 
         assert_eq!(serde_json::to_value(refusal).unwrap(), answer);
-        assert_eq!(fake.state().shortcuts, ["⇧⌘7", "⇧⌘6"]);
+        assert_eq!(fake.state().shortcuts, ["⇧⌘7", "⇧⌘6", "⇧⌘⌫"]);
     }
 }
 
@@ -133,7 +145,7 @@ fn a_key_macos_gave_up_can_be_used() {
 
     assert_eq!(after["shortcut"], "⇧⌘4");
     assert_eq!(after["systemUsesKeys"], false);
-    assert_eq!(fake.state().shortcuts, ["⇧⌘4", "⇧⌘6"]);
+    assert_eq!(fake.state().shortcuts, ["⇧⌘4", "⇧⌘6", "⇧⌘⌫"]);
 }
 
 #[test]
@@ -156,7 +168,7 @@ fn a_setting_that_cannot_be_saved_is_not_changed() {
         (&now["format"], &now["shortcut"]),
         (&json!("mp4"), &json!("⇧⌘7"))
     );
-    assert_eq!(fake.state().shortcuts, ["⇧⌘7", "⇧⌘6"]);
+    assert_eq!(fake.state().shortcuts, ["⇧⌘7", "⇧⌘6", "⇧⌘⌫"]);
 }
 
 #[test]
@@ -243,7 +255,7 @@ fn each_shortcut_is_changed_on_its_own() {
         (&view["shortcut"], &view["imageShortcut"]),
         (&json!("⇧⌘7"), &json!("⇧⌘S"))
     );
-    assert_eq!(fake.state().shortcuts, ["⇧⌘7", "⇧⌘S"]);
+    assert_eq!(fake.state().shortcuts, ["⇧⌘7", "⇧⌘S", "⇧⌘⌫"]);
 }
 
 #[test]
@@ -329,4 +341,41 @@ fn the_quiet_check_stays_quiet() {
     .unwrap();
     service.check_update_quietly();
     assert_eq!(service.offer().as_deref(), Some("0.2.0"));
+}
+
+/// 登録用のコマンドは、どのフォルダで実行するかまで決めて、ターミナルに渡す。
+#[test]
+fn a_command_runs_where_it_should() {
+    let root = tempfile::tempdir().unwrap();
+    let fake = Fake::new(root.path()).unwrap();
+    let service = fake.service().unwrap();
+    let run = |agent: &str, scope: &str| {
+        let request = json!({"type": "run-command", "agent": agent, "scope": scope});
+        ask(&service, request).map_err(|refusal| refusal.reason)
+    };
+    let program = "'/Applications/ShoClip.app/Contents/MacOS/shoclip' mcp";
+
+    run("claude", "user").unwrap();
+    let ran = fake.state().ran.pop().unwrap();
+    assert!(ran.starts_with("cd ~ || exit\n"));
+    let command = format!("\nclaude mcp add --scope user shoclip -- {program}\n");
+    assert!(ran.ends_with(&command), "{ran}");
+
+    // フォルダを選ぶのをやめた。
+    run("claude", "project").unwrap();
+    assert!(fake.state().ran.is_empty());
+
+    fake.state().picked = Some("/tmp/it's $HOME".into());
+    run("open-code", "project").unwrap();
+    let ran = fake.state().ran.pop().unwrap();
+    assert!(
+        ran.starts_with("cd '/tmp/it'\\''s $HOME' || exit\n"),
+        "{ran}"
+    );
+    assert!(ran.ends_with(&format!("\nopencode mcp add shoclip -- {program}\n")));
+
+    assert_eq!(run("codex", "project"), Err(Failure::NotAllowed));
+    fake.state().refuses_terminal = true;
+    assert_eq!(run("codex", "user"), Err(Failure::NotRun));
+    assert!(fake.state().ran.is_empty());
 }

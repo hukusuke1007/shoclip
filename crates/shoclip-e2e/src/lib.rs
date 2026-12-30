@@ -7,8 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use shoclip_core::language::Language;
-use shoclip_core::session::Kind;
-use shoclip_core::shortcut::Shortcut;
+use shoclip_core::shortcut::{Purpose, Shortcut};
 use shoclip_service::{Failure, Files, Offer, Service, System};
 
 /// 起きたことと、これから起きること。
@@ -40,6 +39,10 @@ pub struct State {
     pub serves_agents: bool,
     /// クリップボードの文字
     pub copied: String,
+    /// ターミナルで実行したもの
+    pub ran: Vec<String>,
+    /// ターミナルを開けない
+    pub refuses_terminal: bool,
     pub installed: Vec<String>,
     /// 開いたページ
     pub opened: Vec<&'static str>,
@@ -115,18 +118,18 @@ impl System for Fake {
     fn downloads(&self) -> Option<PathBuf> {
         Some(self.root.join("downloads"))
     }
-    fn pick_folder(&self, _now: &Path) -> Option<PathBuf> {
+    fn pick_folder(&self, _now: &Path, _button: &str) -> Option<PathBuf> {
         self.state().picked.clone()
     }
-    fn use_shortcuts(&self, wanted: &[(Kind, &Shortcut)]) -> Vec<Kind> {
+    fn use_shortcuts(&self, wanted: &[(Purpose, &Shortcut)]) -> Vec<Purpose> {
         let mut state = self.state();
         let mut working = Vec::new();
         state.shortcuts.clear();
-        for (kind, shortcut) in wanted {
+        for (purpose, shortcut) in wanted {
             let shortcut = shortcut.to_string();
             if !state.taken.contains(&shortcut) {
                 state.shortcuts.push(shortcut);
-                working.push(*kind);
+                working.push(*purpose);
             }
         }
         working
@@ -186,6 +189,14 @@ impl System for Fake {
     }
     fn copy_text(&self, text: &str) {
         self.state().copied = text.into();
+    }
+    fn run_in_terminal(&self, script: &str) -> Result<(), String> {
+        let mut state = self.state();
+        if state.refuses_terminal {
+            return Err("開けない".into());
+        }
+        state.ran.push(script.into());
+        Ok(())
     }
     fn open_page(&self, url: &'static str) {
         self.state().opened.push(url);

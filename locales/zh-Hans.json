@@ -29,7 +29,8 @@
     "stop": "停止",
     "carry": "拖移以移动录制区域（区域内按住 ⌘ 拖移）",
     "drag": "可将缩略图拖移到其他 App",
-    "saveHere": "保存到这里"
+    "saveHere": "保存到这里",
+    "runHere": "在这里运行"
   },
   "notice": {
     "stopped": "{minutes} 分钟时停止",
@@ -62,6 +63,8 @@
     "about": "关于",
     "image": "图像",
     "video": "视频",
+    "preview": "预览",
+    "sound": "存储时播放声音",
     "shortcut": "快捷键",
     "format": "格式",
     "rate": "帧率",
@@ -78,8 +81,8 @@
   "refusal": {
     "tooSimple": "请使用两个或更多修饰键，例如 ⇧⌘ 或 ⌥⌘。",
     "usedBySystem": "macOS 截屏正在使用这些按键。",
-    "unknownKey": "请使用字母、数字或 F1–F12。",
-    "usedByOther": "另一个快捷键已使用这些按键。",
+    "unknownKey": "请使用字母、数字、⌫ 或 F1–F12。",
+    "usedByOther": "其他快捷键已使用这些按键。",
     "notRegistered": "macOS 无法注册这些按键。",
     "stays": "仍使用 {shortcut}",
     "broken": "{shortcut} 也无法使用",
@@ -98,9 +101,14 @@
   "agents": {
     "title": "智能体",
     "allow": "允许通过 MCP 截取",
-    "command": "设置命令",
+    "scope": "范围",
+    "everywhere": "全局",
+    "project": "项目",
     "copy": "拷贝",
-    "copied": "已拷贝。请在终端中运行。"
+    "copied": "已拷贝",
+    "run": "在终端中运行",
+    "runIn": "选取文件夹并运行…",
+    "notRun": "无法打开终端"
   },
   "update": {
     "title": "更新",

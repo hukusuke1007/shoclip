@@ -61,30 +61,59 @@ test.describe("一般", () => {
 test.describe("エージェント", () => {
   test.use({ hash: "#agents" });
 
-  test("登録用のコマンドをコピーでき、許可を切ると受付をやめる", async ({ page, app }) => {
-    const agents = page.getByRole("region", { name: "MCP" });
-    const allow = agents.getByRole("checkbox", { name: "MCP での撮影を許可" });
-    await expect(allow).toBeChecked();
+  const program = "shoclip -- '/Applications/ShoClip.app/Contents/MacOS/shoclip' mcp";
 
-    for (const [name, add] of [
-      ["Claude Code", "claude mcp add --scope user"],
-      ["Codex", "codex mcp add"],
-      ["agy", "agy mcp add"],
-      ["OpenCode", "opencode mcp add --global"],
-      ["Grok", "grok mcp add"],
+  test("登録用のコマンドを、エージェントと登録先ごとにコピーできる", async ({ page, app }) => {
+    const user = page.getByRole("radio", { name: "全体", exact: true });
+    const project = page.getByRole("radio", { name: "プロジェクト", exact: true });
+    for (const [name, everywhere, one] of [
+      ["Claude Code", "claude mcp add --scope user", "claude mcp add --scope project"],
+      ["Codex", "codex mcp add", null],
+      ["agy", "agy mcp add", null],
+      ["OpenCode", "opencode mcp add --global", "opencode mcp add"],
+      ["Grok", "grok mcp add --scope user", "grok mcp add --scope project"],
     ] as const) {
-      await agents.getByRole("combobox", { name: "登録用のコマンド" }).selectOption(name);
-      await expect(agents.getByRole("status")).toHaveCount(0);
-      const command = `${add} shoclip -- '/Applications/ShoClip.app/Contents/MacOS/shoclip' mcp`;
-      await expect(agents.getByText(command)).toBeVisible();
-      await agents.getByRole("button", { name: "コピー" }).click();
-      await expect(agents.getByRole("status")).toBeVisible();
-      await expect.poll(async () => (await app.control()).copied).toBe(command);
+      await page.getByRole("radio", { name, exact: true }).check();
+      if (one === null) {
+        // 前に選んだ「プロジェクト」は使えないので、全体に登録する。
+        await expect(project).toBeDisabled();
+        await expect(user).toBeChecked();
+      }
+      for (const [scope, add] of [
+        [user, everywhere],
+        [project, one],
+      ] as const) {
+        if (add === null) continue;
+        await scope.check();
+        await expect(page.getByText(`${add} ${program}`, { exact: true })).toBeVisible();
+        await page.getByRole("button", { name: "コピー", exact: true }).click();
+        await expect(page.getByRole("button", { name: "コピー済み" })).toBeVisible();
+        await expect.poll(async () => (await app.control()).copied).toBe(`${add} ${program}`);
+      }
     }
+  });
 
+  test("登録用のコマンドを、ターミナルで実行できる", async ({ page, app }) => {
+    await page.getByRole("button", { name: "ターミナルで実行" }).click();
+    await expect.poll(async () => (await app.control()).ran.length).toBe(1);
+
+    await app.control({ picked: "clips" });
+    await page.getByRole("radio", { name: "プロジェクト", exact: true }).check();
+    await page.getByRole("button", { name: "フォルダを選んで実行…" }).click();
+    await expect.poll(async () => (await app.control()).ran.length).toBe(2);
+    expect((await app.control()).ran[1]).toMatch(/^cd '.*\/clips' /);
+
+    await app.control({ refusesTerminal: true });
+    await page.getByRole("button", { name: "フォルダを選んで実行…" }).click();
+    await expect(page.getByRole("alert")).toHaveText("ターミナルを開けませんでした");
+  });
+
+  test("許可を切ると受付をやめ、コマンドを片付ける", async ({ page, app }) => {
+    const allow = page.getByRole("checkbox", { name: "MCP での撮影を許可" });
+    await expect(allow).toBeChecked();
     await allow.click();
     await expect(allow).not.toBeChecked();
-    await expect(agents.getByRole("button")).toHaveCount(0);
+    await expect(page.getByRole("button")).toHaveCount(0);
     await page.reload();
     await expect(allow).not.toBeChecked();
     await allow.click();

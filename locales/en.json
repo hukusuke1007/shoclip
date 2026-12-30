@@ -29,7 +29,8 @@
     "stop": "Stop",
     "carry": "Drag to move the recorded area (or ⌘-drag inside it)",
     "drag": "Drag the thumbnail into another app",
-    "saveHere": "Save Here"
+    "saveHere": "Save Here",
+    "runHere": "Run Here"
   },
   "notice": {
     "stopped": "Stopped at {minutes} min",
@@ -62,6 +63,8 @@
     "about": "About",
     "image": "Image",
     "video": "Video",
+    "preview": "Preview",
+    "sound": "Play sound when saved",
     "shortcut": "Shortcut",
     "format": "Format",
     "rate": "Frame rate",
@@ -78,8 +81,8 @@
   "refusal": {
     "tooSimple": "Use two or more modifiers, such as ⇧⌘ or ⌥⌘.",
     "usedBySystem": "macOS uses these keys for screenshots.",
-    "unknownKey": "Use a letter, a number, or F1–F12.",
-    "usedByOther": "The other shortcut already uses these keys.",
+    "unknownKey": "Use a letter, a number, ⌫, or F1–F12.",
+    "usedByOther": "Another shortcut already uses these keys.",
     "notRegistered": "macOS can’t register these keys.",
     "stays": "Still using {shortcut}",
     "broken": "{shortcut} isn’t working either",
@@ -98,9 +101,14 @@
   "agents": {
     "title": "Agents",
     "allow": "Allow capturing via MCP",
-    "command": "Setup command",
+    "scope": "Scope",
+    "everywhere": "Global",
+    "project": "Project",
     "copy": "Copy",
-    "copied": "Copied. Run it in a terminal."
+    "copied": "Copied",
+    "run": "Run in Terminal",
+    "runIn": "Run in Folder…",
+    "notRun": "Couldn’t open Terminal"
   },
   "update": {
     "title": "Updates",

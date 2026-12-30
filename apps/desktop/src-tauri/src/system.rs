@@ -1,6 +1,10 @@
 //! OS に頼むこと。
 
+use std::fs::{self, OpenOptions};
+use std::io::{self, Write};
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::channel;
@@ -16,9 +20,9 @@ use objc2_foundation::{NSArray, NSLocale, NSString, NSURL};
 use objc2_service_management::{SMAppService, SMAppServiceStatus};
 use shoclip_core::language::Language;
 use shoclip_core::session::{Event, Kind};
-use shoclip_core::shortcut::Shortcut;
+use shoclip_core::shortcut::{Purpose, Shortcut};
 use shoclip_mac::clipboard::{self, Picture};
-use shoclip_mac::system_keys;
+use shoclip_mac::{sound, system_keys};
 use shoclip_service::{Failure, Offer, Service, System};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{
@@ -85,10 +89,10 @@ impl System for Desktop {
         folder("downloads", || self.app.path().download_dir())
     }
 
-    fn pick_folder(&self, now: &Path) -> Option<PathBuf> {
+    fn pick_folder(&self, now: &Path, button: &str) -> Option<PathBuf> {
         let (picked, answer) = channel();
         let now = now.to_owned();
-        let prompt = &self.app.state::<Arc<Service>>().texts().screen.save_here;
+        let button = button.to_owned();
         DispatchQueue::main().exec_async(move || {
             let Some(mtm) = MainThreadMarker::new() else {
                 return;
@@ -97,7 +101,7 @@ impl System for Desktop {
             panel.setCanChooseDirectories(true);
             panel.setCanChooseFiles(false);
             panel.setCanCreateDirectories(true);
-            panel.setPrompt(Some(&NSString::from_str(prompt)));
+            panel.setPrompt(Some(&NSString::from_str(&button)));
             panel.setDirectoryURL(NSURL::from_directory_path(&now).as_deref());
             let chosen = panel.clone();
             let answered = RcBlock::new(move |response: NSModalResponse| {
@@ -110,25 +114,38 @@ impl System for Desktop {
         answer.recv().ok().flatten()
     }
 
-    fn use_shortcuts(&self, wanted: &[(Kind, &Shortcut)]) -> Vec<Kind> {
+    fn use_shortcuts(&self, wanted: &[(Purpose, &Shortcut)]) -> Vec<Purpose> {
         let keys = self.app.global_shortcut();
         if let Err(error) = keys.unregister_all() {
             eprintln!("前のショートカットを外せませんでした: {error}");
         }
-        let register = |(kind, shortcut): &(Kind, &Shortcut)| {
-            let kind = *kind;
+        let register = |(purpose, shortcut): &(Purpose, &Shortcut)| {
+            let purpose = *purpose;
+            let kind = match purpose {
+                Purpose::Video => Some(Kind::Video),
+                Purpose::Image => Some(Kind::Image),
+                Purpose::Trash => None,
+            };
             let pressed = move |_: &AppHandle, _: &Keys, event: ShortcutEvent| {
-                if event.state() == ShortcutState::Pressed {
+                if let Some(kind) = kind.filter(|_| event.state() == ShortcutState::Pressed) {
                     post(Signal::Session(Event::Shortcut(kind)));
                 }
             };
-            let is_registered = keys
-                .on_shortcut(tray::accelerator(shortcut).as_str(), pressed)
-                .is_ok();
+            let name = tray::accelerator(shortcut);
+            let is_registered = keys.on_shortcut(name.as_str(), pressed).is_ok();
+            // 知らせを出している間だけ、`control.rs` が登録し直す。
+            if purpose == Purpose::Trash && is_registered {
+                let _ = keys.unregister(name.as_str());
+            }
             // macOS 側を後からオンに戻すと、登録できてもこのアプリには届かない。
-            (is_registered && !self.is_used_by_system(shortcut)).then_some(kind)
+            (is_registered && !self.is_used_by_system(shortcut)).then_some(purpose)
         };
-        wanted.iter().filter_map(register).collect()
+        let working = wanted.iter().filter_map(register).collect();
+        // 新しいキーを待つ間は、1つも渡されない。
+        post(Signal::Keys {
+            waits: wanted.is_empty(),
+        });
+        working
     }
 
     fn is_used_by_system(&self, shortcut: &Shortcut) -> bool {
@@ -223,30 +240,75 @@ impl System for Desktop {
         let _ = clipboard::copy_text(text, &pasteboard());
     }
 
+    fn run_in_terminal(&self, script: &str) -> Result<(), String> {
+        let file = self.cache.join("shoclip-mcp.command");
+        // 開くと、ターミナルが自分のシェルから実行する。読み終えたファイルは残さない。
+        let script = format!("#!/bin/sh\nrm -f \"$0\"\n{script}");
+        let made = file.with_extension("new");
+        write_program(&made, &script)
+            .and_then(|()| fs::rename(&made, &file))
+            .map_err(|error| error.to_string())?;
+        if is_driven() {
+            return Ok(());
+        }
+        let opened = Command::new("/usr/bin/open")
+            .args(["-b", "com.apple.Terminal"])
+            .arg(&file)
+            .status()
+            .map_err(|error| error.to_string())?;
+        opened
+            .success()
+            .then_some(())
+            .ok_or_else(|| opened.to_string())
+    }
+
     fn open_page(&self, url: &'static str) {
         open(url);
     }
 }
 
-/// Esc を、どのアプリを使っていても受け取る、またはやめる。受け取っている間は、ほかのアプリに届かない。
-pub fn catch_escape(app: &AppHandle, catches: bool) {
-    const KEY: &str = "Escape";
+/// 自分だけが読み書きと実行をできるファイルを作る。
+fn write_program(file: &Path, text: &str) -> io::Result<()> {
+    let _ = fs::remove_file(file);
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o700)
+        .open(file)?;
+    file.write_all(text.as_bytes())
+}
+
+/// `key` を、どのアプリを使っていても受け取る。受け取っている間は、ほかのアプリに届かない。
+pub fn catch(app: &AppHandle, key: &str, signal: fn() -> Signal) {
     let keys = app.global_shortcut();
-    if is_driven() || keys.is_registered(KEY) == catches {
+    if is_driven() || keys.is_registered(key) {
         return;
     }
-    let pressed = |_: &AppHandle, _: &Keys, event: ShortcutEvent| {
+    let pressed = move |_: &AppHandle, _: &Keys, event: ShortcutEvent| {
         if event.state() == ShortcutState::Pressed {
-            post(Signal::Escape);
+            post(signal());
         }
     };
-    let changed = if catches {
-        keys.on_shortcut(KEY, pressed)
-    } else {
-        keys.unregister(KEY)
-    };
-    if let Err(error) = changed {
-        eprintln!("Esc の受け取りを切り替えられませんでした: {error}");
+    if let Err(error) = keys.on_shortcut(key, pressed) {
+        eprintln!("{key} を受け取れませんでした: {error}");
+    }
+}
+
+/// `key` を受け取るのをやめる。
+pub fn release(app: &AppHandle, key: &str) {
+    let keys = app.global_shortcut();
+    if is_driven() || !keys.is_registered(key) {
+        return;
+    }
+    if let Err(error) = keys.unregister(key) {
+        eprintln!("{key} の受け取りをやめられませんでした: {error}");
+    }
+}
+
+/// 画像を撮った音。通しの確認では鳴らさない。
+pub fn play_shutter() {
+    if !is_driven() {
+        sound::shutter();
     }
 }
 
