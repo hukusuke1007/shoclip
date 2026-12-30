@@ -1,0 +1,24 @@
+{
+  "name": "shoclip-workspace",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "dev": "pnpm --filter desktop tauri dev",
+    "app": "scripts/app.sh",
+    "build": "pnpm --filter desktop tauri build",
+    "check": "pnpm check:code && pnpm e2e",
+    "check:code": "pnpm lint && pnpm --filter desktop build && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace",
+    "e2e": "cargo build -p shoclip-e2e && pnpm --filter desktop build && pnpm --filter desktop e2e",
+    "lint": "oxfmt --check && oxlint && scripts/check-lint-comments.sh && fallow dead-code --quiet && fallow dupes --fail-on-issues --quiet && fallow health --complexity --quiet",
+    "format": "oxfmt && cargo fmt --all",
+    "deny": "scripts/check-deps.sh",
+    "specs": "scripts/check-specs.sh"
+  },
+  "devDependencies": {
+    "fallow": "^3.59.1",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "oxlint-tsgolint": "^7.1.2000"
+  },
+  "packageManager": "pnpm@12.31.0"
+}

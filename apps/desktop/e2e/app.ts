@@ -1,0 +1,96 @@
+import { spawn } from "node:child_process";
+import { createInterface } from "node:readline";
+import { fileURLToPath } from "node:url";
+import { test as base, expect, type Page } from "@playwright/test";
+
+const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
+
+/** 偽の OS で起きたこと */
+interface Happened {
+  /** 効いているショートカット */
+  shortcut: string | null;
+  opensAtLogin: boolean;
+  asked: number;
+  reopened: number;
+  closed: number;
+}
+
+/** これから起きること */
+interface Fate {
+  picked?: string;
+  taken?: string;
+  refusesLogin?: boolean;
+}
+
+interface App {
+  url: string;
+  token: string;
+  control: (fate?: Fate) => Promise<Happened>;
+}
+
+interface Fixtures {
+  app: App;
+  /** 開く窓。設定は空、許可は `#permission` */
+  hash: string;
+  page: Page;
+}
+
+export const test = base.extend<Fixtures>({
+  hash: ["", { option: true }],
+
+  app: async ({}, use) => {
+    const server = spawn(
+      `${ROOT}target/debug/shoclip-e2e`,
+      ["--dist", `${ROOT}apps/desktop/dist`],
+      { stdio: ["pipe", "pipe", "inherit"] },
+    );
+    const line = await new Promise<string>((resolve, reject) => {
+      createInterface(server.stdout).once("line", resolve);
+      server.once("exit", () => reject(new Error("shoclip-e2e が起動しない")));
+      server.once("error", reject);
+    });
+    const { url, token }: Pick<App, "url" | "token"> = JSON.parse(line);
+    const control = async (fate: Fate = {}) => {
+      const reply = await fetch(`${url}control`, {
+        method: "POST",
+        headers: { "x-token": token },
+        body: JSON.stringify(fate),
+      });
+      const happened: Happened = await reply.json();
+      return happened;
+    };
+    await use({ url, token, control });
+    const ended = new Promise((resolve) => server.once("exit", resolve));
+    server.stdin.end();
+    await ended;
+  },
+
+  // Tauri の受け渡しだけを HTTP に置き換える。
+  page: async ({ page, app, hash }, use) => {
+    await page.addInitScript((token) => {
+      const invoke = async (command: string, args: { request: object }) => {
+        // 窓の大きさは、本物のアプリだけで変わる。
+        if (command === "fit") return null;
+        const reply = await fetch("/call", {
+          method: "POST",
+          headers: { "x-token": token },
+          body: JSON.stringify(args.request),
+        });
+        const result: { ok: unknown } | { error: unknown } = await reply.json();
+        if ("error" in result) throw result.error;
+        return result.ok;
+      };
+      Object.assign(window, { __TAURI_INTERNALS__: { invoke } });
+    }, app.token);
+    const problems: string[] = [];
+    page.on("pageerror", (error) => problems.push(String(error)));
+    page.on("console", (message) => {
+      if (message.type() === "error") problems.push(message.text());
+    });
+    await page.goto(`${app.url}${hash}`);
+    await use(page);
+    expect(problems).toEqual([]);
+  },
+});
+
+export { expect };

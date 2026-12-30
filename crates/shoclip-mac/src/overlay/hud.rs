@@ -1,0 +1,280 @@
+//! 範囲のそばに出す、黒い面。録画中は時間と停止ボタン、止めた後は知らせを出す。
+
+use std::rc::Rc;
+
+use objc2::rc::Retained;
+use objc2::{AnyThread, MainThreadMarker, MainThreadOnly};
+use objc2_app_kit::{
+    NSBezierPath, NSCellImagePosition, NSColor, NSEvent, NSFont, NSImage, NSImageScaling,
+    NSImageView, NSPopUpMenuWindowLevel, NSTextField, NSView,
+};
+use objc2_core_foundation::CGSize;
+use objc2_core_graphics::CGImage;
+use objc2_foundation::NSRect;
+use shoclip_core::geometry::{Point, Rect, Size, beside};
+
+use super::parts::{Boxed, Button, Color, Panel, RADIUS, fill, label, png, rect, text};
+use super::screen::Screen;
+
+const BAR: f64 = 40.0;
+const PADDING: f64 = 12.0;
+const THUMBNAIL: f64 = 112.0;
+const TEXT: f64 = 236.0;
+const LINE: f64 = 20.0;
+const BUTTON: f64 = 24.0;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Press {
+    Stop,
+    Reveal,
+    CopyForAgent,
+    SaveElsewhere,
+}
+
+pub enum Content<'a> {
+    Recording { time: &'a str, shortcut: &'a str },
+    Message(Message<'a>),
+}
+
+/// 止めた後の知らせ。
+#[derive(Default)]
+pub struct Message<'a> {
+    pub thumbnail: Option<&'a CGImage>,
+    pub title: &'a str,
+    pub text: &'a str,
+    /// 最後の行。長いファイル名は、途中を省く
+    pub file: &'a str,
+    /// 進み具合。0 から 1
+    pub progress: Option<f64>,
+    pub buttons: &'a [(&'a str, Press)],
+}
+
+/// 片付けると消える。
+pub struct Hud {
+    panel: Retained<Panel>,
+    time: Option<Retained<NSTextField>>,
+    progress: Option<Retained<Boxed>>,
+}
+
+struct Made {
+    view: Retained<Boxed>,
+    time: Option<Retained<NSTextField>>,
+    progress: Option<Retained<Boxed>>,
+}
+
+impl Hud {
+    #[must_use]
+    pub fn show(
+        screen: &Screen,
+        region: Rect,
+        content: &Content<'_>,
+        press: Rc<dyn Fn(Press)>,
+        mtm: MainThreadMarker,
+    ) -> Self {
+        let Made {
+            view,
+            time,
+            progress,
+        } = make(content, press, mtm);
+        let size = view.frame().size;
+        let size = Size {
+            width: size.width,
+            height: size.height,
+        };
+        let Point { x, y } = beside(region, size, screen.area);
+        let place = screen.place(Rect::new(x, y, size.width, size.height));
+        let panel = Panel::new(place, NSPopUpMenuWindowLevel, false, mtm);
+        panel.setHasShadow(true);
+        panel.setContentView(Some(&view));
+        panel.orderFrontRegardless();
+        Self {
+            panel,
+            time,
+            progress,
+        }
+    }
+
+    pub fn set_time(&self, time: &str) {
+        if let Some(label) = &self.time {
+            label.setStringValue(&text(time));
+        }
+    }
+
+    pub fn set_progress(&self, progress: f64) {
+        if let Some(bar) = &self.progress {
+            bar.setFrameSize(CGSize::new(TEXT * progress.clamp(0.0, 1.0), 6.0));
+        }
+    }
+
+    /// マウスを載せているか。読んでいる途中で消さない。
+    #[must_use]
+    pub fn is_pointed(&self) -> bool {
+        let (at, NSRect { origin, size }) = (NSEvent::mouseLocation(), self.panel.frame());
+        (origin.x..=origin.x + size.width).contains(&at.x)
+            && (origin.y..=origin.y + size.height).contains(&at.y)
+    }
+}
+
+impl Drop for Hud {
+    fn drop(&mut self) {
+        self.panel.orderOut(None);
+    }
+}
+
+/// 画面に出さずに描く。見た目の確認に使う。
+#[must_use]
+pub fn draw(content: &Content<'_>, mtm: MainThreadMarker) -> Option<Vec<u8>> {
+    png(&make(content, Rc::new(|_| ()), mtm).view)
+}
+
+fn make(content: &Content<'_>, press: Rc<dyn Fn(Press)>, mtm: MainThreadMarker) -> Made {
+    match content {
+        Content::Recording { time, shortcut } => bar(time, shortcut, press, mtm),
+        Content::Message(message) => card(message, &press, mtm),
+    }
+}
+
+fn bar(time: &str, shortcut: &str, press: Rc<dyn Fn(Press)>, mtm: MainThreadMarker) -> Made {
+    let view = Boxed::new(Rect::new(0.0, 0.0, 0.0, BAR), mtm);
+    let mut x = 16.0;
+    let mut put = |part: &NSView, width: f64, height: f64, gap: f64| {
+        part.setFrame(rect(Rect::new(x, (BAR - height) / 2.0, width, height)));
+        view.addSubview(part);
+        x += width + gap;
+    };
+
+    let font = NSFont::monospacedDigitSystemFontOfSize_weight(17.0, 0.3);
+    // 10分までの幅を取り、桁が増えても停止ボタンを動かさない。
+    let clock = label("00:00", &font, Color::INK, mtm);
+    let size = clock.frame().size;
+    clock.setStringValue(&text(time));
+    put(&clock, size.width, size.height, PADDING);
+    let hint = label(shortcut, &NSFont::systemFontOfSize(13.0), Color::SUB, mtm);
+    let size = hint.frame().size;
+    put(&hint, size.width, size.height, PADDING);
+
+    let stop = Button::new(
+        "停止",
+        (Color::STOP, Color::STOP_HOVER),
+        move || press(Press::Stop),
+        mtm,
+    );
+    stop.setImage(Some(&square()));
+    stop.setImagePosition(NSCellImagePosition::ImageLeading);
+    stop.setImageHugsTitle(true);
+    put(&stop, stop.width() + 4.0, 32.0, 4.0);
+
+    view.setFrameSize(CGSize::new(x, BAR));
+    fill(&view, &Color::DARK.ns(), PADDING);
+    Made {
+        view,
+        time: Some(clock),
+        progress: None,
+    }
+}
+
+/// 停止の印。右側に、文字との間を含む。
+fn square() -> Retained<NSImage> {
+    let draw = block2::RcBlock::new(|_: NSRect| {
+        NSColor::whiteColor().setFill();
+        let area = rect(Rect::new(0.0, 0.0, 12.0, 12.0));
+        NSBezierPath::bezierPathWithRoundedRect_xRadius_yRadius(area, 2.0, 2.0).fill();
+        objc2::runtime::Bool::YES
+    });
+    NSImage::imageWithSize_flipped_drawingHandler(CGSize::new(16.0, 12.0), true, &draw)
+}
+
+fn card(message: &Message<'_>, press: &Rc<dyn Fn(Press)>, mtm: MainThreadMarker) -> Made {
+    let view = Boxed::new(Rect::new(0.0, 0.0, 0.0, 0.0), mtm);
+    let mut x = PADDING;
+    let mut height: f64 = 0.0;
+
+    if let Some(image) = message.thumbnail {
+        let tall = thumbnail(image, x, &view, mtm);
+        height = height.max(tall);
+        x += THUMBNAIL + PADDING;
+    }
+
+    let (plain, strong) = (
+        NSFont::systemFontOfSize(13.0),
+        NSFont::systemFontOfSize_weight(13.0, 0.3),
+    );
+    let says = [
+        (message.title, &strong, Color::INK),
+        (message.text, &plain, Color::INK),
+        (message.file, &plain, Color::SUB),
+    ];
+    let lines = says.iter().filter(|(line, ..)| !line.is_empty());
+    #[allow(clippy::cast_precision_loss)]
+    let count = lines.clone().count() as f64 + if message.progress.is_some() { 1.0 } else { 0.0 };
+    let buttons = message.buttons.iter().map(|(title, what)| {
+        let (press, what) = (press.clone(), *what);
+        Button::new(
+            title,
+            (Color::CONTROL, Color::CONTROL_HOVER),
+            move || press(what),
+            mtm,
+        )
+    });
+    let buttons: Vec<_> = buttons.collect();
+    #[allow(clippy::cast_precision_loss)]
+    let stacked = buttons.len() as f64 * (BUTTON + 8.0) - 8.0;
+    height = height.max(count * LINE).max(stacked);
+
+    let mut y = PADDING + (height - count * LINE) / 2.0;
+    let mut progress = None;
+    for (at, (line, font, color)) in lines.enumerate() {
+        let part = label(line, font, *color, mtm);
+        part.setFrame(rect(Rect::new(x - 2.0, y + 2.0, TEXT + 4.0, 17.0)));
+        view.addSubview(&part);
+        y += LINE;
+        if let Some(value) = message.progress.filter(|_| at == 0) {
+            let track = Boxed::new(Rect::new(x, y + 7.0, TEXT, 6.0), mtm);
+            fill(&track, &Color::CONTROL.ns(), 3.0);
+            let done = Boxed::new(Rect::new(0.0, 0.0, TEXT * value, 6.0), mtm);
+            fill(&done, &Color::INK.ns(), 3.0);
+            track.addSubview(&done);
+            view.addSubview(&track);
+            progress = Some(done);
+            y += LINE;
+        }
+    }
+    x += TEXT + PADDING;
+
+    if let Some(width) = buttons.iter().map(|button| button.width()).reduce(f64::max) {
+        let mut y = PADDING + (height - stacked) / 2.0;
+        for button in &buttons {
+            button.setFrame(rect(Rect::new(x, y, width, BUTTON)));
+            view.addSubview(button);
+            y += BUTTON + 8.0;
+        }
+        x += width + PADDING;
+    }
+    view.setFrameSize(CGSize::new(x, height + PADDING * 2.0));
+    fill(&view, &Color::DARK.ns(), PADDING);
+    Made {
+        view,
+        time: None,
+        progress,
+    }
+}
+
+fn thumbnail(image: &CGImage, x: f64, view: &NSView, mtm: MainThreadMarker) -> f64 {
+    #[allow(clippy::cast_precision_loss)]
+    let ratio = CGImage::height(Some(image)) as f64 / CGImage::width(Some(image)).max(1) as f64;
+    // 縦長の範囲では、高さを抑えて中央に置く。
+    let tall = (THUMBNAIL * ratio).round().clamp(40.0, 72.0);
+    let part = NSImageView::initWithFrame(
+        NSImageView::alloc(mtm),
+        rect(Rect::new(x, PADDING, THUMBNAIL, tall)),
+    );
+    let picture = NSImage::initWithCGImage_size(NSImage::alloc(), image, CGSize::new(0.0, 0.0));
+    part.setImage(Some(&picture));
+    part.setImageScaling(NSImageScaling::ScaleProportionallyUpOrDown);
+    fill(&part, &NSColor::blackColor(), RADIUS);
+    if let Some(layer) = part.layer() {
+        layer.setMasksToBounds(true);
+    }
+    view.addSubview(&part);
+    tall
+}

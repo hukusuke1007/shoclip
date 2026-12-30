@@ -1,0 +1,41 @@
+import { Fragment } from "react";
+
+export interface Choice<T extends string> {
+  value: T;
+  text: string;
+  /** 前に区切り線を入れる */
+  isApart?: boolean;
+}
+
+interface Props<T extends string> {
+  id: string;
+  value: T;
+  choices: Choice<T>[];
+  onChange: (value: T) => void;
+}
+
+/** macOS のポップアップボタン。押すと、本物のメニューが開く。 */
+export function Popup<T extends string>({ id, value, choices, onChange }: Props<T>) {
+  return (
+    <span className="popup">
+      <select
+        id={id}
+        value={value}
+        onChange={(event) => {
+          const chosen = choices.find((one) => one.value === event.target.value);
+          if (chosen) onChange(chosen.value);
+        }}
+      >
+        {choices.map((one) => (
+          <Fragment key={one.value}>
+            {one.isApart && <hr />}
+            <option value={one.value}>{one.text}</option>
+          </Fragment>
+        ))}
+      </select>
+      <svg viewBox="0 0 10 14" aria-hidden="true">
+        <path d="M2 5l3-3 3 3M2 9l3 3 3-3" />
+      </svg>
+    </span>
+  );
+}

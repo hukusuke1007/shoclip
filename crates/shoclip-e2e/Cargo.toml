@@ -1,0 +1,17 @@
+[package]
+name = "shoclip-e2e"
+description = "偽の実行部品で、設定と権限の窓を確かめるサーバー。配布しない"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+shoclip-core.workspace = true
+shoclip-service.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true

@@ -1,0 +1,32 @@
+# 開発の手順
+
+## 準備
+
+Rust（`Cargo.toml` の `rust-version` 以上）、Node.js 24、pnpm、Xcode のコマンドラインツールが必要です。
+
+```sh
+pnpm install
+pnpm --filter desktop exec playwright install webkit    # E2E テスト用。1回だけ
+pnpm dev
+```
+
+`pnpm dev` は 1430 と 1431 のポートを使います。画面収録の許可は、起動したターミナルに対して求められます。
+
+## 検査
+
+| コマンド | 内容 |
+| --- | --- |
+| `pnpm check` | 整形、lint、型、clippy、Rust のテスト、E2E テスト。変更を渡す前に必ず通す |
+| `pnpm specs` | `specs/` の TLA+ の仕様。Java が要る。`session.rs` を変えたら動かす |
+| `pnpm deny`、`pnpm audit` | 依存の脆弱性とライセンス |
+| `pnpm run app` | 手元で使う `.app` を作り、動いているものと入れ替える |
+| `pnpm --filter desktop icons` | SVG からアイコンを作り直す |
+
+E2E テストは、設定と許可の窓を、偽の OS をつないだ本物の `Service` で動かします。録画は本物の画面が要るので、[設計の「確かめ方」](docs/DESIGN.md#確かめ方)の手順で確かめます。
+
+## 決まり
+
+- 判断は `shoclip-core` に書き、テストを付ける。macOS に触るコードは `shoclip-mac` に閉じる。
+- React の effect は `src/effects/` の中だけで使う。
+- コメントには、コードから読めない理由だけを書く。検査をコメントで止めない。
+- 録画の試し撮りには自分の画面が映る。リポジトリや Issue に入れない。

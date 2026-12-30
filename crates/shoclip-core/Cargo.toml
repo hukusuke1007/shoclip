@@ -1,0 +1,15 @@
+[package]
+name = "shoclip-core"
+description = "範囲の計算、録画の状態の遷移、設定の型。入出力をしない"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+jiff.workspace = true

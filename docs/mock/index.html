@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShoClip 画面モック</title>
+<style>
+  /* 部品の色と寸法は、macOS 27 の標準の部品に合わせる。
+     赤は「録画している・止める」だけ、青はメニューの選択中と、案内の既定のボタンだけに使う。 */
+  :root {
+    color-scheme: light;
+    --panel: #ffffff;
+    --control: #ebebeb;
+    --control-hover: #dfdfdf;
+    --ink: #1d1d1f;
+    --sub: #636368;
+    --line: #e3e3e5;
+    --action: #0b62d6;
+    --on-action: #ffffff;
+    --rec: #d42a1e;
+    --warn: #b0330f;
+    --edge: rgba(0, 0, 0, .16);
+    --r-window: 12px;
+    --r-control: 6px;
+    --hud: #1c1c1e;
+    --hud-ink: #f6f6f7;
+    --hud-sub: #bcbcc3;
+    --hud-control: #3a3a3e;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --panel: #1e1e1f;
+    --control: #363637;
+    --control-hover: #434345;
+    --ink: #ececee;
+    --sub: #a9a9af;
+    --line: #38383a;
+    --action: #1b69dc;
+    --warn: #ff9f78;
+    --edge: rgba(255, 255, 255, .2);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    display: flex; flex-direction: column;
+    font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    background: #d5d6d8; color: #1c1c1e;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+  button:focus-visible { outline: 3px solid #4b9bff; outline-offset: 2px; }
+  .stage { word-break: auto-phrase; text-wrap: pretty; }
+  p, h1, h2, h3 { margin: 0; font-size: inherit; font-weight: inherit; }
+  svg { display: block; flex: none; }
+
+  /* ── モックの操作欄（製品の一部ではない） ── */
+  .doc { flex: none; padding: 12px 16px; background: #fff; border-bottom: 1px solid #c3c4c7; display: grid; gap: 8px; }
+  .doc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  .pick { display: flex; flex-wrap: wrap; gap: 4px; }
+  .pick button { padding: 4px 12px; border-radius: 6px; color: #4a4a50; white-space: nowrap; }
+  .pick button:hover { background: #eeeef0; }
+  .pick button[aria-pressed="true"] { background: #1c1c1e; color: #fff; }
+  .pick.minor button[aria-pressed="true"] { background: #dedee2; color: #1c1c1e; }
+  .plans button { font-weight: 600; }
+  .push { margin-left: auto; }
+  .note { color: #4a4a50; min-height: 1.45em; }
+  .note b { color: #1c1c1e; font-weight: 600; }
+
+  /* ── 見本のデスクトップ ── */
+  .viewport { flex: 1; min-height: 0; overflow: auto; display: grid; justify-items: center; align-items: start; }
+  .fit { position: relative; }
+  .stage {
+    position: absolute; left: 0; top: 0; width: 1440px; height: 900px; overflow: hidden;
+    transform-origin: 0 0; user-select: none; -webkit-user-select: none; background: #a9c0c4;
+  }
+  .desk, .over { position: absolute; inset: 0; }
+  .wall { position: absolute; inset: 0; width: 1440px; height: 900px; }
+  .bar {
+    position: absolute; inset: 0 0 auto; height: 30px; padding: 0 16px; display: flex; align-items: center; gap: 20px;
+    background: #e9eff0; color: #1c1c1e; font-size: 13px;
+  }
+  :root[data-theme="dark"] .bar { background: #20282b; color: #f2f2f4; }
+  .bar b { font-weight: 600; }
+  .bar .right { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+  .mi { height: 24px; padding: 0 8px; display: flex; align-items: center; gap: 6px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+  .mi:hover, .mi.open { background: rgba(0, 0, 0, .12); }
+  :root[data-theme="dark"] .mi:hover, :root[data-theme="dark"] .mi.open { background: rgba(255, 255, 255, .18); }
+  .mi .sq { width: 10px; height: 10px; border-radius: 2px; background: var(--rec); }
+  :root[data-theme="dark"] .mi .sq { background: #ff6156; }
+  .mi.solid, .mi.solid:hover, :root[data-theme="dark"] .mi.solid { background: var(--rec); color: #fff; font-weight: 600; }
+  .mi.solid .sq, :root[data-theme="dark"] .mi.solid .sq { background: #fff; }
+
+  .win { position: absolute; overflow: hidden; border-radius: 12px; background: #fff; color: #22252a; box-shadow: 0 0 0 1px rgba(0,0,0,.16), 0 18px 44px rgba(0,0,0,.26); }
+  .lights { display: flex; gap: 8px; }
+  .lights i { width: 12px; height: 12px; border-radius: 50%; background: #ec6a5e; }
+  .lights i:nth-child(2) { background: #f4bf4f; } .lights i:nth-child(3) { background: #61c554; }
+  .chrome { height: 44px; padding: 0 16px; display: flex; align-items: center; gap: 24px; background: #eceef0; }
+  .addr { flex: 1; max-width: 420px; padding: 4px 12px; border-radius: 6px; background: #fff; color: #555b63; font-size: 12px; }
+  .shop { padding: 28px 40px; }
+  .shop h2 { font-size: 22px; font-weight: 650; }
+  .shop-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .ship { position: relative; padding: 8px 16px; border-radius: 6px; background: #22624c; color: #fff; font-weight: 600; }
+  .order { display: grid; grid-template-columns: 32px 92px 1fr 120px 88px; align-items: center; height: 52px; border-top: 1px solid #e4e6e9; }
+  .order .box { position: relative; width: 16px; height: 16px; border: 1.5px solid #8b929b; border-radius: 4px; }
+  .order .num, .order .yen { font-variant-numeric: tabular-nums; }
+  .order .num { color: #5d646d; } .order .yen { text-align: right; }
+  .st { position: relative; height: 20px; } .st span { position: absolute; inset: 0 auto auto 0; }
+  .st .wait { color: #93570b; } .st .sent { color: #22624c; }
+  .on { opacity: 0; } .on.box-fill { position: absolute; inset: -1.5px; border-radius: 4px; background: #22624c; }
+  .ptr { position: absolute; left: 0; top: 0; }
+  @keyframes tick { 0%, 27% { opacity: 0; } 28%, 94% { opacity: 1; } 95%, 100% { opacity: 0; } }
+  @keyframes sent { 0%, 59% { opacity: 0; } 60%, 94% { opacity: 1; } 95%, 100% { opacity: 0; } }
+  @keyframes wait { 0%, 59% { opacity: 1; } 60%, 94% { opacity: 0; } 95%, 100% { opacity: 1; } }
+  @keyframes ptr {
+    0%, 6% { transform: translate(430px, 330px); }
+    22%, 34% { transform: translate(50px, 158px); }
+    54%, 80% { transform: translate(684px, 46px); }
+    100% { transform: translate(430px, 330px); }
+  }
+  .tick { animation: tick 6s infinite; } .sent { opacity: 0; animation: sent 6s infinite; } .wait.live { animation: wait 6s infinite; }
+  .ptr { animation: ptr 6s infinite cubic-bezier(.5, 0, .2, 1); }
+
+  .chat { display: flex; flex-direction: column; }
+  .chat .head { height: 44px; padding: 0 16px; display: flex; align-items: center; gap: 16px; background: #eceef0; font-weight: 600; }
+  .talk { flex: 1; min-height: 0; padding: 16px; display: flex; flex-direction: column; justify-content: flex-end; gap: 16px; }
+  .msg { display: grid; grid-template-columns: 32px 1fr; gap: 0 12px; }
+  .face { width: 32px; height: 32px; border-radius: 6px; grid-row: span 2; display: grid; place-items: center; color: #fff; font-weight: 600; }
+  .msg b { font-weight: 600; }
+  .compose { display: block; width: calc(100% - 32px); margin: 0 16px 16px; padding: 12px; border: 1px solid #b4bac1; border-radius: 8px; color: #666d76; cursor: text; }
+  .clip-in { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; color: #22252a; }
+
+  .dock { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: flex; gap: 12px; padding: 8px 12px; border-radius: 20px; background: #dbe5e6; box-shadow: 0 0 0 1px rgba(0,0,0,.12); }
+  :root[data-theme="dark"] .dock { background: #39454a; }
+  .dock i { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; }
+
+  /* ── 範囲 ── */
+  .hole { position: absolute; }
+  .hole.dim { box-shadow: 0 0 0 2000px rgba(10, 14, 18, var(--dim)); }
+  .hole.line { outline: 1.5px solid #fff; }
+  .shade { position: absolute; inset: 0; background: rgba(10, 14, 18, var(--dim)); }
+  .frame { position: absolute; pointer-events: none; }
+  .frame.full { border: 3px solid #ff4a3d; border-radius: 4px; box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+  .frame.thin { border: 1.5px solid #ff4a3d; }
+  .corner { position: absolute; width: 26px; height: 26px; border: 0 solid #ff4a3d; filter: drop-shadow(0 0 1px rgba(0,0,0,.7)); }
+  .cross { position: absolute; width: 29px; height: 29px; margin: -14.5px 0 0 -14.5px; pointer-events: none; }
+  .guide { position: absolute; background: #fff; opacity: .75; pointer-events: none; }
+  .live { cursor: crosshair; } .live.dragging { cursor: none; }
+
+  .size { position: absolute; padding: 4px 8px; border-radius: var(--r-control); background: var(--hud); color: var(--hud-ink); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+  .size.big { padding: 12px 24px; border-radius: var(--r-window); font-size: 40px; line-height: 1.2; }
+  .hint { position: absolute; padding: 8px 12px; border-radius: 8px; background: var(--hud); color: var(--hud-ink); white-space: nowrap; pointer-events: none; }
+  .hint span { color: var(--hud-sub); }
+  .hint.big { padding: 24px 32px; border-radius: var(--r-window); font-size: 20px; text-align: center; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  .hint.big span { font-size: 13px; }
+
+  /* ── 録画中の操作、知らせ（範囲のそばに出る黒い面） ── */
+  .hud { position: absolute; display: flex; align-items: center; gap: 12px; border-radius: var(--r-window); background: var(--hud); color: var(--hud-ink); box-shadow: 0 6px 20px rgba(0,0,0,.35); white-space: nowrap; }
+  .hud.tab { height: 40px; padding: 0 6px 0 16px; }
+  .hud .time { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 40px; }
+  .stop { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 16px 0 12px; border-radius: var(--r-control); background: var(--rec); color: #fff; font-weight: 600; white-space: nowrap; }
+  .stop:hover { background: #b92015; }
+  .stop i { width: 12px; height: 12px; border-radius: 2px; background: #fff; }
+  .stop.alone { position: absolute; box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 4px 12px rgba(0,0,0,.3); }
+  .hud.tab { padding: 0 4px 0 16px; }
+  .hud.dockbar { height: 56px; padding: 0 12px 0 20px; gap: 16px; left: 50%; bottom: 92px; transform: translateX(-50%); }
+  .hud.dockbar .time { font-size: 22px; min-width: 56px; }
+  .hud.dockbar .stop { height: 36px; font-size: 15px; }
+  .hud.done { padding: 12px 16px 12px 12px; }
+  .hud .sub { color: var(--hud-sub); }
+
+  .thumb { position: relative; overflow: hidden; flex: none; border-radius: var(--r-control); background: #000; box-shadow: 0 0 0 1px var(--edge); }
+  .thumb > div { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; transform-origin: 0 0; pointer-events: none; }
+  .say { display: grid; gap: 4px; min-width: 0; }
+  .say strong { font-weight: 600; }
+  .sub { color: var(--sub); }
+  .file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta { display: flex; gap: 12px; }
+  .prog { height: 6px; border-radius: 3px; background: var(--control); overflow: hidden; margin: 6px 0; }
+  .prog i { display: block; height: 100%; width: 62%; background: var(--ink); }
+  .hud .prog { background: var(--hud-control); } .hud .prog i { background: var(--hud-ink); }
+
+  /* ── 窓、メニュー、部品 ── */
+  .panel { position: absolute; background: var(--panel); color: var(--ink); border-radius: var(--r-window); box-shadow: 0 0 0 1px var(--edge), 0 16px 40px rgba(0,0,0,.28); }
+  .btn, .ctl { display: inline-flex; align-items: center; justify-content: center; height: 24px; padding: 0 12px; border-radius: var(--r-control); background: var(--control); color: var(--ink); font-weight: 500; white-space: nowrap; }
+  .btn:hover, .ctl:hover { background: var(--control-hover); }
+  .btn.main { background: var(--action); color: var(--on-action); }
+  .hud .btn { background: var(--hud-control); color: var(--hud-ink); }
+  .ctl { gap: 16px; } .ctl svg { margin-right: -4px; }
+  .ctl .file { max-width: 220px; }
+  .ctl.wait { outline: 3px solid #7db0f5; }
+  .ctl.bad { outline: 2px solid var(--warn); }
+  .warn { color: var(--warn); }
+  .btns { display: flex; justify-content: flex-end; gap: 8px; }
+
+  .menu { padding: 6px; width: 264px; }
+  .menu button, .menu .off { display: flex; align-items: center; gap: 12px; width: 100%; height: 24px; padding: 0 12px; border-radius: var(--r-control); white-space: nowrap; }
+  .menu .key { margin-left: auto; color: var(--sub); display: flex; align-items: center; gap: 8px; }
+  .menu button:hover, .menu button.open { background: var(--action); color: var(--on-action); }
+  .menu button:hover .key, .menu button.open .key { color: inherit; }
+  .menu .off { color: var(--sub); }
+  .menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 12px; }
+  .menu .clip { height: 40px; } .menu .clip .thumb { border-radius: 3px; }
+  .menu.list { width: max-content; min-width: 100%; z-index: 2; }
+  .menu.list button { padding: 0 16px 0 28px; position: relative; font-weight: 400; }
+  .menu.list button > svg { position: absolute; left: 8px; }
+  .with-list { position: relative; display: inline-flex; }
+
+  .title { height: 32px; padding: 0 9px; display: flex; align-items: center; gap: 16px; font-weight: 700; border-bottom: 1px solid var(--line); }
+  .title .lights i { width: 14px; height: 14px; } .title .lights i + i { background: var(--control-hover); }
+  .form { padding: 20px 24px 24px; display: grid; grid-template-columns: 152px 1fr; gap: 8px; align-items: center; justify-items: start; }
+  .form > .lab { justify-self: end; }
+  .form > .warn { grid-column: 2; }
+  .form > .check { grid-column: 2; display: flex; align-items: center; gap: 8px; height: 24px; margin-top: 8px; }
+  .check i { width: 16px; height: 16px; border-radius: 4px; display: grid; place-items: center; background: var(--control-hover); }
+  .check[aria-checked="true"] i { background: var(--action); color: var(--on-action); }
+  .sentence { padding: 24px 28px 28px; font-size: 17px; line-height: 40px; }
+  .sentence .ctl { height: 28px; font-size: 17px; margin: 0 4px; vertical-align: middle; padding: 0 10px; gap: 8px; }
+  .sentence .file { max-width: 160px; } .sentence .with-list { vertical-align: middle; } .sentence .menu { font-size: 13px; line-height: 1.45; }
+  .sentence .warn { font-size: 13px; line-height: 1.45; margin-top: 12px; }
+  .keys { padding: 20px 24px 24px; display: grid; gap: 16px; justify-items: center; }
+
+  .note-pop { word-break: normal; width: 344px; padding: 12px; display: grid; gap: 12px; }
+  .note-pop .row { display: flex; gap: 12px; }
+  .card { width: 368px; right: 16px; bottom: 16px; padding: 8px; display: grid; gap: 12px; cursor: grab; }
+  .card .foot { padding: 0 4px 4px 8px; display: flex; align-items: end; gap: 12px; } .card .say, .note-pop .say { flex: 1; }
+  .play::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #1c1c1e; transform-origin: 0 0; animation: run 6s linear infinite; }
+  @keyframes run { from { transform: scaleX(0); } }
+  .ask { width: 400px; padding: 24px; display: grid; gap: 20px; left: 520px; top: 300px; }
+  .ask .say { gap: 8px; } .ask strong { font-size: 15px; }
+  .app-icon { width: 56px; height: 56px; border-radius: 14px; background: #1c1c1e; color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 1px var(--edge); }
+
+  .items { position: absolute; right: 2px; top: 216px; width: 112px; display: grid; gap: 20px; justify-items: center; font-size: 11px; line-height: 1.35; text-align: center; color: #fff; }
+  .items > div { display: grid; gap: 6px; justify-items: center; word-break: break-all; }
+  .items span.nm { padding: 1px 4px; border-radius: 4px; background: #2f5557; }
+  .items .new .nm { background: var(--action); }
+
+  .measure .desk > :not(.bar), .measure .thumb > div { display: none; }
+  @media (prefers-reduced-motion: reduce) { *, *::after { animation-play-state: paused !important; } }
+</style>
+</head>
+<body>
+<header class="doc" id="doc"></header>
+<main class="viewport" id="viewport"><div class="fit" id="fit"><div class="stage" id="stage"><div class="desk" id="desk"></div><div class="over" id="over"></div></div></div></main>
+
+<script>
+/* ───────── 案と画面 ───────── */
+const PLANS = {
+  a: { name: "A 範囲のそば", why: "<b>目を動かさずに済むこと</b>を優先。停止ボタンも結果も、引いた範囲のすぐ下に出す。設定は標準の小さな窓。" },
+  b: { name: "B メニューバー", why: "<b>画面と窓を増やさないこと</b>を優先。画面には四隅の印と停止ボタンだけ。設定の窓を作らず、メニューの中で直接変える。" },
+  c: { name: "C 決まった場所", why: "<b>いつも同じ場所にあること</b>を優先。停止ボタンは必ず画面の下中央、結果は必ず右下で再生。設定は、動きを1つの文にして、語を選び直す。" },
+};
+const SCREENS = {
+  select: ["範囲選択", { before: "引く前", drag: "引いている間" }, "見本の画面の上で、実際にドラッグできます。離すと録画が始まります。"],
+  rec: ["録画中", { on: "範囲", full: "画面いっぱい" }, "赤い停止ボタン、メニューバーの時間、⇧⌘6 のどれでも止まります。枠とボタンは動画に映しません。"],
+  done: ["止めた直後", { mp4: "MP4", pasted: "貼ったところ", gif: "GIF に変換中", fail: "保存できない" }, "動画はデスクトップにも現れます。チャットの入力欄を押すか ⌘V で貼れます。実物の知らせは6秒で消えます（モックでは残します）。"],
+  menu: ["メニュー", { open: "開いた", closed: "閉じている", none: "まだ動画がない" }, "メニューバーの右側にあるクリップの印が ShoClip です。Dock には出ません。"],
+  settings: ["設定", { base: "通常", dest: "保存先を選ぶ", key: "キーの入力待ち", clash: "使えないキー" }, "灰色の部品を押すと選び直せます。保存先の初めの値はデスクトップです。変えるとすぐに反映されます。"],
+  perm: ["権限の案内", { no: "許可がない", yes: "許可したあと" }, "許可がないままショートカットを押したときに、範囲選択の代わりに出します。"],
+};
+const REGION = { x: 98, y: 132, w: 760, h: 416 };
+const FULL = { x: 0, y: 30, w: 1440, h: 870 };
+const FILE = "ShoClip 2026-12-30 14.32.08";
+const s = { dest: "デスクトップ", login: false, open: "", plan: "a", screen: "select", sub: "drag", theme: "light", real: false, fmt: "MP4", fps: { MP4: 30, GIF: 20 }, region: { ...REGION }, cur: null, drag: null, sec: 12 };
+
+/* ───────── アイコン（線の太さ 1.5 で揃える） ───────── */
+const svg = (body, w = 20, h = 17) => `<svg width="${w}" height="${h}" viewBox="0 0 20 17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+/* 1本の針金を曲げたクリップを、横長の画面の形にしたもの */
+const CLIP = '<path d="M14 6.5H6.5A1.5 1.5 0 0 0 5 8v1a1.5 1.5 0 0 0 1.5 1.5H15a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10"/>';
+const CHECK = '<path d="M4 9l4 4 8-9"/>';
+const icon = () => svg(CLIP);
+const mark = (d, bg) => `<i style="background:${bg}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg></i>`;
+
+/* ───────── 見本の壁紙と窓 ───────── */
+const WALL = `<svg class="wall" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+  <rect width="1440" height="900" fill="#b9cfd2"/><circle cx="1130" cy="640" r="58" fill="#f3e6c4"/>
+  <path d="M0 610 180 540 330 600 520 470 700 590 880 520 1080 620 1260 540 1440 610V900H0Z" fill="#8fb0b3"/>
+  <path d="M0 700 160 650 380 710 600 620 820 720 1040 670 1240 730 1440 680V900H0Z" fill="#5f8a8c"/>
+  <path d="M0 800 240 750 480 800 760 740 1020 810 1260 770 1440 800V900H0Z" fill="#34605f"/></svg>`;
+const ORDERS = [["#1048", "竹の水切りかご", 0, "3,200"], ["#1047", "真鍮のしおり 3本組", 2, "1,650"], ["#1046", "帆布のエプロン（生成り）", 1, "6,800"], ["#1045", "手ぬぐい 青海波", 1, "1,100"], ["#1044", "木の計量スプーン", 1, "2,400"], ["#1043", "和紙のランプシェード 大", 1, "12,900"]];
+const shopWindow = () => `<div class="win" style="left:78px;top:76px;width:800px;height:540px">
+  <div class="chrome"><div class="lights"><i></i><i></i><i></i></div><div class="addr">localhost:3000/orders</div></div>
+  <div style="position:relative"><div class="shop"><div class="shop-head"><h2>注文</h2><span class="ship">発送済みにする</span></div>
+  ${ORDERS.map(([no, name, k, yen]) => `<div class="order"><span class="box">${k === 2 ? '<i class="on box-fill tick"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.500l3 3 5-7"/></svg></i>' : ""}</span><span class="num">${no}</span><span>${name}</span><span class="st">${k === 1 ? '<span class="sent-fixed" style="color:#22624c">発送済み</span>' : k === 2 ? '<span class="wait live">準備中</span><span class="sent">発送済み</span>' : '<span class="wait">準備中</span>'}</span><span class="yen">${yen}円</span></div>`).join("")}
+  </div><svg class="ptr" width="18" height="24" viewBox="0 0 18 24"><path d="M2 2v17l4.5-4 3 7 3-1.300-3-6.700H16Z" fill="#111" stroke="#fff" stroke-width="1.500"/></svg></div></div>`;
+const chatWindow = (pasted) => `<div class="win chat" style="left:900px;top:92px;width:424px;height:440px">
+  <div class="head"><div class="lights"><i></i><i></i><i></i></div>注文画面の改修</div>
+  <div class="talk">
+    <div class="msg"><span class="face" style="background:#8a5a2b">森</span><b>森</b><span>まとめて発送済みにすると、一覧の表示が変わらないことがあります。</span></div>
+    <div class="msg"><span class="face" style="background:#2f5f86">原</span><b>原</b><span>直しました。動きを撮って貼りますね。</span></div>
+  </div>
+  <button class="compose" data-act="paste">${pasted ? `<span class="clip-in">${thumb(s.region, 112)}<span class="say"><span>${FILE}.${s.fmt.toLowerCase()}</span><span style="color:#5d646d">2.4 MB</span></span></span>` : ""}メッセージを入力</button></div>`;
+const DOCK = `<div class="dock" aria-hidden="true">${[
+  ['<path d="M4 7h6l2 2h8v10H4Z"/>', "#3f7fb5"], ['<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/>', "#4b6f7d"],
+  ['<path d="M4 6h16v10H11l-4 4v-4H4Z"/>', "#7a5a86"], ['<path d="M5 8l4 4-4 4M12 17h7"/>', "#2c2f33"],
+  ['<path d="M6 4h12v16H6ZM9 9h6M9 13h6"/>', "#b0762c"], ['<path d="M9 18V6l9-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="16" cy="16" r="2"/>', "#a8443c"]].map(([d, c]) => mark(d, c)).join("")}</div>`;
+
+/** デスクトップの項目。録画を止めると、保存した動画がここに現れる */
+const items = (isNew) => `<div class="items" aria-hidden="true"><div><svg width="56" height="44" viewBox="0 0 56 44"><path d="M2 8a5 5 0 0 1 5-5h13l5 6h24a5 5 0 0 1 5 5v22a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5Z" fill="#6fb3dd"/><path d="M2 16h52v20a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5Z" fill="#8cc8ea"/></svg><span class="nm">資料</span></div>
+  ${isNew ? `<div class="new">${thumb(s.region, 64)}<span class="nm">${FILE.replaceAll(" ", "<br>")}.${s.fmt.toLowerCase()}</span></div>` : ""}</div>`;
+const windows = () => WALL + shopWindow() + chatWindow(false) + DOCK;
+/** 範囲に映っているものを、そのまま縮めて見せる */
+const thumb = (r, w, cls = "") => {
+  const k = w / r.w, h = Math.min(Math.round(r.h * k), Math.round(w * .75));
+  return `<span class="thumb ${cls}" style="display:block;width:${w}px;height:${h}px"><div aria-hidden="true" style="transform:scale(${k}) translate(${-r.x}px,${-r.y}px)">${windows().replaceAll('<button class="compose" data-act="paste">', '<span class="compose">').replaceAll("</button>", "</span>")}</div></span>`;
+};
+
+const BIGCLIP = `<span class="app-icon">${svg(CLIP, 36, 31)}</span>`;
+const clock = (n) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
+const menubar = () => {
+  const rec = s.screen === "rec", done = s.screen === "done" && s.sub !== "fail" && s.sub !== "gif";
+  const inner = rec ? `<i class="sq"></i><span data-time>${clock(s.sec)}</span>` : done && s.plan === "b" ? svg(CHECK) : icon();
+  const open = (s.screen === "menu" && s.sub !== "closed") || (s.plan === "b" && s.screen === "settings" && ["base", "dest"].includes(s.sub)) || (s.plan === "b" && ["done", "perm"].includes(s.screen));
+  return `<div class="bar"><b>ブラウザ</b><span>ファイル</span><span>編集</span><span>表示</span><span>ウインドウ</span><div class="right">
+    <button class="mi ${open ? "open" : ""} ${rec && s.plan === "b" ? "solid" : ""}" id="mi" data-act="mi" data-k="mi" title="${rec ? "クリックで停止" : "ShoClip"}" aria-label="${rec ? "録画を停止" : "ShoClip のメニュー"}">${inner}</button>
+    <svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 5a10 10 0 0 1 14 0M5 8.500a6 6 0 0 1 8 0"/><circle cx="9" cy="11.500" r=".8" fill="currentColor"/></svg>
+    <svg width="26" height="13" viewBox="0 0 26 13" fill="none" stroke="currentColor" stroke-width="1.200"><rect x="1" y="1" width="21" height="11" rx="3"/><rect x="3" y="3" width="14" height="7" rx="1.500" fill="currentColor" stroke="none"/><path d="M24 5v3"/></svg>
+    <span>12月30日(水) 14:32</span></div></div>`;
+};
+
+/* ───────── 範囲を選んでいる間 ───────── */
+const box = (r, pad = 0) => `left:${r.x - pad}px;top:${r.y - pad}px;width:${r.w + pad * 2}px;height:${r.h + pad * 2}px`;
+const sizeText = (r) => `${Math.round(r.w)} × ${Math.round(r.h)}`;
+const cross = (x, y) => `<svg class="cross" style="left:${x}px;top:${y}px" viewBox="0 0 29 29" fill="none"><path d="M14.500 1v27M1 14.500h27" stroke="#000" stroke-opacity=".55" stroke-width="3.500"/><path d="M14.500 1v27M1 14.500h27" stroke="#fff" stroke-width="1.500"/></svg>`;
+const DIM = { a: .42, b: .24, c: .6 };
+function select() {
+  const dim = `--dim:${DIM[s.plan]}`;
+  if (s.sub === "before") {
+    const { x, y } = s.cur ?? { x: 560, y: 660 };
+    const text = "ドラッグして離すと、録画が始まる";
+    const near = `left:${x > 1140 ? x - 280 : x + 20}px;top:${y > 810 ? y - 76 : y + 20}px`;
+    return `<div class="shade" style="${dim}"></div>` + (s.plan === "b" ? guides(x, y) : "") + cross(x, y) +
+      (s.plan === "c" ? `<div class="hint big">${text}<br><span>Esc で取り消し</span></div>` : `<div class="hint" style="${near}">${text}<br><span>Esc で取り消し</span></div>`);
+  }
+  const r = s.region, { x, y } = s.cur ?? { x: r.x + r.w, y: r.y + r.h };
+  let label;
+  if (s.plan === "a") label = `<div class="size" style="left:${x > 1320 ? x - 112 : x + 16}px;top:${y > 850 ? y - 44 : y + 16}px">${sizeText(r)}</div>`;
+  if (s.plan === "b") label = `<div class="size" style="left:${Math.min(r.x, 1330)}px;top:${r.y < 40 ? r.y + 8 : r.y - 36}px">${sizeText(r)}</div>`;
+  if (s.plan === "c") {
+    const small = r.w < 320 || r.h < 110;
+    const cx = Math.max(150, Math.min(1290, r.x + r.w / 2));
+    const cy = small ? (r.y + r.h > 810 ? r.y - 50 : r.y + r.h + 50) : r.y + r.h / 2;
+    label = `<div class="size big" style="left:${cx}px;top:${cy}px;transform:translate(-50%,-50%)">${sizeText(r)}</div>`;
+  }
+  return `<div class="hole dim line" style="${box(r)};${dim}"></div>` + (s.plan === "b" ? guides(x, y) : "") + label + cross(x, y);
+}
+const guides = (x, y) => `<i class="guide" style="left:0;right:0;top:${y}px;height:1px"></i><i class="guide" style="top:0;bottom:0;left:${x}px;width:1px"></i>`;
+
+/* ───────── 録画中 ───────── */
+const KEY = "⇧⌘6";
+/** 範囲のすぐ下。下に空きがなければ上、上もなければ範囲の内側 */
+const beside = (r, h) => {
+  const right = Math.max(16, Math.min(1440 - (r.x + r.w), 1440 - 480));
+  const top = r.y + r.h + 12 + h <= 892 ? r.y + r.h + 12 : r.y - 12 - h >= 36 ? r.y - 12 - h : r.y + r.h - h - 20;
+  return `right:${right}px;top:${top}px`;
+};
+const stopBtn = (style) => `<button class="stop ${style ? "alone" : ""}" style="${style ?? ""}" data-act="stop" data-k="stop"><i></i>停止</button>`;
+function rec() {
+  const r = s.region, isFull = s.sub === "full", time = `<span class="time" data-time>${clock(s.sec)}</span>`;
+  if (s.plan === "a") return `<div class="frame full" style="${box(r, isFull ? 0 : 4)}"></div>
+    <div class="hud tab" style="${beside(r, 40)}">${time}<span class="sub">${KEY}</span>${stopBtn()}</div>`;
+  if (s.plan === "b") {
+    const p = isFull ? 0 : 5, L = r.x - p, T = r.y - p, R = r.x + r.w + p - 26, B = r.y + r.h + p - 26;
+    /* 範囲の右上の外。上に空きがなければ下、下もなければ範囲の内側 */
+    const top = r.y - 44 >= 36 ? r.y - 44 : r.y + r.h + 44 <= 892 ? r.y + r.h + 12 : r.y + 16;
+    const right = Math.min(1440 - 104, Math.max(isFull ? 20 : 8, 1440 - (r.x + r.w)));
+    return [[L, T, "3px 0 0 3px"], [R, T, "3px 3px 0 0"], [L, B, "0 0 3px 3px"], [R, B, "0 3px 3px 0"]]
+      .map(([x, y, w]) => `<i class="corner" style="left:${x}px;top:${y}px;border-width:${w}"></i>`).join("") + stopBtn(`right:${right}px;top:${top}px`);
+  }
+  return `<div class="hole" style="left:0;top:30px;width:1440px;height:870px;overflow:hidden;pointer-events:none"><div class="hole dim" style="${box({ ...r, y: r.y - 30 })};--dim:.34"></div></div>
+    <div class="frame thin" style="${box(r, isFull ? 0 : 1.5)}"></div>
+    <div class="hud dockbar">${time}<span class="sub">${KEY}</span>${stopBtn()}</div>`;
+}
+
+/* ───────── 止めた直後 ───────── */
+const ext = () => (s.sub === "gif" ? "gif" : s.fmt.toLowerCase());
+const DONE = {
+  ok: () => `<strong>クリップボードに入りました</strong><span>「${s.dest}」に保存しました</span>`,
+  gif: () => `<strong>GIF に変換中</strong><div class="prog"><i></i></div><span>終わるとクリップボードに入ります</span>`,
+  fail: () => `<strong>保存できませんでした</strong><span>「${s.dest}」に書き込めません。録画は残っています。</span>`,
+};
+const saved = () => `<span class="sub file">${FILE}.${ext()}</span>`;
+function done() {
+  const kind = s.sub === "gif" ? "gif" : s.sub === "fail" ? "fail" : "ok", r = s.region;
+  const act = { ok: `<button class="btn" data-k="d1">Finder で表示</button>`, gif: "", fail: `<button class="btn" data-k="d1">別の場所に保存…</button>` }[kind];
+  const text = (w) => `<div class="say" ${w ? `style="width:${w}px;white-space:normal"` : ""}>${DONE[kind]()}${kind === "fail" ? "" : saved()}</div>`;
+  if (s.plan === "a") return `<div class="hud done" style="${beside(r, 90)}">${thumb(r, 112)}${text(kind === "fail" ? 280 : 224)}${act}</div>`;
+  if (s.plan === "b") return `<div class="panel note-pop" data-under><div class="row">${thumb(r, 96)}${text()}</div>${act ? `<div class="btns">${act}</div>` : ""}</div>`;
+  return `<div class="panel card">${thumb(r, 352, "play")}<div class="foot">${text()}${kind === "fail" ? "" : act}</div>${kind === "fail" ? `<div class="btns" style="padding:0 4px 4px">${act}</div>` : ""}</div>`;
+}
+
+/* ───────── 選択肢（メニューと設定で同じものを使う） ───────── */
+const OPTS = {
+  fmt: { name: "形式", list: () => ["MP4", "GIF"], now: () => s.fmt },
+  fps: { name: "フレームレート", list: () => (s.fmt === "GIF" ? [10, 20] : [15, 30, 60]).map((n) => `${n} fps`), now: () => `${s.fps[s.fmt]} fps` },
+  dest: { name: "保存先", list: () => [...new Set(["デスクトップ", "ムービー", "ダウンロード", s.dest]), "", "その他…"], now: () => s.dest },
+};
+const TICK = `<svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 7l3 3 5-7"/></svg>`;
+const UPDOWN = `<svg width="10" height="14" viewBox="0 0 10 14" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5l3-3 3 3M2 9l3 3 3-3"/></svg>`;
+const RIGHT = `<svg width="7" height="12" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1.500l4.500 4.500L1 10.500"/></svg>`;
+const listOf = (k, style) => `<div class="panel menu list" role="menu" style="${style}">${OPTS[k].list().map((v) => v === "" ? "<hr>" : `<button role="menuitemradio" aria-checked="${v === OPTS[k].now()}" data-act="set" data-name="${k}" data-v="${v}" data-k="${k}-${v}">${v === OPTS[k].now() ? TICK : ""}${v}</button>`).join("")}</div>`;
+/** ポップアップボタン。開くと、今の値がボタンの位置に重なる（macOS の標準と同じ） */
+const popup = (k) => {
+  const at = OPTS[k].list().indexOf(OPTS[k].now());
+  return `<span class="with-list"><button class="ctl" data-act="pop" data-name="${k}" data-k="${k}" aria-haspopup="menu" aria-label="${OPTS[k].name} ${OPTS[k].now()}"><span class="file">${OPTS[k].now()}</span>${UPDOWN}</button>${s.open === k ? listOf(k, `left:-16px;top:${-6 - at * 24}px`) : ""}</span>`;
+};
+const keyBtn = () => s.sub === "key" ? `<button class="ctl wait" data-act="key" data-k="key">キーを押してください</button>` : `<button class="ctl ${s.sub === "clash" ? "bad" : ""}" data-act="key" data-k="key">${s.sub === "clash" ? "⇧⌘5" : KEY}</button>`;
+const keyNote = () => s.sub === "clash" ? `<div class="warn">macOS の録画が使っているキーです</div>` : "";
+
+/* ───────── メニュー ───────── */
+const CHATR = { x: 900, y: 268, w: 424, h: 264 }, TABLE = { x: 118, y: 200, w: 560, h: 340 };
+const START = `<button data-act="start" data-k="m1">範囲を録画<span class="key">${KEY}</span></button><hr>`;
+const QUIT = `<button data-k="m5">ShoClip を終了<span class="key">⌘Q</span></button>`;
+const SETTINGS = `<button data-act="settings" data-k="m4">設定…<span class="key">⌘,</span></button>`;
+function menu() {
+  if (s.sub === "closed") return "";
+  const none = s.sub === "none", empty = `<div class="off">まだ動画がありません</div><hr>`;
+  if (s.plan === "a") return `<div class="panel menu" data-under>${START}
+    ${none ? empty : `<button data-k="m2">前回の動画をコピー</button><button data-k="m3">前回の動画を Finder で表示</button><hr>`}${SETTINGS}${QUIT}</div>`;
+  if (s.plan === "b") {
+    const order = ["fmt", "fps", "dest"], i = order.indexOf(s.open);
+    const row = (k) => `<button data-act="pop" data-name="${k}" data-k="${k}" class="${s.open === k ? "open" : ""}" aria-haspopup="menu">${OPTS[k].name}<span class="key">${OPTS[k].now()}${RIGHT}</span></button>`;
+    return `<div class="panel menu" style="width:296px" data-under>${START}
+      ${none ? empty : `<button data-k="m2">前回の動画をコピー</button><hr>`}${order.map(row).join("")}
+      <button data-act="key" data-k="key">ショートカットを変更…</button><hr>${QUIT}
+      ${i >= 0 ? listOf(s.open, `min-width:160px;right:290px;top:${37 + 37 + i * 24}px`) : ""}</div>`;
+  }
+  const clip = (r, when, size) => `<button class="clip" data-k="c${when}">${thumb(r, 52)}${when}<span class="key">${size}</span></button>`;
+  return `<div class="panel menu" data-under>${START}
+    ${none ? empty : `<div class="off">最近の動画をコピー</div>${clip(REGION, "今日 14:32", "2.4 MB")}${clip(CHATR, "今日 11:05", "0.9 MB")}${clip(TABLE, "昨日 18:40", "5.1 MB")}<hr>`}${SETTINGS}${QUIT}</div>`;
+}
+
+/* ───────── 設定 ───────── */
+const titleBar = (text) => `<div class="title"><div class="lights"><i></i><i></i><i></i></div>${text}</div>`;
+function settings() {
+  if (s.plan === "a") return `<div class="panel" style="left:510px;top:270px;width:420px">${titleBar("ShoClip の設定")}<div class="form">
+    <span class="lab">形式</span>${popup("fmt")}<span class="lab">フレームレート</span>${popup("fps")}
+    <span class="lab">保存先</span>${popup("dest")}<span class="lab">ショートカット</span>${keyBtn()}${keyNote()}
+    <button class="check" role="checkbox" aria-checked="${s.login}" data-act="login" data-k="login"><i>${s.login ? TICK : ""}</i>ログイン時に開く</button></div></div>`;
+  if (s.plan === "b") {
+    if (s.sub !== "key" && s.sub !== "clash") return menu();
+    return `<div class="panel" style="left:570px;top:300px;width:300px">${titleBar("ショートカット")}<div class="keys">${keyBtn()}${keyNote()}</div></div>`;
+  }
+  return `<div class="panel" style="left:530px;top:270px;width:380px">${titleBar("ShoClip の設定")}<div class="sentence">${keyBtn()}で範囲を選んで撮り、<br>${popup("fps")}の${popup("fmt")}で、<br>${popup("dest")}に保存する。${keyNote()}</div></div>`;
+}
+
+/* ───────── 権限 ───────── */
+function perm() {
+  const yes = s.sub === "yes";
+  const head = yes ? "ShoClip を開き直してください" : "画面収録を許可してください";
+  const text = yes ? "許可は、開き直した後から効きます。" : "システム設定の「画面収録とシステムオーディオ録音」で、ShoClip をオンにします。撮った動画を外へ送ることはありません。";
+  const btns = `<div class="btns"><button class="btn" data-act="idle" data-k="q2">あとで</button>${yes ? `<button class="btn main" data-act="start" data-k="q1">開き直す</button>` : `<button class="btn main" data-act="allow" data-k="q1">システム設定を開く</button>`}</div>`;
+  const say = `<div class="say"><strong>${head}</strong><span>${text}</span></div>`;
+  return s.plan === "b" ? `<div class="panel note-pop" style="padding:16px;gap:16px" data-under>${say}${btns}</div>` : `<div class="panel ask">${BIGCLIP}${say}${btns}</div>`;
+}
+
+/* ───────── 描く ───────── */
+const $ = (id) => document.getElementById(id);
+const VIEW = { select, rec, done, menu, settings, perm };
+let deskKey = "";
+function draw() {
+  document.documentElement.dataset.theme = s.theme;
+  const focus = document.activeElement?.dataset?.k;
+  const pasted = s.screen === "done" && s.sub === "pasted";
+  const key = [s.screen, s.sub, s.plan, s.fmt, s.dest].join();
+  if (key !== deskKey) { const isSaved = s.screen === "done" && ["mp4", "pasted"].includes(s.sub) && s.dest === "デスクトップ";
+    $("desk").innerHTML = WALL + items(isSaved) + shopWindow() + chatWindow(pasted) + DOCK + menubar(); deskKey = key; }
+  $("over").innerHTML = pasted ? "" : VIEW[s.screen]();
+  $("over").style.pointerEvents = s.screen === "select" ? "" : "none";
+  for (const el of $("over").querySelectorAll(".panel, .hud, .stop")) el.style.pointerEvents = "auto";
+  const under = $("over").querySelector("[data-under]");
+  if (under) { const mi = $("mi"); const mid = mi.offsetLeft + mi.offsetWidth / 2; under.style.top = "36px"; under.style.left = Math.min(mid - under.offsetWidth / 2, 1432 - under.offsetWidth) + "px"; }
+  $("stage").className = "stage" + (s.screen === "select" ? " live" : "") + (s.drag || s.cur ? " dragging" : "");
+  if (focus) document.querySelector(`[data-k="${focus}"]`)?.focus();
+}
+function bar() {
+  const btn = (act, v, text, on) => `<button data-doc="${act}" data-v="${v}" aria-pressed="${on}">${text}</button>`;
+  const [, subs, tip] = SCREENS[s.screen];
+  $("doc").innerHTML = `<div class="doc-row"><div class="pick plans">${Object.entries(PLANS).map(([k, p]) => btn("plan", k, p.name, k === s.plan)).join("")}</div>
+      <div class="pick">${Object.entries(SCREENS).map(([k, [n]]) => btn("screen", k, n, k === s.screen)).join("")}</div>
+      <div class="pick minor push">${btn("theme", "", "ダーク", s.theme === "dark")}${btn("real", "", "原寸", s.real)}</div></div>
+    <div class="doc-row"><div class="pick minor">${Object.entries(subs).map(([k, n]) => btn("sub", k, n, k === s.sub)).join("")}</div><span class="note">${tip}</span></div>
+    <p class="note">${PLANS[s.plan].why}</p>`;
+}
+function fit() {
+  const v = $("viewport"), k = s.real ? 1 : Math.min(v.clientWidth / 1440, v.clientHeight / 900);
+  s.k = k; $("stage").style.transform = `scale(${k})`; $("fit").style.width = 1440 * k + "px"; $("fit").style.height = 900 * k + "px";
+}
+function go(screen, sub, keep) {
+  s.screen = screen; s.sub = sub in SCREENS[screen][1] ? sub : Object.keys(SCREENS[screen][1])[0];
+  if (!keep) { s.region = { ...(screen === "rec" && s.sub === "full" ? FULL : REGION) }; s.sec = 12; s.held = screen === "rec"; }
+  s.cur = null; s.drag = null;
+  s.open = screen !== "settings" ? "" : s.sub === "dest" ? "dest" : s.sub === "base" && s.plan === "b" ? "fmt" : "";
+  history.replaceState(null, "", `#${s.plan}/${s.screen}/${s.sub}${s.theme === "dark" ? "/dark" : ""}`);
+  bar(); draw(); fit();
+}
+const stop = () => go("done", s.fmt === "GIF" ? "gif" : "mp4", true);
+
+/* ───────── 操作 ───────── */
+$("doc").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-doc]"); if (!b) return;
+  const { doc, v } = b.dataset;
+  if (doc === "plan") { s.plan = v; go(s.screen, s.sub); }
+  if (doc === "screen") go(v, v === "select" ? "drag" : "");
+  if (doc === "sub") go(s.screen, v);
+  if (doc === "theme") { s.theme = s.theme === "dark" ? "light" : "dark"; go(s.screen, s.sub, true); }
+  if (doc === "real") { s.real = !s.real; bar(); fit(); }
+});
+$("stage").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]"); if (!b || s.screen === "select") return;
+  const { act, name, v } = b.dataset;
+  if (act === "mi") s.screen === "rec" ? stop() : go("menu", s.screen === "menu" && s.sub !== "closed" ? "closed" : "open");
+  if (act === "stop") stop();
+  if (act === "start") go("select", "before");
+  if (act === "settings") go("settings", "base");
+  if (act === "key") go("settings", "key");
+  if (act === "allow") go("perm", "yes");
+  if (act === "idle") go("menu", "closed");
+  if (act === "paste" && s.screen === "done" && s.sub !== "fail") go("done", "pasted", true);
+  if (act === "login") { s.login = !s.login; draw(); }
+  if (act === "pop") { s.open = s.open === name ? "" : name; draw(); }
+  if (act === "set") {
+    if (name === "fmt") s.fmt = v;
+    if (name === "fps") s.fps[s.fmt] = parseInt(v, 10);
+    if (name === "dest") s.dest = v === "その他…" ? "不具合の報告に貼る録画" : v; /* 実物では、フォルダを選ぶ窓が開く */
+    s.open = ""; draw(); document.querySelector(`[data-k="${name}"]`)?.focus();
+  }
+});
+/* 開いた選択肢の外を押したら閉じる */
+$("stage").addEventListener("click", (e) => { if (s.open && !e.target.closest("[data-act]")) { s.open = ""; draw(); } });
+/* B のメニューは、載せるだけで中が開く */
+$("stage").addEventListener("mouseover", (e) => {
+  const b = e.target.closest('.menu > [data-act="pop"]'); if (b && s.open !== b.dataset.name) { s.open = b.dataset.name; draw(); }
+});
+const at = (e) => { const r = $("stage").getBoundingClientRect(); return { x: Math.max(0, Math.min(1440, (e.clientX - r.left) / s.k)), y: Math.max(0, Math.min(900, (e.clientY - r.top) / s.k)) }; };
+$("stage").addEventListener("pointerdown", (e) => {
+  if (s.screen !== "select") return;
+  e.preventDefault(); $("stage").setPointerCapture(e.pointerId);
+  const p = at(e); s.drag = p; s.cur = p; s.region = { ...p, w: 0, h: 0 }; s.sub = "drag"; draw();
+});
+$("stage").addEventListener("pointermove", (e) => {
+  if (s.screen !== "select" || (s.sub === "drag" && !s.drag)) return;
+  const p = at(e); s.cur = p;
+  if (s.drag) s.region = { x: Math.min(p.x, s.drag.x), y: Math.min(p.y, s.drag.y), w: Math.abs(p.x - s.drag.x), h: Math.abs(p.y - s.drag.y) };
+  draw();
+});
+$("stage").addEventListener("pointerup", () => {
+  if (!s.drag) return;
+  /* ドラッグせずに押しただけなら、選び直しに戻す */
+  if (s.region.w < 16 || s.region.h < 16) return go("select", "before");
+  s.sec = 0; s.held = false; go("rec", "on", true);
+});
+addEventListener("keydown", (e) => {
+  if (e.metaKey && e.shiftKey && e.code === "Digit6") { e.preventDefault(); s.screen === "rec" ? stop() : go("select", "before"); }
+  if (e.key === "Escape" && s.open) { s.open = ""; draw(); }
+  if (e.key === "Escape" && s.screen === "select") go("menu", "closed");
+  if (e.metaKey && e.key === "v" && s.screen === "done" && s.sub !== "fail") go("done", "pasted", true);
+});
+setInterval(() => {
+  if (s.screen !== "rec") return;
+  s.sec += 1;
+  for (const el of document.querySelectorAll("[data-time]")) el.textContent = clock(s.sec);
+  if (s.sec === 4 && !s.held) draw();
+}, 1000);
+addEventListener("resize", fit);
+const [p, sc, su, th] = location.hash.slice(1).split("/");
+if (p in PLANS) s.plan = p;
+if (th === "dark") s.theme = "dark";
+go(sc in SCREENS ? sc : "select", su || "drag");
+</script>
+</body>
+</html>

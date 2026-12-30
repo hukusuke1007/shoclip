@@ -1,0 +1,192 @@
+//! メニューバーのアイコンとメニュー。
+
+use std::sync::Arc;
+
+use objc2_app_kit::NSFont;
+use shoclip_core::session::Event;
+use shoclip_core::shortcut::Shortcut;
+use shoclip_service::Service;
+use tauri::image::Image;
+use tauri::menu::{IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Manager, Wry, include_image};
+
+use crate::control::{Signal, post};
+use crate::windows;
+
+const TRAY: &str = "tray";
+const CLIP: Image<'_> = include_image!("icons/tray-clip.png");
+const RECORD: Image<'_> = include_image!("icons/tray-record.png");
+
+pub fn create(app: &AppHandle) -> tauri::Result<()> {
+    let tray = TrayIconBuilder::with_id(TRAY)
+        .icon_templated(CLIP)
+        .tooltip("ShoClip")
+        .menu(&menu(app)?)
+        .show_menu_on_left_click(true)
+        .on_tray_icon_event(|_, event| match event {
+            // 録画中はメニューがなく、クリックで止まる。録画していないときの Stop は捨てられる。
+            TrayIconEvent::Click {
+                button: MouseButton::Left | MouseButton::Right,
+                button_state: MouseButtonState::Down,
+                ..
+            } => post(Signal::Session(Event::Stop)),
+            // 前回の動画を消したかもしれないので、開く前に見直す。
+            TrayIconEvent::Enter { .. } => post(Signal::Pointed),
+            _ => {}
+        })
+        .build(app)?;
+    // 1秒ごとに幅が変わって、隣のアイコンが動くのを防ぐ。
+    tray.with_inner_tray_icon(|tray| {
+        let mtm = objc2::MainThreadMarker::new();
+        if let Some(button) = tray
+            .ns_status_item()
+            .zip(mtm)
+            .and_then(|(item, mtm)| item.button(mtm))
+        {
+            button.setFont(Some(&NSFont::monospacedDigitSystemFontOfSize_weight(
+                0.0, 0.0,
+            )));
+        }
+    })
+}
+
+/// 録画中の形にする。`time` は経過時間。
+pub fn show_recording(app: &AppHandle, time: &str) {
+    if let Some(tray) = app.tray_by_id(TRAY) {
+        let _ = tray.set_title(Some(time));
+    }
+}
+
+pub fn start_recording(app: &AppHandle) {
+    change(app, |tray| {
+        tray.set_menu(None::<Menu<Wry>>)?;
+        tray.set_icon(Some(RECORD))
+    });
+}
+
+pub fn stop_recording(app: &AppHandle) {
+    change(app, |tray| {
+        tray.set_title(None::<&str>)?;
+        tray.set_icon_templated(Some(CLIP))?;
+        tray.set_menu(Some(menu(app)?))
+    });
+}
+
+/// メニューを作り直す。
+pub fn refresh() {
+    post(Signal::Refresh);
+}
+
+pub fn set_menu(app: &AppHandle) {
+    change(app, |tray| tray.set_menu(Some(menu(app)?)));
+}
+
+fn change(app: &AppHandle, change: impl FnOnce(&TrayIcon) -> tauri::Result<()>) {
+    if let Some(Err(error)) = app.tray_by_id(TRAY).map(|tray| change(&tray)) {
+        eprintln!("メニューバーの表示を変えられませんでした: {error}");
+    }
+}
+
+fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
+    let service = app.state::<Arc<Service>>();
+    let item =
+        |id: &str, text: &str, key: Option<&str>| MenuItem::with_id(app, id, text, true, key);
+    let keys = accelerator(&service.settings().shortcut);
+    let line = || PredefinedMenuItem::separator(app);
+
+    let menu = Menu::with_items(
+        app,
+        &[&item("record", "範囲を録画", Some(&keys))?, &line()?],
+    )?;
+    let mut clips: Vec<MenuItem<Wry>> = Vec::new();
+    if crate::control::has_unsaved() {
+        clips.push(item("save", "保存できなかった動画を保存…", None)?);
+    }
+    if service.last().is_some() {
+        clips.push(item("copy", "前回の動画をコピー", None)?);
+        clips.push(item("agent", "前回の動画をエージェント用にコピー", None)?);
+        clips.push(item("reveal", "前回の動画を Finder で表示", None)?);
+    }
+    if clips.is_empty() {
+        clips.push(MenuItem::new(
+            app,
+            "まだ動画がありません",
+            false,
+            None::<&str>,
+        )?);
+    }
+    let clips: Vec<&dyn IsMenuItem<Wry>> = clips.iter().map(|one| one as _).collect();
+    menu.append_items(&clips)?;
+    menu.append_items(&[
+        &line()?,
+        &item("settings", "設定…", Some("Command+,"))?,
+        &item("quit", "ShoClip を終了", Some("Command+Q"))?,
+    ])?;
+    Ok(menu)
+}
+
+/// 設定の窓を使っている間のキー。Dock に出ないので、メニュー自体は見えない。
+pub fn app_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
+    let quit = MenuItem::with_id(app, "quit", "ShoClip を終了", true, Some("Command+Q"))?;
+    let close = PredefinedMenuItem::close_window(app, Some("閉じる"))?;
+    let submenu = Submenu::with_items(app, "ShoClip", true, &[&close, &quit])?;
+    Menu::with_items(app, &[&submenu])
+}
+
+pub fn pressed(app: &AppHandle, id: &str) {
+    match id {
+        "record" => post(Signal::Session(Event::Shortcut)),
+        "save" => post(Signal::SaveElsewhere),
+        "copy" => post(Signal::CopyLast),
+        "agent" => post(Signal::CopyLastForAgent),
+        "reveal" => post(Signal::RevealLast),
+        "settings" => windows::show_settings(app),
+        "quit" => post(Signal::Quit),
+        _ => {}
+    }
+}
+
+/// Tauri のメニューとショートカットが読む書き方。
+pub fn accelerator(shortcut: &Shortcut) -> String {
+    let held = [
+        (shortcut.control, "Control+"),
+        (shortcut.option, "Alt+"),
+        (shortcut.shift, "Shift+"),
+        (shortcut.command, "Command+"),
+    ];
+    let held = held
+        .iter()
+        .filter(|(is_held, _)| *is_held)
+        .map(|(_, name)| *name);
+    held.chain([shortcut.key.as_str()]).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::str::FromStr;
+    use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut as Keys};
+
+    fn shortcut(key: &str) -> Shortcut {
+        Shortcut {
+            control: true,
+            option: true,
+            key: key.into(),
+            ..Shortcut::default()
+        }
+    }
+
+    #[test]
+    fn every_key_we_offer_can_be_registered() {
+        for (key, code) in [
+            ("Digit6", Code::Digit6),
+            ("KeyR", Code::KeyR),
+            ("F12", Code::F12),
+        ] {
+            let keys = Keys::from_str(&accelerator(&shortcut(key))).unwrap();
+            let all = Modifiers::CONTROL | Modifiers::ALT | Modifiers::SHIFT | Modifiers::SUPER;
+            assert_eq!((keys.mods, keys.key), (all, code), "{key}");
+        }
+    }
+}

@@ -1,0 +1,140 @@
+//! ショートカットのキー。
+
+use std::fmt;
+
+use serde::{Deserialize, Serialize};
+
+/// 押したキー。`key` は、キーの位置を表す名前（`KeyboardEvent.code`）。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+#[allow(clippy::struct_excessive_bools)]
+pub struct Shortcut {
+    pub control: bool,
+    pub option: bool,
+    pub shift: bool,
+    pub command: bool,
+    pub key: String,
+}
+
+/// そのキーを使えない理由。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Unusable {
+    /// 文字の入力や、ほとんどのアプリで使う操作（⌘C など）を奪う
+    TooSimple,
+    /// macOS の画面の撮影が使っている
+    UsedBySystem,
+    /// ショートカットにできないキー
+    UnknownKey,
+}
+
+impl Default for Shortcut {
+    fn default() -> Self {
+        Self {
+            control: false,
+            option: false,
+            shift: true,
+            command: true,
+            key: "Digit6".into(),
+        }
+    }
+}
+
+impl Shortcut {
+    /// # Errors
+    /// 使えないキーなら、その理由を返す。
+    pub fn check(&self) -> Result<(), Unusable> {
+        if name(&self.key).is_none() {
+            return Err(Unusable::UnknownKey);
+        }
+        let held = [self.control, self.option, self.shift, self.command];
+        let count = held.iter().filter(|is_held| **is_held).count();
+        if count < 2 || !(self.control || self.option || self.command) {
+            return Err(Unusable::TooSimple);
+        }
+        let is_capture = self.command && self.shift && !self.option;
+        if is_capture && matches!(self.key.as_str(), "Digit3" | "Digit4" | "Digit5") {
+            return Err(Unusable::UsedBySystem);
+        }
+        Ok(())
+    }
+}
+
+/// メニューと同じ並び（⌃⌥⇧⌘）で書く。
+impl fmt::Display for Shortcut {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        for (is_held, mark) in [
+            (self.control, '⌃'),
+            (self.option, '⌥'),
+            (self.shift, '⇧'),
+            (self.command, '⌘'),
+        ] {
+            if is_held {
+                write!(f, "{mark}")?;
+            }
+        }
+        write!(f, "{}", name(&self.key).unwrap_or("?"))
+    }
+}
+
+/// キーに書かれた文字。ここにないキーは使えない。
+fn name(key: &str) -> Option<&str> {
+    let one = |rest: &'static [&'static str], prefix: &str| {
+        let last = key.strip_prefix(prefix)?;
+        rest.iter().copied().find(|name| *name == last)
+    };
+    const LETTERS: &[&str] = &[
+        "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R",
+        "S", "T", "U", "V", "W", "X", "Y", "Z",
+    ];
+    const DIGITS: &[&str] = &["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+    const FUNCTIONS: &[&str] = &[
+        "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
+    ];
+    one(LETTERS, "Key")
+        .or_else(|| one(DIGITS, "Digit"))
+        .or_else(|| one(FUNCTIONS, ""))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn keys(marks: &str, key: &str) -> Shortcut {
+        Shortcut {
+            control: marks.contains('⌃'),
+            option: marks.contains('⌥'),
+            shift: marks.contains('⇧'),
+            command: marks.contains('⌘'),
+            key: key.into(),
+        }
+    }
+
+    #[test]
+    fn the_default_can_be_used() {
+        assert_eq!(Shortcut::default().check(), Ok(()));
+        assert_eq!(Shortcut::default().to_string(), "⇧⌘6");
+    }
+
+    #[test]
+    fn keys_are_written_in_the_order_of_menus() {
+        assert_eq!(keys("⌘⇧⌥⌃", "KeyR").to_string(), "⌃⌥⇧⌘R");
+        assert_eq!(keys("⌘⌥", "F12").to_string(), "⌥⌘F12");
+    }
+
+    #[test]
+    fn keys_that_would_break_other_apps_are_refused() {
+        for (marks, key, reason) in [
+            ("⌘", "KeyV", Unusable::TooSimple),
+            ("⇧", "KeyA", Unusable::TooSimple),
+            ("", "F5", Unusable::TooSimple),
+            ("⇧⌘", "Digit5", Unusable::UsedBySystem),
+            ("⌃⇧⌘", "Digit4", Unusable::UsedBySystem),
+            ("⇧⌘", "Escape", Unusable::UnknownKey),
+            ("⇧⌘", "KeyAA", Unusable::UnknownKey),
+        ] {
+            assert_eq!(keys(marks, key).check(), Err(reason), "{marks}{key}");
+        }
+        assert_eq!(keys("⌥⇧⌘", "Digit5").check(), Ok(()));
+    }
+}

@@ -1,0 +1,63 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "react", "jsx-a11y", "import", "promise"],
+  "categories": { "correctness": "error", "suspicious": "error", "perf": "error" },
+  "options": {
+    "typeAware": true,
+    "denyWarnings": true,
+    "reportUnusedDisableDirectives": "error",
+    "respectEslintDisableDirectives": false
+  },
+  "env": { "browser": true, "es2024": true },
+  "ignorePatterns": ["dist", "target"],
+  "rules": {
+    // effect は apps/desktop/src/effects/ の、使い道を絞ったフックの中だけで使う。
+    "eslint/no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "react",
+            "importNames": ["useEffect", "useLayoutEffect", "useInsertionEffect"],
+            "message": "effect は src/effects/ の外で使わない。計算で求まる値は描画中に計算する。操作で起きることはイベントハンドラーに書く。Rust 側への頼みごとは useQuery と useMutation、窓全体のイベントは useEventListener、要素が出たときの処理は ref に渡す関数を使う。"
+          },
+          {
+            "name": "react",
+            "importNames": ["default"],
+            "message": "react からは、使うものの名前を挙げて import する。React.useEffect のように、effect の禁止をすり抜けられるため。"
+          }
+        ]
+      }
+    ],
+    "import/no-cycle": "error",
+    "react/exhaustive-deps": "error",
+    "react/rules-of-hooks": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/switch-exhaustiveness-check": [
+      "error",
+      { "considerDefaultExhaustiveForUnions": true }
+    ],
+    "typescript/consistent-type-imports": "error",
+    "typescript/no-misused-promises": ["error", { "checksVoidReturn": { "attributes": false } }],
+
+    // JSX は自動で変換するので、React を import しない。
+    "react/react-in-jsx-scope": "off",
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }]
+  },
+  "overrides": [
+    {
+      "files": ["apps/desktop/src/effects/useEventListener.ts"],
+      "rules": { "eslint/no-restricted-imports": "off" }
+    },
+    {
+      // Playwright の use は、React のフックではない。使う fixture がないときも `{}` と書く決まりがある。
+      // 画面の操作は、前の操作が終わってから行う。
+      "files": ["apps/desktop/e2e/**"],
+      "rules": {
+        "react/rules-of-hooks": "off",
+        "eslint/no-empty-pattern": "off",
+        "eslint/no-await-in-loop": "off"
+      }
+    }
+  ]
+}

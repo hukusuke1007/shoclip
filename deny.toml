@@ -1,0 +1,41 @@
+# 依存しているクレートの脆弱性、ライセンス、入手元の決まり。`pnpm deny` で調べる。
+
+[graph]
+# 配布する OS で使うものだけを調べる。
+targets = [
+  "aarch64-apple-darwin",
+  "x86_64-apple-darwin",
+]
+all-features = true
+
+[advisories]
+unsound = "all"
+# 間接的な依存の保守が終わっても、こちらでは替えられない。
+unmaintained = "workspace"
+yanked = "deny"
+
+[licenses]
+allow = [
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-3-Clause",
+  "MIT",
+  "Unicode-3.0",
+  "Zlib",
+]
+# MPL-2.0 は、書き換えたファイルの公開を求める。どれも Tauri が使うもので、書き換えずに使う。
+exceptions = [
+  { crate = "cssparser", allow = ["MPL-2.0"] },
+  { crate = "cssparser-macros", allow = ["MPL-2.0"] },
+  { crate = "dtoa-short", allow = ["MPL-2.0"] },
+  { crate = "option-ext", allow = ["MPL-2.0"] },
+  { crate = "selectors", allow = ["MPL-2.0"] },
+]
+
+[bans]
+# 版の重なりは、ほとんどが間接的な依存の都合で起きる。
+multiple-versions = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

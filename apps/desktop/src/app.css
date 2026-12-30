@@ -1,0 +1,175 @@
+/* 色と寸法は、macOS の標準の部品を描画して測った値に合わせてある（docs/DESIGN.md の「見た目」）。 */
+:root {
+  color-scheme: light dark;
+  --panel: #ffffff;
+  --control: #ebebeb;
+  --control-hover: #dfdfdf;
+  --ink: #1d1d1f;
+  --sub: #636368;
+  --action: #0b62d6;
+  --action-hover: #0a57be;
+  --on-action: #ffffff;
+  --warn: #b0330f;
+  --wait: #7db0f5;
+  --icon: #1c1c1e;
+  --icon-edge: transparent;
+  --radius: 6px;
+  font:
+    13px/1.45 -apple-system,
+    system-ui,
+    sans-serif;
+  background: var(--panel);
+  color: var(--ink);
+  cursor: default;
+  line-break: strict;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --panel: #1e1e1f;
+    --control: #363637;
+    --control-hover: #434345;
+    --ink: #ececee;
+    --sub: #a9a9af;
+    --action: #1b69dc;
+    --action-hover: #2570df;
+    --warn: #ff9f78;
+    --icon-edge: rgba(255, 255, 255, 0.2);
+  }
+}
+
+body,
+h1,
+p {
+  margin: 0;
+}
+
+button,
+select {
+  height: 24px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--control);
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+}
+button:hover,
+select:hover {
+  background: var(--control-hover);
+}
+button.main {
+  background: var(--action);
+  color: var(--on-action);
+}
+button.main:hover {
+  background: var(--action-hover);
+}
+:focus-visible {
+  outline: 3px solid var(--wait);
+}
+
+.form {
+  box-sizing: border-box;
+  width: 420px;
+  padding: 20px 24px 24px;
+  display: grid;
+  grid-template-columns: 152px 1fr;
+  gap: 8px;
+  align-items: center;
+  justify-items: start;
+}
+.form > label:not(.check),
+.form > #shortcut-label {
+  grid-column: 1;
+  justify-self: end;
+}
+.form > .note,
+.form > .check {
+  grid-column: 2;
+}
+.note {
+  white-space: pre-line;
+  color: var(--warn);
+}
+
+.popup {
+  position: relative;
+  display: inline-flex;
+}
+.popup select {
+  appearance: none;
+  max-width: 236px;
+  padding-right: 32px;
+  text-overflow: ellipsis;
+}
+.popup svg {
+  position: absolute;
+  right: 8px;
+  top: 5px;
+  width: 10px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.keys.waits {
+  outline: 3px solid var(--wait);
+}
+.keys.refused {
+  outline: 2px solid var(--warn);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  margin-top: 8px;
+}
+.check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--action);
+}
+
+.ask {
+  box-sizing: border-box;
+  width: 400px;
+  padding: 24px;
+  display: grid;
+  gap: 20px;
+}
+.ask p {
+  text-wrap: balance;
+}
+.ask h1 {
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.app-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--icon-edge);
+  background: var(--icon);
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
