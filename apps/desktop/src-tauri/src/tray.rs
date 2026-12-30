@@ -147,7 +147,6 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     }
     if let Some(last) = service.last() {
         if is_image(&last) {
-            clips.push(item("copy", &texts.copy_image, None)?);
             clips.push(item("reveal", &texts.show_image, None)?);
         } else {
             clips.push(item("copy", &texts.copy_video, None)?);
