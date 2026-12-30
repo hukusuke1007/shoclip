@@ -56,6 +56,12 @@ select {
   font: inherit;
   font-weight: 500;
 }
+button,
+select,
+.check,
+.check input {
+  cursor: pointer;
+}
 button:hover,
 select:hover {
   background: var(--control-hover);
@@ -136,6 +142,7 @@ button.main:hover {
 }
 
 .keys.waits {
+  cursor: default;
   outline: 3px solid var(--wait);
 }
 .keys.refused {

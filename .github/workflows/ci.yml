@@ -1,10 +1,7 @@
 name: CI
 
-on:
-  push:
-    branches: ["**"]
-    # 文書だけの変更では動かさない。
-    paths-ignore: ["docs/**", "*.md"]
+# 公開するまでは、手動で動かす。`gh workflow run CI`
+on: workflow_dispatch
 
 permissions:
   contents: read

@@ -22,6 +22,8 @@ pnpm dev
 | `pnpm run app` | 手元で使う `.app` を作り、動いているものと入れ替える |
 | `pnpm --filter desktop icons` | SVG からアイコンを作り直す |
 
+CI は、公開するまで手動で動かします（`gh workflow run CI`）。プッシュの前に、手元で `pnpm check` を通してください。
+
 E2E テストは、設定と許可の窓を、偽の OS をつないだ本物の `Service` で動かします。録画は本物の画面が要るので、[設計の「確かめ方」](docs/DESIGN.md#確かめ方)の手順で確かめます。
 
 ## 決まり
