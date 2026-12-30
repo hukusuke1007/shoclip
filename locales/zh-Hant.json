@@ -73,6 +73,7 @@
     "automatic": "自動（系統）",
     "login": "在登入時打開",
     "pressKeys": "請按下按鍵⋯",
+    "reset": "回復預設值",
     "notRegistered": "未能在 macOS 中註冊"
   },
   "refusal": {
@@ -99,7 +100,7 @@
     "title": "自動附加",
     "allow": "擷取後附加到輸入欄位",
     "needs": "需要「輔助使用」權限",
-    "add": "用「+」加入 ShoClip",
+    "add": "用「+」加入，並選「總是」",
     "lacks": "未允許"
   },
   "agents": {

@@ -73,6 +73,7 @@
     "automatic": "Automatic (system)",
     "login": "Open at login",
     "pressKeys": "Press keys…",
+    "reset": "Reset to default",
     "notRegistered": "Couldn’t register with macOS"
   },
   "refusal": {
@@ -99,7 +100,7 @@
     "title": "Auto-attach",
     "allow": "Attach to the focused input",
     "needs": "Needs Accessibility access",
-    "add": "Add ShoClip with +",
+    "add": "Add with +, then choose Always",
     "lacks": "Not allowed"
   },
   "agents": {

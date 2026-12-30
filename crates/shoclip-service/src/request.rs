@@ -38,6 +38,10 @@ pub enum Request {
         kind: Kind,
         shortcut: Shortcut,
     },
+    /// 初めのキーに戻す
+    ResetShortcut {
+        kind: Kind,
+    },
     /// 新しいキーを待つ間は、今のショートカットで録画を始めない
     WaitForKeys {
         waits: bool,

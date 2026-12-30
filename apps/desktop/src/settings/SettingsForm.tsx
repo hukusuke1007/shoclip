@@ -79,8 +79,10 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
   const shortcut = (kind: Kind) => {
     const keys = keysOf(kind);
     const request = refused?.request;
-    const refusal =
-      request?.type === "set-shortcut" && request.kind === kind ? refused?.refusal : undefined;
+    const isRefused =
+      (request?.type === "set-shortcut" || request?.type === "reset-shortcut") &&
+      request.kind === kind;
+    const refusal = isRefused ? refused?.refusal : undefined;
     return (
       <>
         <div className="row">
@@ -89,6 +91,11 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
             id={kind}
             shortcut={keys.shortcut}
             refused={refusal?.tried}
+            onReset={
+              settings.changedShortcuts.includes(kind)
+                ? () => send({ type: "reset-shortcut", kind })
+                : undefined
+            }
             onWait={(waits) => send({ type: "wait-for-keys", waits })}
             onKeys={(pressed: Shortcut) => send({ type: "set-shortcut", kind, shortcut: pressed })}
           />

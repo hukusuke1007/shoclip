@@ -96,6 +96,35 @@ test("画像のショートカットは、録画のものと別に変わる", as
   expect((await app.control()).shortcuts).toEqual(["⇧⌘7", "⌃⌥S"]);
 });
 
+test("変えたショートカットは、画像も動画も初めのキーに戻せる", async ({ page, app }) => {
+  const reset = (title: string) =>
+    part(page, title).getByRole("button", { name: "デフォルトに戻す" });
+  // 変えていない間は出さない。
+  await expect(reset("画像")).toHaveCount(0);
+  await expect(reset("動画")).toHaveCount(0);
+
+  await imageShortcut(page).click();
+  await page.keyboard.press("Control+Alt+KeyS");
+  await shortcut(page).click();
+  await page.keyboard.press("Meta+Shift+Digit6");
+  await expect(shortcut(page)).toHaveText("⇧⌘6");
+
+  // 初めのキーを、もう片方が使っている。
+  await reset("画像").click();
+  await expect(page.getByRole("alert")).toHaveText(
+    "もう片方のショートカットと同じキーです。\n今は ⌃⌥S のままです",
+    { useInnerText: true },
+  );
+
+  await reset("動画").click();
+  await expect(shortcut(page)).toHaveText("⇧⌘7");
+  await expect(reset("動画")).toHaveCount(0);
+  await reset("画像").click();
+  await expect(imageShortcut(page)).toHaveText("⇧⌘6");
+  await expect(reset("画像")).toHaveCount(0);
+  expect((await app.control()).shortcuts).toEqual(["⇧⌘7", "⇧⌘6"]);
+});
+
 test("片方がキーを待つ間にもう片方を押すと、待つ方が移る", async ({ page, app }) => {
   await shortcut(page).click();
   await imageShortcut(page).click();

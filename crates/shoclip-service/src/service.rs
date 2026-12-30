@@ -205,12 +205,9 @@ impl Service {
                     self.set_folder(kind, self.known(folder))?;
                 }
             }
-            Request::SetShortcut { kind, shortcut } => {
-                let tried = shortcut.to_string();
-                self.set_shortcut(kind, shortcut).map_err(|reason| {
-                    let tried = (reason != Failure::UnknownKey).then_some(tried);
-                    Refusal { reason, tried }
-                })?;
+            Request::SetShortcut { kind, shortcut } => self.set_shortcut(kind, shortcut)?,
+            Request::ResetShortcut { kind } => {
+                self.set_shortcut(kind, Settings::default().shortcut(kind).clone())?;
             }
             Request::WaitForKeys { waits: true } => {
                 self.state().waits = true;
@@ -324,6 +321,9 @@ impl Service {
         let settings = &state.record.settings;
         let (folder, image_folder) = (settings.folder(Kind::Video), settings.folder(Kind::Image));
         let texts = Texts::of(shown);
+        let first = Settings::default();
+        let is_changed = |kind: &Kind| settings.shortcut(*kind) != first.shortcut(*kind);
+        let changed: Vec<_> = KINDS.into_iter().filter(is_changed).collect();
         json!({
             "format": settings.format,
             "rate": settings.rate(),
@@ -337,6 +337,7 @@ impl Service {
             "hasShortcut": state.working.contains(&Kind::Video),
             "imageShortcut": settings.image_shortcut.to_string(),
             "hasImageShortcut": state.working.contains(&Kind::Image),
+            "changedShortcuts": changed,
             "opensAtLogin": opens_at_login,
             "language": settings.language,
             "shownLanguage": shown,
@@ -412,10 +413,14 @@ impl Service {
     }
 
     /// 断ったときは、前のショートカットを効かせ直す。
-    fn set_shortcut(&self, kind: Kind, shortcut: Shortcut) -> Result<(), Failure> {
+    fn set_shortcut(&self, kind: Kind, shortcut: Shortcut) -> Result<(), Refusal> {
+        let tried = shortcut.to_string();
         let changed = self.try_shortcut(kind, shortcut);
         self.use_shortcuts();
-        changed
+        changed.map_err(|reason| {
+            let tried = (reason != Failure::UnknownKey).then_some(tried);
+            Refusal { reason, tried }
+        })
     }
 
     fn try_shortcut(&self, kind: Kind, shortcut: Shortcut) -> Result<(), Failure> {

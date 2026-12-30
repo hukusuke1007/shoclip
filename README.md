@@ -44,7 +44,7 @@ ShoClip can press ⌘V for you. In Settings > Agents, turn on Attach to the focu
 2. Click +, and choose ShoClip.
 3. Click Override System Protections, check each item, and allow it.
 
-This lets ShoClip control every app, so there’s nothing to add later. To limit it, click Choose Apps in step 3 instead, add the apps you want to attach to, and set each one to At Any Time.
+This lets ShoClip control every app, so there’s nothing to add later. To limit it, click Choose Apps in step 3 instead, add the apps you want to attach to, and set each one to Always.
 
 Before macOS 27.3, turn on ShoClip under Accessibility instead. From then on, a capture goes into the input you were typing in. It’s never submitted for you.
 
@@ -119,6 +119,7 @@ This builds `target/quick/bundle/macos/ShoClip.app` and opens it. macOS asks for
 
 - **“Couldn’t save” appeared.** Your capture hasn’t been lost. Click Save Elsewhere…, or choose Save Unsaved Items… from the menu. After you quit, it stays in `~/Library/Caches/app.product.shoclip/recordings/` for 7 days.
 - **macOS asks for permission again after a rebuild.** Without a Developer ID certificate, macOS treats each local build as a different app, and capturing fails even if ShoClip looks turned on. In System Settings, remove ShoClip from Screen & System Audio Recording, then allow it again. If your Mac has a certificate, `pnpm run app` signs with it and the permission carries over.
+- **Nothing is attached after you chose apps for ShoClip.** Apps added with Choose Apps start as Ask First, and ShoClip doesn’t attach to them. Click ⓘ next to ShoClip and set the app to Always.
 - **ShoClip isn’t listed under Accessibility.** Since macOS 27.3, that list only shows assistive apps such as screen readers. Add ShoClip under [System & App Protection Override](#attaching-without-pasting).
 - **The menu bar icon is missing.** macOS hides icons when there are too many. The shortcuts still work. To see the settings, open ShoClip again from Finder.
 

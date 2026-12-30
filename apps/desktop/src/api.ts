@@ -20,6 +20,8 @@ export interface Settings {
   hasShortcut: boolean;
   imageShortcut: string;
   hasImageShortcut: boolean;
+  /** 初めのキーから変えてあるもの */
+  changedShortcuts: Kind[];
   opensAtLogin: boolean;
   /** `null` なら OS に合わせる */
   language: Language | null;
@@ -82,6 +84,7 @@ export type SettingsRequest =
   | { type: "set-folder"; kind: Kind; folder: Exclude<Folder, "other"> }
   | { type: "pick-folder"; kind: Kind }
   | { type: "set-shortcut"; kind: Kind; shortcut: Shortcut }
+  | { type: "reset-shortcut"; kind: Kind }
   | { type: "wait-for-keys"; waits: boolean }
   | { type: "set-login"; opens: boolean }
   | { type: "set-language"; language: Language | null }

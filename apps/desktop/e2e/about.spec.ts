@@ -109,7 +109,7 @@ test.describe("エージェント", () => {
     await app.control({ canAttach: places, addsByHand: true });
     await back();
     // 一部のアプリだけを許したら、足りないものが分かる。
-    await expect(attach.getByRole("alert")).toHaveText("「＋」で ShoClip を追加");
+    await expect(attach.getByRole("alert")).toHaveText("「＋」で追加し「常に許可」に");
     await expect(attach.getByText("未許可")).toHaveCount(1);
     await expect(attach.getByRole("checkbox", { name: "VS Code 未許可" })).toBeChecked();
     await app.control({ canAttach: [...places, "vs-code"] });

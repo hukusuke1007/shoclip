@@ -73,6 +73,7 @@
     "automatic": "자동(시스템)",
     "login": "로그인 시 열기",
     "pressKeys": "키를 누르세요…",
+    "reset": "기본값으로 재설정",
     "notRegistered": "macOS에 등록되지 않음"
   },
   "refusal": {
@@ -99,7 +100,7 @@
     "title": "자동 첨부",
     "allow": "캡처하면 입력란에 첨부",
     "needs": "‘손쉬운 사용’ 권한 필요",
-    "add": "+로 ShoClip 추가",
+    "add": "+로 추가하고 ‘항상’ 선택",
     "lacks": "허용 안 됨"
   },
   "agents": {

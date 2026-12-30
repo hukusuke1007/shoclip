@@ -9,13 +9,15 @@ interface Props {
   shortcut: string;
   /** 使えなかったキー。選び直すまで出しておく */
   refused?: string;
+  /** 初めのキーに戻す。変えていなければ渡さない */
+  onReset?: () => void;
   onWait: (waits: boolean) => void;
   onKeys: (keys: Shortcut) => void;
 }
 
 const MODIFIER = /^(Shift|Control|Alt|Meta)(Left|Right)$|^(CapsLock|Fn)$/;
 
-export function ShortcutField({ id, shortcut, refused, onWait, onKeys }: Props) {
+export function ShortcutField({ id, shortcut, refused, onReset, onWait, onKeys }: Props) {
   const texts = useTexts();
   const [waits, setWaits] = useState(false);
 
@@ -40,21 +42,36 @@ export function ShortcutField({ id, shortcut, refused, onWait, onKeys }: Props) 
 
   const label = waits ? texts.settings.pressKeys : (refused ?? shortcut);
   return (
-    <button
-      type="button"
-      className={waits ? "keys waits" : refused ? "keys refused" : "keys"}
-      aria-labelledby={`${id}-label ${id}`}
-      id={id}
-      onClick={(event) => {
-        if (waits) return;
-        // WebKit は、押したボタンにフォーカスを移さない。移さないと、ほかを押したことに気づけない。
-        event.currentTarget.focus();
-        setWaits(true);
-        onWait(true);
-      }}
-      onBlur={cancel}
-    >
-      {label}
-    </button>
+    <div className="shortcut">
+      {onReset && !waits && (
+        <button
+          type="button"
+          className="reset"
+          aria-label={texts.settings.reset}
+          title={texts.settings.reset}
+          onClick={onReset}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3.2 2.6v3.2h3.2M3.4 5.6a5.2 5.2 0 1 1-.5 3.5" />
+          </svg>
+        </button>
+      )}
+      <button
+        type="button"
+        className={waits ? "keys waits" : refused ? "keys refused" : "keys"}
+        aria-labelledby={`${id}-label ${id}`}
+        id={id}
+        onClick={(event) => {
+          if (waits) return;
+          // WebKit は、押したボタンにフォーカスを移さない。移さないと、ほかを押したことに気づけない。
+          event.currentTarget.focus();
+          setWaits(true);
+          onWait(true);
+        }}
+        onBlur={cancel}
+      >
+        {label}
+      </button>
+    </div>
   );
 }

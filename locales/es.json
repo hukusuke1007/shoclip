@@ -73,6 +73,7 @@
     "automatic": "Automático (sistema)",
     "login": "Abrir al iniciar sesión",
     "pressKeys": "Pulsa las teclas…",
+    "reset": "Restablecer",
     "notRegistered": "No se registró en macOS"
   },
   "refusal": {
@@ -99,7 +100,7 @@
     "title": "Adjuntar automáticamente",
     "allow": "Adjuntar al campo activo",
     "needs": "Requiere acceso de Accesibilidad",
-    "add": "Añade ShoClip con +",
+    "add": "Añade con + y elige Siempre",
     "lacks": "Sin permiso"
   },
   "agents": {

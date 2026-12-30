@@ -30,8 +30,11 @@ async fn call(
     request: Request,
 ) -> Result<Value, Refusal> {
     let changes_language = matches!(request, Request::SetLanguage { .. });
-    let changes_menu =
-        changes_language || matches!(request, Request::SetShortcut { .. } | Request::CheckUpdate);
+    let changes_menu = changes_language
+        || matches!(
+            request,
+            Request::SetShortcut { .. } | Request::ResetShortcut { .. } | Request::CheckUpdate
+        );
     let service = service.inner().clone();
     // フォルダを選び終わるのを待つ間に、ほかの頼みごとを止めない。
     let work = tauri::async_runtime::spawn_blocking(move || service.handle(request));

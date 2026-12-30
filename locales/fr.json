@@ -73,6 +73,7 @@
     "automatic": "Automatique (système)",
     "login": "Ouvrir avec la session",
     "pressKeys": "Appuyez sur les touches…",
+    "reset": "Rétablir par défaut",
     "notRegistered": "Non enregistré auprès de macOS"
   },
   "refusal": {
@@ -99,7 +100,7 @@
     "title": "Joindre automatiquement",
     "allow": "Joindre au champ actif",
     "needs": "Accès Accessibilité requis",
-    "add": "Ajoutez ShoClip avec +",
+    "add": "Ajoutez avec +, puis Toujours",
     "lacks": "Non autorisé"
   },
   "agents": {

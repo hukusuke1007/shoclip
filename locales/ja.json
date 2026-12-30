@@ -73,6 +73,7 @@
     "automatic": "自動（OS設定）",
     "login": "ログイン時に開く",
     "pressKeys": "キーを押してください",
+    "reset": "デフォルトに戻す",
     "notRegistered": "macOS に登録できていません"
   },
   "refusal": {
@@ -99,7 +100,7 @@
     "title": "自動で添付",
     "allow": "撮ったら入力欄に添付",
     "needs": "「アクセシビリティ」の許可が必要",
-    "add": "「＋」で ShoClip を追加",
+    "add": "「＋」で追加し「常に許可」に",
     "lacks": "未許可"
   },
   "agents": {
