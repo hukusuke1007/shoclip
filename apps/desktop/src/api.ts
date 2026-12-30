@@ -1,6 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Language } from "./texts";
 
+/** 保存先。`other` は、利用者が選んだフォルダ */
+export type Folder = "desktop" | "movies" | "downloads" | "other";
+
 /** Rust 側の `Service::handle` が返す設定 */
 export interface Settings {
   format: "mp4" | "gif";
@@ -8,8 +11,10 @@ export interface Settings {
   /** 今の形式で選べるフレームレート */
   rates: number[];
   imageFormat: "png" | "jpeg";
-  folder: "desktop" | "movies" | "downloads" | "other";
+  folder: Folder;
   folderName: string;
+  imageFolder: Folder;
+  imageFolderName: string;
   shortcut: string;
   /** 録画のショートカットを macOS に登録できているか */
   hasShortcut: boolean;
@@ -39,8 +44,8 @@ export type SettingsRequest =
   | { type: "set-format"; format: Settings["format"] }
   | { type: "set-rate"; rate: number }
   | { type: "set-image-format"; format: Settings["imageFormat"] }
-  | { type: "set-folder"; folder: Exclude<Settings["folder"], "other"> }
-  | { type: "pick-folder" }
+  | { type: "set-folder"; kind: Kind; folder: Exclude<Folder, "other"> }
+  | { type: "pick-folder"; kind: Kind }
   | { type: "set-shortcut"; kind: Kind; shortcut: Shortcut }
   | { type: "wait-for-keys"; waits: boolean }
   | { type: "set-login"; opens: boolean }

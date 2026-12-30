@@ -14,9 +14,13 @@
     "showImage": "Mostrar última imagen en el Finder",
     "showVideo": "Mostrar último vídeo en el Finder",
     "nothing": "Aún no hay capturas",
-    "settings": "Ajustes…",
+    "settings": "Ajustes",
     "quit": "Salir de ShoClip",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "about": "Acerca de ShoClip",
+    "hide": "Ocultar ShoClip",
+    "hideOthers": "Ocultar otras apps",
+    "file": "Archivo"
   },
   "screen": {
     "shoot": "Arrastra y suelta para capturar",

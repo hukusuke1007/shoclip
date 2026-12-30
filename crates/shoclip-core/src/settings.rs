@@ -90,7 +90,10 @@ pub struct Settings {
     #[serde(deserialize_with = "or_empty")]
     pub image_format: ImageFormat,
     #[serde(deserialize_with = "or_empty")]
-    pub folder: Folder,
+    folder: Folder,
+    /// 画像の保存先。前の版は動画と分けていなかったので、`None` なら動画と同じにする
+    #[serde(deserialize_with = "or_empty")]
+    image_folder: Option<Folder>,
     /// 録画のショートカット
     #[serde(deserialize_with = "or_empty")]
     pub shortcut: Shortcut,
@@ -118,6 +121,7 @@ impl Default for Settings {
             gif_rate: 20,
             image_format: ImageFormat::default(),
             folder: Folder::default(),
+            image_folder: None,
             shortcut: Shortcut::video(),
             image_shortcut: Shortcut::image(),
             language: None,
@@ -131,6 +135,25 @@ impl Settings {
         match self.format {
             Format::Mp4 => self.mp4_rate,
             Format::Gif => self.gif_rate,
+        }
+    }
+
+    #[must_use]
+    pub fn folder(&self, kind: Kind) -> &Folder {
+        match kind {
+            Kind::Video => &self.folder,
+            Kind::Image => self.image_folder.as_ref().unwrap_or(&self.folder),
+        }
+    }
+
+    /// もう片方の保存先は変えない。
+    pub fn set_folder(&mut self, kind: Kind, folder: Folder) {
+        match kind {
+            Kind::Video => {
+                let before = std::mem::replace(&mut self.folder, folder);
+                self.image_folder.get_or_insert(before);
+            }
+            Kind::Image => self.image_folder = Some(folder),
         }
     }
 
@@ -198,6 +221,19 @@ mod tests {
         settings.format = Format::Mp4;
 
         assert_eq!(settings.rate(), 60);
+    }
+
+    /// 前の版の設定には、画像の保存先がない。
+    #[test]
+    fn each_kind_keeps_its_own_folder() {
+        let mut settings: Settings = serde_json::from_str(r#"{"folder":"downloads"}"#).unwrap();
+        assert_eq!(settings.folder(Kind::Image), &Folder::Downloads);
+        settings.set_folder(Kind::Video, Folder::Movies);
+        assert_eq!(settings.folder(Kind::Image), &Folder::Downloads);
+        settings.set_folder(Kind::Image, Folder::Desktop);
+
+        assert_eq!(settings.folder(Kind::Video), &Folder::Movies);
+        assert_eq!(settings.folder(Kind::Image), &Folder::Desktop);
     }
 
     #[test]

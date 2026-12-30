@@ -178,6 +178,7 @@ fn copy_beside(from: &Path, to: &Path) -> io::Result<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use shoclip_core::session::Kind;
     use shoclip_core::settings::Folder;
 
     fn files(root: &Path) -> Files {
@@ -320,7 +321,10 @@ mod tests {
         fs::write(root.path().join("config/settings.json"), text).unwrap();
         let record = files.load();
 
-        assert_eq!(record.settings.folder, Folder::Other("/clips".into()));
+        assert_eq!(
+            record.settings.folder(Kind::Video),
+            &Folder::Other("/clips".into())
+        );
         assert_eq!(record.last, Some("/clips/a.mp4".into()));
         let first = Settings::default();
         assert_eq!(record.settings.mp4_rate, first.mp4_rate);

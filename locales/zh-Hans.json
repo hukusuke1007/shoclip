@@ -14,9 +14,13 @@
     "showImage": "在访达中显示上次的图像",
     "showVideo": "在访达中显示上次的视频",
     "nothing": "尚未截取任何内容",
-    "settings": "设置…",
+    "settings": "设置",
     "quit": "退出 ShoClip",
-    "close": "关闭"
+    "close": "关闭",
+    "about": "关于 ShoClip",
+    "hide": "隐藏 ShoClip",
+    "hideOthers": "隐藏其他",
+    "file": "文件"
   },
   "screen": {
     "shoot": "拖移后松开即可截取",

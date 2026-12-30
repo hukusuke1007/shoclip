@@ -19,7 +19,7 @@ pnpm dev
 | `pnpm check` | 整形、lint、型、clippy、Rust のテスト、E2E テスト。変更を渡す前に必ず通す |
 | `pnpm specs` | `specs/` の TLA+ の仕様。Java が要る。`session.rs` を変えたら動かす |
 | `pnpm deny`、`pnpm audit` | 依存の脆弱性とライセンス |
-| `pnpm run app` | 手元で使う `.app` を作り、動いているものと入れ替える |
+| `pnpm run app` | 手元で使う `.app` を作り、動いているものと入れ替える。Developer ID の証明書があれば署名し、画面収録の許可を保つ |
 | `pnpm --filter desktop icons` | SVG からアイコンを作り直す |
 
 CI は、公開するまで手動で動かします（`gh workflow run CI`）。プッシュの前に、手元で `pnpm check` を通してください。

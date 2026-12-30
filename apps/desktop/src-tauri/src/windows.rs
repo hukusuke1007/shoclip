@@ -2,10 +2,14 @@
 
 use std::sync::Arc;
 
-use objc2_app_kit::NSWindow;
+use objc2::MainThreadMarker;
+use objc2_app_kit::{NSApplication, NSWindow};
 use shoclip_mac::permission;
 use shoclip_service::Service;
-use tauri::{AppHandle, LogicalSize, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{
+    ActivationPolicy, AppHandle, LogicalSize, Manager, WebviewUrl, WebviewWindow,
+    WebviewWindowBuilder,
+};
 
 use crate::{system, tray};
 
@@ -57,11 +61,46 @@ pub fn close_permission(app: &AppHandle) {
     }
 }
 
+/// Finder や Dock から、もう一度開いたとき。
+pub fn reopen(app: &AppHandle) {
+    if app.get_webview_window(PERMISSION).is_some() {
+        show_permission(app);
+    } else {
+        show_settings(app);
+    }
+}
+
+/// 窓がある間だけ、画面の左上にメニューを出す。macOS は、Dock に出るアプリにしかメニューを出さない。
+fn show_app_menu(app: &AppHandle, shows: bool) {
+    let policy = if shows {
+        ActivationPolicy::Regular
+    } else {
+        ActivationPolicy::Accessory
+    };
+    if let Err(error) = app.set_activation_policy(policy) {
+        eprintln!("アプリのメニューを切り替えられませんでした: {error}");
+    }
+}
+
+/// `label` の窓が閉じた。
+pub fn closed(app: &AppHandle, label: &str) {
+    if app.webview_windows().keys().all(|other| other == label) {
+        show_app_menu(app, false);
+    }
+}
+
 fn show(app: &AppHandle, label: &str, page: &str, title: &str, width: f64) {
+    // 「ShoClip を非表示」の後は、戻さないと窓が見えず、前にも出せない。
+    if let Some(mtm) = MainThreadMarker::new() {
+        NSApplication::sharedApplication(mtm).unhideWithoutActivation();
+    }
     if let Some(window) = app.get_webview_window(label) {
-        let _ = window.set_focus();
+        if !system::is_driven() {
+            let _ = window.set_focus();
+        }
         return;
     }
+    show_app_menu(app, true);
     let url = WebviewUrl::App(format!("index.html#{page}").into());
     // 高さは、中身が描けてから `fit` で合わせ、それまでは出さない。
     let made = WebviewWindowBuilder::new(app, label, url)
@@ -76,6 +115,7 @@ fn show(app: &AppHandle, label: &str, page: &str, title: &str, width: f64) {
         .build();
     if let Err(error) = made {
         eprintln!("窓を作れませんでした: {error}");
+        closed(app, label);
     }
 }
 

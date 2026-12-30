@@ -4,6 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use shoclip_core::geometry::{Frame, gif_size};
+use shoclip_core::session::Kind;
 use shoclip_core::settings::{Folder, Format, ImageFormat};
 use shoclip_core::trouble::Trouble;
 use shoclip_mac::capture::Shot;
@@ -107,8 +108,14 @@ pub fn store(service: &Service, job: Job, id: u64, progress: impl Fn(f64)) -> St
 fn place(service: &Service, unsaved: Unsaved, fell_back: bool) -> Stored {
     // 起動したままでも、古いものを残し続けない。
     service.files().sweep();
-    let folder = service.settings().folder;
-    let result = match service.place(&unsaved.file, &folder, &unsaved.stem) {
+    let kind = if is_image(&unsaved.file) {
+        Kind::Image
+    } else {
+        Kind::Video
+    };
+    let settings = service.settings();
+    let folder = settings.folder(kind);
+    let result = match service.place(&unsaved.file, folder, &unsaved.stem) {
         Ok(file) => Ok(Saved {
             clip: Clip::new(file, unsaved.thumbnail),
             fell_back,
@@ -119,7 +126,7 @@ fn place(service: &Service, unsaved: Unsaved, fell_back: bool) -> Stored {
         }
     };
     Stored {
-        folder: service.texts().folder(&folder),
+        folder: service.texts().folder(folder),
         result,
     }
 }

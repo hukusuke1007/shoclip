@@ -32,14 +32,14 @@ T3 Code receives the files as attachments. Terminals such as cmux and Ghostty re
 
 ### Settings
 
-Choose Settings… from the menu bar icon.
+Choose Settings from the menu bar icon.
 
 | Setting | Options |
 | --- | --- |
 | Image format | PNG, JPEG |
 | Video format | MP4 (up to 10 minutes), GIF (up to 1 minute) |
 | Video frame rate | 15, 30, or 60 fps for MP4. 10 or 20 fps for GIF |
-| Save to | Desktop, Movies, Downloads, or any folder |
+| Image folder, video folder | Desktop, Movies, Downloads, or any folder |
 | Image shortcut, video shortcut | Two or more modifier keys with a letter, a number, or F1–F12 |
 | Language | English, French, Portuguese, Italian, Spanish, Japanese, Korean, and Chinese (Simplified and Traditional). Follows macOS at first, or English if your language isn’t supported |
 | Open at login | Off at first |
@@ -64,7 +64,7 @@ This builds `target/quick/bundle/macos/ShoClip.app` and opens it. macOS asks for
 ## Troubleshooting
 
 - **“Couldn’t save” appeared.** Your capture hasn’t been lost. Click Save Elsewhere…, or choose Save Unsaved Items… from the menu. After you quit, it stays in `~/Library/Caches/app.product.shoclip/recordings/` for 7 days.
-- **macOS asks for permission again after a rebuild.** macOS treats each local build as a different app. In System Settings, remove ShoClip from Screen & System Audio Recording, then allow it again.
+- **macOS asks for permission again after a rebuild.** Without a Developer ID certificate, macOS treats each local build as a different app, and capturing fails even if ShoClip looks turned on. In System Settings, remove ShoClip from Screen & System Audio Recording, then allow it again. If your Mac has a certificate, `pnpm run app` signs with it and the permission carries over.
 - **The menu bar icon is missing.** macOS hides icons when there are too many. The shortcuts still work. To see the settings, open ShoClip again from Finder.
 
 ## Development

@@ -24,10 +24,13 @@ pub enum Request {
         format: ImageFormat,
     },
     SetFolder {
+        kind: Kind,
         folder: FolderChoice,
     },
     /// ほかのフォルダを選ぶ。場所は、画面からは受け取らない
-    PickFolder,
+    PickFolder {
+        kind: Kind,
+    },
     SetShortcut {
         kind: Kind,
         shortcut: Shortcut,

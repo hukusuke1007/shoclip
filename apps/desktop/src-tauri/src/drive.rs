@@ -16,6 +16,8 @@ use shoclip_core::geometry::Rect;
 use shoclip_core::session::{Event, Kind};
 use shoclip_mac::overlay::{Choice, Press, Screen, stay_behind};
 
+use tauri::Manager;
+
 use crate::control::{Signal, post};
 use crate::windows;
 
@@ -62,6 +64,14 @@ pub fn start() -> bool {
                 "copy" => Signal::CopyLast,
                 "settings" => Signal::Show(windows::show_settings),
                 "permission" => Signal::Show(windows::show_permission),
+                "hide" => Signal::Show(|app| {
+                    let _ = app.hide();
+                }),
+                "close" => Signal::Show(|app| {
+                    for window in app.webview_windows().values() {
+                        let _ = window.close();
+                    }
+                }),
                 "quit" => Signal::Quit,
                 _ => continue,
             });

@@ -14,9 +14,13 @@
     "showImage": "在 Finder 中顯示上次的影像",
     "showVideo": "在 Finder 中顯示上次的影片",
     "nothing": "尚未擷取任何內容",
-    "settings": "設定⋯",
+    "settings": "設定",
     "quit": "結束 ShoClip",
-    "close": "關閉"
+    "close": "關閉",
+    "about": "關於 ShoClip",
+    "hide": "隱藏 ShoClip",
+    "hideOthers": "隱藏其他",
+    "file": "檔案"
   },
   "screen": {
     "shoot": "拖移後放開即可擷取",

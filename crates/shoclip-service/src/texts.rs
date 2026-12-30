@@ -47,6 +47,10 @@ pub struct Menu {
     pub settings: String,
     pub quit: String,
     pub close: String,
+    pub about: String,
+    pub hide: String,
+    pub hide_others: String,
+    pub file: String,
 }
 
 #[derive(Debug, Deserialize)]

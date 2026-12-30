@@ -3,9 +3,9 @@
 use std::time::{Duration, Instant};
 
 /// 1回りの長さ。
-const TURN: Duration = Duration::from_millis(800);
+const TURN: Duration = Duration::from_millis(1200);
 /// 1回りのコマの数。`apps/desktop/scripts/icons.ts` と揃える。最初のコマは、止まった形と同じ。
-pub const FRAMES: u32 = 24;
+pub const FRAMES: u32 = 36;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Motion {
@@ -60,11 +60,11 @@ mod tests {
         let at = |turns: f64| began + TURN.mul_f64(turns);
         let mut motion = Motion::start(began);
         assert_eq!(motion.frame(began), Some(0));
-        assert_eq!(motion.frame(at(3.51)), Some(12));
+        assert_eq!(motion.frame(at(3.51)), Some(18));
 
         motion.set(false, at(3.51));
         motion.set(false, at(3.8));
-        assert_eq!(motion.frame(at(3.8)), Some(19));
+        assert_eq!(motion.frame(at(3.8)), Some(28));
         assert_eq!(motion.frame(at(4.01)), None);
     }
 
@@ -73,7 +73,7 @@ mod tests {
         let began = Instant::now();
         let mut motion = Motion::start(began);
         motion.set(false, began);
-        assert_eq!(motion.frame(began + TURN / 2), Some(12));
+        assert_eq!(motion.frame(began + TURN / 2), Some(18));
         assert_eq!(motion.frame(began + TURN), None);
 
         motion.set(true, began + TURN / 2);

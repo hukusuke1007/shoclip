@@ -65,19 +65,22 @@ impl Desktop {
     }
 }
 
+/// 保存先。通しの確認では、使っている人のフォルダに書かない。
+fn folder(name: &str, known: impl FnOnce() -> tauri::Result<PathBuf>) -> Option<PathBuf> {
+    root().map(|root| root.join(name)).or_else(|| known().ok())
+}
+
 impl System for Desktop {
     fn desktop(&self) -> Option<PathBuf> {
-        root()
-            .map(|root| root.join("desktop"))
-            .or(self.app.path().desktop_dir().ok())
+        folder("desktop", || self.app.path().desktop_dir())
     }
 
     fn movies(&self) -> Option<PathBuf> {
-        self.app.path().video_dir().ok()
+        folder("movies", || self.app.path().video_dir())
     }
 
     fn downloads(&self) -> Option<PathBuf> {
-        self.app.path().download_dir().ok()
+        folder("downloads", || self.app.path().download_dir())
     }
 
     fn pick_folder(&self, now: &Path) -> Option<PathBuf> {

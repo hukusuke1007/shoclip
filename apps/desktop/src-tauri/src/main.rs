@@ -47,9 +47,9 @@ fn main() {
         // 使っているアプリを二重起動とみなし、その設定の窓を前に出してしまう。
         tauri::Builder::default()
     } else {
-        // 二重に起動したら、先に動いているほうの設定を出す。最初に登録する必要がある。
+        // 二重に起動したら、先に動いているほうの窓を出す。最初に登録する必要がある。
         tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|app, _, _| {
-            windows::show_settings(app);
+            windows::reopen(app);
         }))
     };
     builder
@@ -59,6 +59,7 @@ fn main() {
         .on_window_event(|window, event| {
             if matches!(event, WindowEvent::Destroyed) {
                 window.state::<Arc<Service>>().stop_waiting();
+                windows::closed(window.app_handle(), window.label());
             }
         })
         .on_menu_event(|app, event| tray::pressed(app, event.id().as_ref()))
@@ -71,8 +72,7 @@ fn main() {
             RunEvent::ExitRequested {
                 code: None, api, ..
             } => api.prevent_exit(),
-            // Finder などから、もう一度開いた。
-            RunEvent::Reopen { .. } => windows::show_settings(app),
+            RunEvent::Reopen { .. } => windows::reopen(app),
             _ => {}
         });
 }

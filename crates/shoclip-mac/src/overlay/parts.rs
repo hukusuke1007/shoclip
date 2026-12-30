@@ -130,6 +130,8 @@ impl Panel {
             panel.setAlphaValue(if takes_keys { 0.0 } else { 1.0 });
         }
         panel.setHidesOnDeactivate(false);
+        // 「ShoClip を非表示」や、ほかのアプリの「ほかを非表示」の後でも、範囲を選べるようにする。
+        panel.setCanHide(false);
         panel.setAnimationBehavior(NSWindowAnimationBehavior::None);
         // どのデスクトップにいても、全画面のアプリの上でも出す。
         panel.setCollectionBehavior(

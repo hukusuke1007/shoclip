@@ -14,9 +14,13 @@
     "showImage": "前回の画像を Finder に表示",
     "showVideo": "前回の動画を Finder に表示",
     "nothing": "まだ何も撮っていません",
-    "settings": "設定…",
+    "settings": "設定",
     "quit": "ShoClip を終了",
-    "close": "閉じる"
+    "close": "閉じる",
+    "about": "ShoClip について",
+    "hide": "ShoClip を非表示",
+    "hideOthers": "ほかを非表示",
+    "file": "ファイル"
   },
   "screen": {
     "shoot": "ドラッグして離すと、画像を撮る",

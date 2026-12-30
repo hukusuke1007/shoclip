@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
   askSettings,
+  type Folder,
   fitWindow,
   type Kind,
   type Refusal,
@@ -15,7 +16,7 @@ import { ShortcutField } from "./ShortcutField";
 import { type Keys, refusalText } from "./text";
 
 type Type = SettingsRequest["type"];
-type FolderChoice = Settings["folder"] | "pick";
+type FolderChoice = Folder | "pick";
 
 const FORMATS: Choice<Settings["format"]>[] = [
   { value: "mp4", text: "MP4" },
@@ -89,20 +90,36 @@ export function SettingsForm({ settings }: { settings: Settings }) {
   };
   // 返事を待つ間に押し直しても、逆にならないようにする。
   const login = change.isPending && change.variables.type === "set-login" && change.variables;
-  const setFolder = (folder: FolderChoice) => {
-    if (folder === "pick") send({ type: "pick-folder" });
-    else if (folder !== "other") send({ type: "set-folder", folder });
+  const folder = (kind: Kind) => {
+    const isVideo = kind === "video";
+    const now = isVideo ? settings.folder : settings.imageFolder;
+    const name = isVideo ? settings.folderName : settings.imageFolderName;
+    const picked: Choice<FolderChoice>[] = now === "other" ? [{ value: "other", text: name }] : [];
+    const request = refused?.request;
+    const isRefused =
+      (request?.type === "set-folder" || request?.type === "pick-folder") && request.kind === kind;
+    return (
+      <>
+        <label htmlFor={`${kind}-folder`}>{texts.settings.folder}</label>
+        <Popup
+          id={`${kind}-folder`}
+          value={now}
+          choices={[
+            { value: "desktop", text: texts.folders.desktop },
+            { value: "movies", text: texts.folders.movies },
+            { value: "downloads", text: texts.folders.downloads },
+            ...picked,
+            { value: "pick", text: texts.settings.other, isApart: true },
+          ]}
+          onChange={(chosen) => {
+            if (chosen === "pick") send({ type: "pick-folder", kind });
+            else if (chosen !== "other") send({ type: "set-folder", kind, folder: chosen });
+          }}
+        />
+        {isRefused && note("set-folder", "pick-folder")}
+      </>
+    );
   };
-  const { folders } = texts;
-  const picked: Choice<FolderChoice>[] =
-    settings.folder === "other" ? [{ value: "other", text: settings.folderName }] : [];
-  const folderChoices: Choice<FolderChoice>[] = [
-    { value: "desktop", text: folders.desktop },
-    { value: "movies", text: folders.movies },
-    { value: "downloads", text: folders.downloads },
-    ...picked,
-    { value: "pick", text: texts.settings.other, isApart: true },
-  ];
   const [first, ...others] = LANGUAGES;
   const languages: Choice<Language | "auto">[] = [
     { value: "auto", text: texts.settings.automatic },
@@ -123,6 +140,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
           onChange={(format) => send({ type: "set-image-format", format })}
         />
         {note("set-image-format")}
+        {folder("image")}
       </section>
 
       <section aria-labelledby="video-title">
@@ -144,12 +162,10 @@ export function SettingsForm({ settings }: { settings: Settings }) {
           onChange={(rate) => send({ type: "set-rate", rate: Number(rate) })}
         />
         {note("set-rate")}
+        {folder("video")}
       </section>
 
       <section>
-        <label htmlFor="folder">{texts.settings.folder}</label>
-        <Popup id="folder" value={settings.folder} choices={folderChoices} onChange={setFolder} />
-        {note("set-folder", "pick-folder")}
         <label htmlFor="language">{texts.settings.language}</label>
         <Popup
           id="language"

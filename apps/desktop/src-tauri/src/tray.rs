@@ -10,7 +10,7 @@ use shoclip_core::shortcut::Shortcut;
 use shoclip_mac::menu_bar;
 use shoclip_service::Service;
 use tauri::image::Image;
-use tauri::menu::{IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::menu::{AboutMetadata, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Wry, include_image};
 
@@ -166,13 +166,35 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     Ok(menu)
 }
 
-/// 設定の窓を使っている間のキー。Dock に出ないので、メニュー自体は見えない。
+/// 設定か許可の窓を使っている間、画面の左上に出すメニュー。
 pub fn app_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let texts = &app.state::<Arc<Service>>().texts().menu;
-    let quit = MenuItem::with_id(app, "quit", &texts.quit, true, Some("Command+Q"))?;
+    let info = app.package_info();
+    let about = AboutMetadata {
+        name: Some(info.name.clone()),
+        version: Some(info.version.to_string()),
+        ..AboutMetadata::default()
+    };
+    let item = |id: &str, text: &str, key| MenuItem::with_id(app, id, text, true, Some(key));
+    let line = || PredefinedMenuItem::separator(app);
+    let own = Submenu::with_items(
+        app,
+        &info.name,
+        true,
+        &[
+            &PredefinedMenuItem::about(app, Some(&texts.about), Some(about))?,
+            &line()?,
+            &item("settings", &texts.settings, "Command+,")?,
+            &line()?,
+            &PredefinedMenuItem::hide(app, Some(&texts.hide))?,
+            &PredefinedMenuItem::hide_others(app, Some(&texts.hide_others))?,
+            &line()?,
+            &item("quit", &texts.quit, "Command+Q")?,
+        ],
+    )?;
     let close = PredefinedMenuItem::close_window(app, Some(&texts.close))?;
-    let submenu = Submenu::with_items(app, "ShoClip", true, &[&close, &quit])?;
-    Menu::with_items(app, &[&submenu])
+    let file = Submenu::with_items(app, &texts.file, true, &[&close])?;
+    Menu::with_items(app, &[&own, &file])
 }
 
 pub fn pressed(app: &AppHandle, id: &str) {

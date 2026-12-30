@@ -14,9 +14,13 @@
     "showImage": "Finder에서 마지막 이미지 보기",
     "showVideo": "Finder에서 마지막 비디오 보기",
     "nothing": "아직 캡처한 항목 없음",
-    "settings": "설정…",
+    "settings": "설정",
     "quit": "ShoClip 종료",
-    "close": "닫기"
+    "close": "닫기",
+    "about": "ShoClip에 관하여",
+    "hide": "ShoClip 가리기",
+    "hideOthers": "기타 가리기",
+    "file": "파일"
   },
   "screen": {
     "shoot": "드래그했다가 놓으면 캡처합니다",

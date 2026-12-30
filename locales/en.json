@@ -14,9 +14,13 @@
     "showImage": "Show Last Image in Finder",
     "showVideo": "Show Last Video in Finder",
     "nothing": "Nothing Captured Yet",
-    "settings": "Settings…",
+    "settings": "Settings",
     "quit": "Quit ShoClip",
-    "close": "Close"
+    "close": "Close",
+    "about": "About ShoClip",
+    "hide": "Hide ShoClip",
+    "hideOthers": "Hide Others",
+    "file": "File"
   },
   "screen": {
     "shoot": "Drag and release to capture",

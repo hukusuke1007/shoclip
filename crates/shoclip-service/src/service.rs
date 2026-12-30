@@ -174,15 +174,18 @@ impl Service {
                 settings.image_format = format;
                 Ok(())
             })?,
-            Request::SetFolder { folder } => self.set_folder(match folder {
-                FolderChoice::Desktop => Folder::Desktop,
-                FolderChoice::Movies => Folder::Movies,
-                FolderChoice::Downloads => Folder::Downloads,
-            })?,
-            Request::PickFolder => {
-                let now = self.place_of(&self.settings().folder).unwrap_or_default();
-                if let Some(folder) = self.system.pick_folder(&now) {
-                    self.set_folder(self.known(folder))?;
+            Request::SetFolder { kind, folder } => {
+                let folder = match folder {
+                    FolderChoice::Desktop => Folder::Desktop,
+                    FolderChoice::Movies => Folder::Movies,
+                    FolderChoice::Downloads => Folder::Downloads,
+                };
+                self.set_folder(kind, folder)?;
+            }
+            Request::PickFolder { kind } => {
+                let now = self.place_of(self.settings().folder(kind));
+                if let Some(folder) = self.system.pick_folder(&now.unwrap_or_default()) {
+                    self.set_folder(kind, self.known(folder))?;
                 }
             }
             Request::SetShortcut { kind, shortcut } => {
@@ -229,18 +232,17 @@ impl Service {
         let shown = self.language();
         let state = self.state();
         let settings = &state.record.settings;
+        let (folder, image_folder) = (settings.folder(Kind::Video), settings.folder(Kind::Image));
+        let texts = Texts::of(shown);
         json!({
             "format": settings.format,
             "rate": settings.rate(),
             "rates": settings.format.rates(),
             "imageFormat": settings.image_format,
-            "folder": match settings.folder {
-                Folder::Desktop => "desktop",
-                Folder::Movies => "movies",
-                Folder::Downloads => "downloads",
-                Folder::Other(_) => "other",
-            },
-            "folderName": Texts::of(shown).folder(&settings.folder),
+            "folder": choice(folder),
+            "folderName": texts.folder(folder),
+            "imageFolder": choice(image_folder),
+            "imageFolderName": texts.folder(image_folder),
             "shortcut": settings.shortcut.to_string(),
             "hasShortcut": state.working.contains(&Kind::Video),
             "imageShortcut": settings.image_shortcut.to_string(),
@@ -264,9 +266,9 @@ impl Service {
         Ok(())
     }
 
-    fn set_folder(&self, folder: Folder) -> Result<(), Failure> {
+    fn set_folder(&self, kind: Kind, folder: Folder) -> Result<(), Failure> {
         self.change(|settings| {
-            settings.folder = folder;
+            settings.set_folder(kind, folder);
             Ok(())
         })
     }
@@ -302,5 +304,15 @@ impl Service {
             *settings.shortcut_mut(kind) = shortcut;
             Ok(())
         })
+    }
+}
+
+/// 画面での、保存先の呼び名。
+const fn choice(folder: &Folder) -> &'static str {
+    match folder {
+        Folder::Desktop => "desktop",
+        Folder::Movies => "movies",
+        Folder::Downloads => "downloads",
+        Folder::Other(_) => "other",
     }
 }

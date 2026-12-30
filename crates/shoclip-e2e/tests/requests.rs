@@ -3,6 +3,7 @@
 use std::fs;
 
 use serde_json::{Value, json};
+use shoclip_core::session::Kind;
 use shoclip_e2e::Fake;
 use shoclip_service::{Refusal, Service};
 
@@ -26,6 +27,7 @@ fn the_first_settings_are_the_ones_we_promised() {
         json!({
             "format": "mp4", "rate": 30, "rates": [15, 30, 60], "imageFormat": "png",
             "folder": "desktop", "folderName": "Desktop",
+            "imageFolder": "desktop", "imageFolderName": "Desktop",
             "shortcut": "⇧⌘6", "hasShortcut": true,
             "imageShortcut": "⇧⌘7", "hasImageShortcut": true, "opensAtLogin": false,
             "language": null, "shownLanguage": "en",
@@ -43,7 +45,8 @@ fn settings_survive_a_restart() {
         json!({"type": "set-format", "format": "gif"}),
         json!({"type": "set-rate", "rate": 10}),
         json!({"type": "set-image-format", "format": "jpeg"}),
-        json!({"type": "pick-folder"}),
+        json!({"type": "pick-folder", "kind": "video"}),
+        json!({"type": "set-folder", "kind": "image", "folder": "downloads"}),
         keys("KeyR"),
         json!({"type": "set-login", "opens": true}),
         json!({"type": "set-language", "language": "zh-Hant"}),
@@ -57,6 +60,7 @@ fn settings_survive_a_restart() {
         json!({
             "format": "gif", "rate": 10, "rates": [10, 20], "imageFormat": "jpeg",
             "folder": "other", "folderName": "clips",
+            "imageFolder": "downloads", "imageFolderName": "下載項目",
             "shortcut": "⇧⌘R", "hasShortcut": true,
             "imageShortcut": "⇧⌘7", "hasImageShortcut": true, "opensAtLogin": true,
             "language": "zh-Hant", "shownLanguage": "zh-Hant",
@@ -118,9 +122,16 @@ fn picking_the_desktop_is_the_same_as_choosing_it() {
     let root = tempfile::tempdir().unwrap();
     let fake = Fake::new(root.path()).unwrap();
     fake.state().picked = Some(root.path().join("movies"));
-    let view = ask(&fake.service().unwrap(), json!({"type": "pick-folder"})).unwrap();
+    let view = ask(
+        &fake.service().unwrap(),
+        json!({"type": "pick-folder", "kind": "image"}),
+    )
+    .unwrap();
 
-    assert_eq!(view["folder"], "movies");
+    assert_eq!(
+        (&view["folder"], &view["imageFolder"]),
+        (&json!("desktop"), &json!("movies"))
+    );
 }
 
 #[test]
@@ -128,15 +139,14 @@ fn the_page_cannot_name_a_path_or_a_strange_rate() {
     let root = tempfile::tempdir().unwrap();
     let service = Fake::new(root.path()).unwrap().service().unwrap();
     for request in [
-        json!({"type": "set-folder", "folder": "/etc"}),
-        json!({"type": "set-folder", "folder": {"other": "/etc"}}),
+        json!({"type": "set-folder", "kind": "video", "folder": "/etc"}),
+        json!({"type": "set-folder", "kind": "video", "folder": {"other": "/etc"}}),
+        // 選ぶのは macOS の画面で、頼む側は場所を書けない。
+        json!({"type": "pick-folder", "kind": "video", "folder": "/etc"}),
         json!({"type": "run"}),
     ] {
         assert!(serde_json::from_value::<shoclip_service::Request>(request).is_err());
     }
-    // 選ぶのは macOS の画面で、頼む側が書いた場所は使わない。
-    let view = ask(&service, json!({"type": "pick-folder", "folder": "/etc"})).unwrap();
-    assert_eq!(view["folder"], "desktop");
     let refusal = ask(&service, json!({"type": "set-rate", "rate": 1000})).unwrap_err();
     assert_eq!(json!(refusal), json!({"reason": "not-allowed"}));
 }
@@ -149,7 +159,7 @@ fn the_last_clip_is_forgotten_when_it_is_gone() {
     let recording = service.files().recording(1, "mp4");
     fs::write(&recording, "録画").unwrap();
     let clip = service
-        .place(&recording, &service.settings().folder, "clip")
+        .place(&recording, service.settings().folder(Kind::Video), "clip")
         .unwrap();
 
     assert_eq!(clip, root.path().join("desktop/clip.mp4"));
@@ -169,7 +179,7 @@ fn a_clip_can_go_elsewhere_when_the_folder_is_gone() {
 
     assert!(
         service
-            .place(&recording, &service.settings().folder, "clip")
+            .place(&recording, service.settings().folder(Kind::Video), "clip")
             .is_err()
     );
     let clip = service

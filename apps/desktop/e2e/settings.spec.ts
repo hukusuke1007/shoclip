@@ -6,6 +6,8 @@ const popup = (page: Page | Locator, name: string) =>
   page.getByRole("combobox", { name, exact: true });
 const format = (page: Page) => popup(part(page, "動画"), "形式");
 const imageFormat = (page: Page) => popup(part(page, "画像"), "形式");
+const folder = (page: Page) => popup(part(page, "動画"), "保存先");
+const imageFolder = (page: Page) => popup(part(page, "画像"), "保存先");
 const shortcut = (page: Page) =>
   part(page, "動画").getByRole("button", { name: /^ショートカット/ });
 const imageShortcut = (page: Page) =>
@@ -15,7 +17,8 @@ test("初めの設定は、PNG、MP4、30 fps、デスクトップ、⇧⌘7 と
   await expect(imageFormat(page)).toHaveValue("png");
   await expect(format(page)).toHaveValue("mp4");
   await expect(popup(page, "フレームレート")).toHaveValue("30");
-  await expect(popup(page, "保存先")).toHaveValue("desktop");
+  await expect(imageFolder(page)).toHaveValue("desktop");
+  await expect(folder(page)).toHaveValue("desktop");
   await expect(shortcut(page)).toHaveText("⇧⌘6");
   await expect(imageShortcut(page)).toHaveText("⇧⌘7");
   await expect(page.getByRole("checkbox", { name: "ログイン時に開く" })).not.toBeChecked();
@@ -38,14 +41,27 @@ test("形式を変えると選べるフレームレートが変わり、開き�
 
 test("保存先に、ほかのフォルダを選べる", async ({ page, app }) => {
   // 取り消したら、変わらない。
-  await popup(page, "保存先").selectOption("pick");
-  await expect(popup(page, "保存先")).toHaveValue("desktop");
+  await folder(page).selectOption("pick");
+  await expect(folder(page)).toHaveValue("desktop");
 
   await app.control({ picked: "clips" });
-  await popup(page, "保存先").selectOption("pick");
-  await expect(popup(page, "保存先").locator("option:checked")).toHaveText("clips");
-  await popup(page, "保存先").selectOption("movies");
-  await expect(popup(page, "保存先")).toHaveValue("movies");
+  await folder(page).selectOption("pick");
+  await expect(folder(page).locator("option:checked")).toHaveText("clips");
+  await folder(page).selectOption("movies");
+  await expect(folder(page)).toHaveValue("movies");
+});
+
+test("画像と動画の保存先は、別々に変わり、開き直しても残る", async ({ page, app }) => {
+  await app.control({ picked: "clips" });
+  await imageFolder(page).selectOption("pick");
+  await expect(imageFolder(page).locator("option:checked")).toHaveText("clips");
+  await expect(folder(page)).toHaveValue("desktop");
+  await folder(page).selectOption("downloads");
+  await expect(folder(page)).toHaveValue("downloads");
+  await page.reload();
+
+  await expect(imageFolder(page).locator("option:checked")).toHaveText("clips");
+  await expect(folder(page)).toHaveValue("downloads");
 });
 
 test("ショートカットは、押したキーに変わる", async ({ page, app }) => {
@@ -155,7 +171,7 @@ test("フォルダを選んでいる間も、ほかの設定を変えられる",
     if (route.request().postData()?.includes("pick-folder")) await answer.promise;
     await route.continue();
   });
-  await popup(page, "保存先").selectOption("pick");
+  await folder(page).selectOption("pick");
   await format(page).selectOption("gif");
 
   await expect(format(page)).toHaveValue("gif");
