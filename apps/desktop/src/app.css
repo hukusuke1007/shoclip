@@ -1,16 +1,15 @@
-/* 色と寸法は、macOS の標準の部品を描画して測った値に合わせてある（docs/DESIGN.md の「見た目」）。 */
+/* 面は1色にし、境目は薄い線だけで分ける（docs/DESIGN.md の「見た目」）。 */
 :root {
   color-scheme: light dark;
-  --panel: #ffffff;
-  --control: #ebebeb;
-  --control-hover: #dfdfdf;
-  --side: #f3f3f4;
+  --panel: #fcfcfc;
+  --control: #ebebed;
+  --control-hover: #dedee1;
   --off: #c9c9ce;
   --line: #e4e4e7;
-  --ink: #1d1d1f;
-  --sub: #5c5c63;
-  --action: #0b62d6;
-  --action-hover: #0a57be;
+  --ink: #18181b;
+  --sub: #66666f;
+  --action: #1d56d8;
+  --action-hover: #174bc0;
   --on-action: #ffffff;
   --warn: #b0330f;
   --wait: #3a7fe0;
@@ -30,16 +29,15 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --panel: #1e1e1f;
-    --control: #363637;
-    --control-hover: #434345;
-    --side: #28282a;
-    --off: #5a5a60;
-    --line: #38383b;
-    --ink: #ececee;
-    --sub: #a9a9b1;
-    --action: #1b69dc;
-    --action-hover: #2570df;
+    --panel: #000000;
+    --control: #1c1c1c;
+    --control-hover: #2a2a2a;
+    --off: #3f3f42;
+    --line: rgba(255, 255, 255, 0.08);
+    --ink: #f5f5f5;
+    --sub: #a3a3a3;
+    --action: #2f6bee;
+    --action-hover: #2860db;
     --warn: #ff9f78;
     --wait: #7db0f5;
     --icon-edge: rgba(255, 255, 255, 0.2);
@@ -106,7 +104,7 @@ button.main:hover {
   /* 上は、窓を閉じるボタンの分 */
   padding: 46px 8px 8px;
   border: 0;
-  background: var(--side);
+  border-right: 1px solid var(--line);
 }
 .panes label {
   position: relative;
@@ -120,7 +118,7 @@ button.main:hover {
   cursor: pointer;
 }
 .panes label:has(:checked) {
-  background: var(--control-hover);
+  background: var(--control);
   font-weight: 600;
 }
 .panes label:has(:focus-visible) {
@@ -145,11 +143,10 @@ button.main:hover {
   stroke-linejoin: round;
 }
 
-/* 窓のタイトルバーの代わり。つかむと窓が動く。左の一覧と続いて見えるように、同じ色にする。 */
+/* 窓のタイトルバーの代わり。つかむと窓が動く。 */
 .header {
   padding: 0 24px;
   border-bottom: 1px solid var(--line);
-  background: var(--side);
   font-size: 15px;
   font-weight: 600;
   line-height: 45px;
