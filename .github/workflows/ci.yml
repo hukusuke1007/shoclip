@@ -38,7 +38,8 @@ jobs:
         run: cat target/e2e*/*/error-context.md || true
 
   linux:
-    runs-on: ubuntu-24.04
+    # 対象と同じ版で確かめる。24.04 の GStreamer は、VP9 を MP4 に書くと落ちる。
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     env:
       CARGO_PROFILE_DEV_DEBUG: 0
@@ -62,14 +63,14 @@ jobs:
       - run: cargo test --workspace
 
   specs:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - run: scripts/check-specs.sh
 
   deny:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
