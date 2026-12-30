@@ -74,6 +74,8 @@ pub enum Signal {
     AgentShoots(bool),
     AgentRecords(Wish, Sender<Result<(), String>>),
     AgentStops(Sender<Taken>),
+    /// エージェントの受付をやめた
+    AgentLeaves,
     /// エージェントが頼んだ録画を、置き終えた
     AgentStored(Id, Taken),
     Quit,
@@ -248,6 +250,11 @@ impl Control {
             Signal::AgentShoots(false) => self.framing -= 1,
             Signal::AgentRecords(wish, begun) => self.agent_records(&wish, begun, mtm),
             Signal::AgentStops(done) => self.agent_stops(done, mtm),
+            Signal::AgentLeaves => {
+                if self.is_for_agent() {
+                    self.step(Event::Stop, mtm);
+                }
+            }
             Signal::AgentStored(id, taken) => self.agent_stored(id, taken, mtm),
             Signal::Quit => self.quit(mtm),
             Signal::GiveUp => self.give_up(mtm),

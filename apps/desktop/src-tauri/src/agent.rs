@@ -41,6 +41,8 @@ const STOP_LIMIT: Duration = Duration::from_secs(90);
 /// 今の受付の番号。変わったら、前の受付は終わる。
 static DOOR: AtomicU64 = AtomicU64::new(0);
 
+const CLOSED: &str = "The user turned off capturing via MCP in ShoClip.";
+
 /// 受付の場所。`shoclip mcp` は、アプリの窓口を使わずに同じ場所を求める。
 pub fn socket() -> PathBuf {
     let config = system::root().map(|root| root.join("config"));
@@ -60,24 +62,36 @@ pub fn open(service: Arc<Service>) -> io::Result<()> {
     let own = DOOR.load(Ordering::SeqCst);
     thread::spawn(move || {
         for stream in listener.incoming() {
-            if DOOR.load(Ordering::SeqCst) != own {
+            if !is_open(own) {
                 return;
             }
             let Ok(stream) = stream else { continue };
             let service = service.clone();
-            thread::spawn(move || answer(&stream, |ask| work(&service, ask)));
+            thread::spawn(move || {
+                answer(&stream, |ask| {
+                    // つないだまま待っていた頼みごとや、撮っている間にやめた受付には、何も渡さない。
+                    let done = is_open(own).then(|| work(&service, ask));
+                    done.filter(|_| is_open(own))
+                        .unwrap_or_else(|| Answer::refusal(CLOSED))
+                })
+            });
         }
     });
     Ok(())
 }
 
-/// 受付をやめる。
+fn is_open(own: u64) -> bool {
+    DOOR.load(Ordering::SeqCst) == own
+}
+
+/// 受付をやめ、エージェントが頼んだ録画も止める。
 pub fn close() {
     DOOR.fetch_add(1, Ordering::SeqCst);
     let socket = socket();
     // 待っている受付を起こして、番号が変わったことに気づかせる。
     let _ = UnixStream::connect(&socket);
     let _ = fs::remove_file(&socket);
+    post(Signal::AgentLeaves);
 }
 
 /// エージェントが頼んだ録画。止めた後も、受け取りに来るまで覚えておく。
