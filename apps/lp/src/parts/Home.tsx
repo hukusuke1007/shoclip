@@ -36,7 +36,7 @@ export const Home = ({ locale, copy, texts }: HomeProps) => (
               <Lines>{copy.h1}</Lines>
             </h1>
             <p>{copy.lead}</p>
-            <Downloads place="hero" />
+            <Downloads />
           </div>
           <Film />
         </div>

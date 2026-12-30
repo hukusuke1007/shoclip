@@ -1,6 +1,6 @@
 import { onRequestGet } from "../functions/index";
 import { homeOf, LOCALES, POLICIES, policyOf } from "../src/locales";
-import { ORIGIN } from "../src/site";
+import { ANALYTICS_TOKEN, ORIGIN } from "../src/site";
 import { expect, fileOf, test } from "./site";
 
 const TOPS = LOCALES.map(homeOf);
@@ -81,6 +81,14 @@ test.describe("Linux で開くと", () => {
     expect(await page.locator(".stage").evaluateAll(findSpills)).toEqual([]);
   });
 });
+
+for (const path of ["/ja/", "/privacy"]) {
+  test(`${path} の訪問を、計測の番号があるときだけ数える`, async ({ page }) => {
+    await page.goto(path, { waitUntil: "networkidle" });
+    const beacons = page.locator("script[data-cf-beacon]");
+    await expect(beacons).toHaveCount(ANALYTICS_TOKEN ? 1 : 0);
+  });
+}
 
 test("JavaScript が動かなくても、読めてダウンロードできる", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
