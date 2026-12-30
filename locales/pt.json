@@ -85,6 +85,12 @@
     "systemKeys": "O macOS usa ⇧⌘4",
     "notRegistered": "Não registrado no macOS"
   },
+  "design": {
+    "title": "Aparência",
+    "auto": "Automático",
+    "light": "Tom claro",
+    "dark": "Tom escuro"
+  },
   "refusal": {
     "tooSimple": "Use dois ou mais modificadores, como ⇧⌘ ou ⌥⌘.",
     "usedBySystem": "O macOS usa essas teclas para capturas de tela.",

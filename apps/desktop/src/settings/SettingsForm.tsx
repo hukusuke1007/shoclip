@@ -16,6 +16,7 @@ import { useCarry } from "../effects/useCarry";
 import { LANGUAGES, type Language, useTexts } from "../texts";
 import { About } from "./About";
 import { Agents } from "./Agents";
+import { Design } from "./Design";
 import { type Pane, Panes, usePaneNames } from "./Panes";
 import { type Choice, Popup } from "./Popup";
 import { ShortcutField } from "./ShortcutField";
@@ -277,6 +278,11 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
         )}
         {pane === "general" && (
           <>
+            <Design
+              appearance={settings.appearance}
+              onChange={(appearance) => send({ type: "set-appearance", appearance })}
+              note={note("set-appearance")}
+            />
             <section>
               <div className="row">
                 <label htmlFor="language">{texts.settings.language}</label>

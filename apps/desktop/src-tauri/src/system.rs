@@ -20,12 +20,13 @@ use objc2_foundation::{NSArray, NSLocale, NSString, NSURL};
 use objc2_service_management::{SMAppService, SMAppServiceStatus};
 use shoclip_core::language::Language;
 use shoclip_core::session::{Event, Kind};
+use shoclip_core::settings::Appearance;
 use shoclip_core::shortcut::{Purpose, Shortcut};
 use shoclip_mac::clipboard::{self, Picture};
 use shoclip_mac::sound::Sound;
 use shoclip_mac::system_keys;
 use shoclip_service::{Failure, Offer, Service, System};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, Theme};
 use tauri_plugin_global_shortcut::{
     GlobalShortcutExt, Shortcut as Keys, ShortcutEvent, ShortcutState,
 };
@@ -168,6 +169,14 @@ impl System for Desktop {
     fn language(&self) -> Language {
         let first = NSLocale::preferredLanguages().firstObject();
         Language::of(&first.map(|one| one.to_string()).unwrap_or_default())
+    }
+
+    fn use_appearance(&self, appearance: Option<Appearance>) {
+        // アプリ全体に効く。後から作る窓も、この明るさで開く。
+        self.app.set_theme(appearance.map(|one| match one {
+            Appearance::Light => Theme::Light,
+            Appearance::Dark => Theme::Dark,
+        }));
     }
 
     fn opens_at_login(&self) -> bool {

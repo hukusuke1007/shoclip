@@ -4,6 +4,7 @@ use std::fs;
 
 use serde_json::{Value, json};
 use shoclip_core::session::Kind;
+use shoclip_core::settings::Appearance;
 use shoclip_e2e::Fake;
 use shoclip_service::{Failure, Refusal, Service};
 
@@ -39,7 +40,7 @@ fn the_first_settings_are_the_ones_we_promised() {
             "imageShortcut": "⇧⌘6", "hasImageShortcut": true,
             "trashShortcut": "⇧⌘⌫", "hasTrashShortcut": true,
             "changedShortcuts": [], "systemUsesKeys": true, "playsSound": true, "playsVideoSound": true, "opensAtLogin": false,
-            "language": null, "shownLanguage": "en",
+            "language": null, "shownLanguage": "en", "appearance": null,
             "checksUpdates": true, "allowsAgents": true,
             "version": "0.1.0",
         })
@@ -66,6 +67,7 @@ fn settings_survive_a_restart() {
         json!({"type": "set-sound", "kind": "video", "plays": false}),
         json!({"type": "set-login", "opens": true}),
         json!({"type": "set-language", "language": "zh-Hant"}),
+        json!({"type": "set-appearance", "appearance": "dark"}),
         json!({"type": "set-check-updates", "checks": false}),
         json!({"type": "set-agents", "allows": false}),
     ] {
@@ -83,12 +85,36 @@ fn settings_survive_a_restart() {
             "imageShortcut": "⇧⌘6", "hasImageShortcut": true,
             "trashShortcut": "⌃⌘X", "hasTrashShortcut": true,
             "changedShortcuts": ["video", "trash"], "systemUsesKeys": true, "playsSound": false, "playsVideoSound": false, "opensAtLogin": true,
-            "language": "zh-Hant", "shownLanguage": "zh-Hant",
+            "language": "zh-Hant", "shownLanguage": "zh-Hant", "appearance": "dark",
             "checksUpdates": false, "allowsAgents": false,
             "version": "0.1.0",
         })
     );
     assert_eq!(fake.state().shortcuts, ["⇧⌘R", "⇧⌘6", "⌃⌘X"]);
+}
+
+#[test]
+fn the_appearance_is_used_at_once_and_after_a_restart() {
+    let root = tempfile::tempdir().unwrap();
+    let fake = Fake::new(root.path()).unwrap();
+    let service = fake.service().unwrap();
+    assert_eq!(fake.state().appearance, None);
+    ask(
+        &service,
+        json!({"type": "set-appearance", "appearance": "light"}),
+    )
+    .unwrap();
+    assert_eq!(fake.state().appearance, Some(Appearance::Light));
+
+    fake.state().appearance = None;
+    let service = fake.service().unwrap();
+    assert_eq!(fake.state().appearance, Some(Appearance::Light));
+    ask(
+        &service,
+        json!({"type": "set-appearance", "appearance": null}),
+    )
+    .unwrap();
+    assert_eq!(fake.state().appearance, None);
 }
 
 #[test]

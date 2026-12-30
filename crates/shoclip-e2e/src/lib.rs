@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use shoclip_core::language::Language;
+use shoclip_core::settings::Appearance;
 use shoclip_core::shortcut::{Purpose, Shortcut};
 use shoclip_service::{Failure, Files, Offer, Service, System};
 
@@ -25,6 +26,8 @@ pub struct State {
     pub picked: Option<PathBuf>,
     /// OS の言語
     pub language: Language,
+    /// 窓の明るさ。`None` なら OS に合わせている
+    pub appearance: Option<Appearance>,
     pub asked: u32,
     pub reopened: u32,
     pub closed: u32,
@@ -104,6 +107,7 @@ impl Fake {
         let files = Files::new(&self.root.join("config"), &self.root.join("cache"))?;
         let service = Service::new(files, self.clone());
         service.use_shortcuts();
+        service.use_appearance();
         Ok(service)
     }
 }
@@ -142,6 +146,9 @@ impl System for Fake {
     }
     fn language(&self) -> Language {
         self.state().language
+    }
+    fn use_appearance(&self, appearance: Option<Appearance>) {
+        self.state().appearance = appearance;
     }
     fn opens_at_login(&self) -> bool {
         self.state().opens_at_login

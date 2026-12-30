@@ -65,6 +65,14 @@ impl ImageFormat {
     }
 }
 
+/// 画面の明るさ。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Appearance {
+    Light,
+    Dark,
+}
+
 /// 保存先。`Other` のほかは、名前だけを持ち、場所は使うときに OS に聞く。
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -112,6 +120,9 @@ pub struct Settings {
     /// 画面の言語。`None` なら OS に合わせる
     #[serde(deserialize_with = "or_empty")]
     pub language: Option<Language>,
+    /// 画面の明るさ。`None` なら OS に合わせる
+    #[serde(deserialize_with = "or_empty")]
+    pub appearance: Option<Appearance>,
     /// ログイン時に開くことを、初めの値として一度登録したか。今の値は macOS が持つ
     #[serde(deserialize_with = "or_empty")]
     pub has_set_login: bool,
@@ -146,6 +157,7 @@ impl Default for Settings {
             plays_sound: true,
             plays_video_sound: true,
             language: None,
+            appearance: None,
             has_set_login: false,
             check_updates: true,
             allows_agents: true,

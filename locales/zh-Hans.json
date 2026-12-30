@@ -85,6 +85,12 @@
     "systemKeys": "macOS 正在使用 ⇧⌘4",
     "notRegistered": "未能在 macOS 中注册"
   },
+  "design": {
+    "title": "外观",
+    "auto": "自动",
+    "light": "浅色",
+    "dark": "深色"
+  },
   "refusal": {
     "tooSimple": "请使用两个或更多修饰键，例如 ⇧⌘ 或 ⌥⌘。",
     "usedBySystem": "macOS 截屏正在使用这些按键。",

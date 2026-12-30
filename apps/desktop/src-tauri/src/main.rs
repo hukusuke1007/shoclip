@@ -102,6 +102,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn Error>> {
     files.sweep();
     let service = Arc::new(Service::new(files, Arc::new(desktop)));
     app.manage(service.clone());
+    service.use_appearance();
     handle.set_menu(tray::app_menu(handle)?)?;
     tray::create(handle)?;
     control::start(handle, service.clone());

@@ -10,6 +10,8 @@ interface Happened {
   /** 効いているショートカット。録画、画像の順 */
   shortcuts: string[];
   opensAtLogin: boolean;
+  /** 窓の明るさ。`null` なら OS に合わせている */
+  appearance: "light" | "dark" | null;
   asked: number;
   reopened: number;
   closed: number;

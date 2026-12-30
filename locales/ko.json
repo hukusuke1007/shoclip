@@ -85,6 +85,12 @@
     "systemKeys": "macOS가 ⇧⌘4 사용 중",
     "notRegistered": "macOS에 등록되지 않음"
   },
+  "design": {
+    "title": "화면 모드",
+    "auto": "자동",
+    "light": "라이트",
+    "dark": "다크"
+  },
   "refusal": {
     "tooSimple": "⇧⌘나 ⌥⌘처럼 보조 키를 두 개 이상 사용하세요.",
     "usedBySystem": "macOS가 스크린샷에 사용하는 키입니다.",

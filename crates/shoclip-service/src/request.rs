@@ -3,7 +3,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use shoclip_core::language::Language;
 use shoclip_core::session::Kind;
-use shoclip_core::settings::{Folder, Format, ImageFormat};
+use shoclip_core::settings::{Appearance, Folder, Format, ImageFormat};
 use shoclip_core::shortcut::{Purpose, Shortcut, Unusable};
 
 /// 窓からの頼みごと。画面から渡せるものは、ここにあるものだけにする。
@@ -56,6 +56,10 @@ pub enum Request {
     /// `null` なら OS に合わせる
     SetLanguage {
         language: Option<Language>,
+    },
+    /// `null` なら OS に合わせる
+    SetAppearance {
+        appearance: Option<Appearance>,
     },
     /// 更新の様子を見る
     Update,

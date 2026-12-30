@@ -85,6 +85,12 @@
     "systemKeys": "⇧⌘4 は macOS が使用中",
     "notRegistered": "macOS に登録できていません"
   },
+  "design": {
+    "title": "デザイン",
+    "auto": "自動",
+    "light": "ライト",
+    "dark": "ダーク"
+  },
   "refusal": {
     "tooSimple": "⇧⌘ や ⌥⌘ のように、2つ以上と組み合わせてください。",
     "usedBySystem": "macOS のスクリーンショットが使っているキーです。",

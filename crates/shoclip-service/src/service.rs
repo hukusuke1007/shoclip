@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use serde_json::{Value, json};
 use shoclip_core::language::Language;
 use shoclip_core::session::Kind;
-use shoclip_core::settings::{Folder, Settings};
+use shoclip_core::settings::{Appearance, Folder, Settings};
 use shoclip_core::shortcut::{Purpose, Shortcut};
 
 use crate::files::{Files, NotPlaced, Record, place};
@@ -85,6 +85,11 @@ impl Service {
         state.working = working;
         state.waits = false;
         is_all
+    }
+
+    /// 保存してある設定の明るさにする。
+    pub fn use_appearance(&self) {
+        self.system.use_appearance(self.settings().appearance);
     }
 
     /// 新しいキーを待つのをやめる。キーを待ったまま窓を閉じると、画面からは頼めない。
@@ -231,6 +236,7 @@ impl Service {
                 settings.language = language;
                 Ok(())
             })?,
+            Request::SetAppearance { appearance } => self.set_appearance(appearance)?,
             Request::Update => return Ok(self.update()),
             Request::CheckUpdate => {
                 self.updates.check(&*self.system, true);
@@ -342,6 +348,7 @@ impl Service {
             "opensAtLogin": opens_at_login,
             "language": settings.language,
             "shownLanguage": shown,
+            "appearance": settings.appearance,
             "checksUpdates": settings.check_updates,
             "allowsAgents": settings.allows_agents,
             "commands": commands,
@@ -359,6 +366,15 @@ impl Service {
         change(&mut next.settings)?;
         self.files.save(&next).map_err(|_| Failure::NotSaved)?;
         state.record = next;
+        Ok(())
+    }
+
+    fn set_appearance(&self, appearance: Option<Appearance>) -> Result<(), Failure> {
+        self.change(|settings| {
+            settings.appearance = appearance;
+            Ok(())
+        })?;
+        self.use_appearance();
         Ok(())
     }
 

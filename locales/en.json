@@ -85,6 +85,12 @@
     "systemKeys": "macOS is using ⇧⌘4",
     "notRegistered": "Couldn’t register with macOS"
   },
+  "design": {
+    "title": "Appearance",
+    "auto": "Auto",
+    "light": "Light",
+    "dark": "Dark"
+  },
   "refusal": {
     "tooSimple": "Use two or more modifiers, such as ⇧⌘ or ⌥⌘.",
     "usedBySystem": "macOS uses these keys for screenshots.",

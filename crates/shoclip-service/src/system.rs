@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use shoclip_core::language::Language;
+use shoclip_core::settings::Appearance;
 use shoclip_core::shortcut::{Purpose, Shortcut};
 
 use crate::request::Failure;
@@ -30,6 +31,8 @@ pub trait System: Send + Sync {
 
     /// OS の言語。
     fn language(&self) -> Language;
+    /// 窓とメニューの明るさを変える。`None` なら OS に合わせる。
+    fn use_appearance(&self, appearance: Option<Appearance>);
 
     fn opens_at_login(&self) -> bool;
     /// # Errors

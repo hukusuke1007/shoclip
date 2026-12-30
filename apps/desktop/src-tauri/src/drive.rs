@@ -16,6 +16,7 @@ use objc2_app_kit::NSPasteboard;
 use objc2_foundation::NSString;
 use shoclip_core::geometry::{Point, Rect, Side};
 use shoclip_core::session::{Event, Kind};
+use shoclip_core::settings::Appearance;
 use shoclip_mac::overlay::{Choice, Press, Screen, stay_behind};
 
 use shoclip_service::{Request, Service};
@@ -32,11 +33,15 @@ pub fn pasteboard() -> Retained<NSPasteboard> {
     NSPasteboard::pasteboardWithName(&NSString::from_str("app.product.shoclip.drive"))
 }
 
-fn allow_agents(app: &AppHandle, allows: bool) {
-    let service = app.state::<Arc<Service>>();
-    if service.handle(Request::SetAgents { allows }).is_err() {
+/// 設定の窓と同じように、設定を変える。
+fn change(app: &AppHandle, request: Request) {
+    if app.state::<Arc<Service>>().handle(request).is_err() {
         println!("変えられない");
     }
+}
+
+fn wear(app: &AppHandle, appearance: Option<Appearance>) {
+    change(app, Request::SetAppearance { appearance });
 }
 
 /// 読めなければ 0 にする。
@@ -123,8 +128,13 @@ pub fn start() -> bool {
                 "agents" => Signal::Show(|app| windows::show_pane(app, "agents")),
                 "about" => Signal::Show(windows::show_about),
                 "permission" => Signal::Show(windows::show_permission),
-                "agents-on" => Signal::Show(|app| allow_agents(app, true)),
-                "agents-off" => Signal::Show(|app| allow_agents(app, false)),
+                "agents-on" => Signal::Show(|app| change(app, Request::SetAgents { allows: true })),
+                "agents-off" => {
+                    Signal::Show(|app| change(app, Request::SetAgents { allows: false }))
+                }
+                "look-auto" => Signal::Show(|app| wear(app, None)),
+                "look-light" => Signal::Show(|app| wear(app, Some(Appearance::Light))),
+                "look-dark" => Signal::Show(|app| wear(app, Some(Appearance::Dark))),
                 "hide" => Signal::Show(|app| {
                     let _ = app.hide();
                 }),

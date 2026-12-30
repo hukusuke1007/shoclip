@@ -85,6 +85,12 @@
     "systemKeys": "macOS usa ⇧⌘4",
     "notRegistered": "Non registrata in macOS"
   },
+  "design": {
+    "title": "Aspetto",
+    "auto": "Automatico",
+    "light": "Chiaro",
+    "dark": "Scuro"
+  },
   "refusal": {
     "tooSimple": "Usa due o più tasti modificatori, come ⇧⌘ o ⌥⌘.",
     "usedBySystem": "macOS usa questi tasti per le istantanee schermo.",

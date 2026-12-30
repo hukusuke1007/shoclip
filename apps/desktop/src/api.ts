@@ -4,6 +4,9 @@ import type { Language } from "./texts";
 /** 保存先。`other` は、利用者が選んだフォルダ */
 export type Folder = "desktop" | "movies" | "downloads" | "other";
 
+/** 画面の明るさ */
+export type Appearance = "light" | "dark";
+
 /** Rust 側の `Service::handle` が返す設定 */
 export interface Settings {
   format: "mp4" | "gif";
@@ -35,6 +38,8 @@ export interface Settings {
   language: Language | null;
   /** 今出している言語 */
   shownLanguage: Language;
+  /** `null` なら OS に合わせる */
+  appearance: Appearance | null;
   /** 新しい版を自動で確認するか */
   checksUpdates: boolean;
   /** エージェントが MCP で撮ることを許しているか */
@@ -92,6 +97,7 @@ export type SettingsRequest =
   | { type: "set-sound"; kind: Kind; plays: boolean }
   | { type: "set-login"; opens: boolean }
   | { type: "set-language"; language: Language | null }
+  | { type: "set-appearance"; appearance: Appearance | null }
   | { type: "set-check-updates"; checks: boolean }
   | { type: "set-agents"; allows: boolean };
 

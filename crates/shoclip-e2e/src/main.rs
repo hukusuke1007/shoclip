@@ -187,6 +187,7 @@ impl App {
         json!({
             "shortcuts": state.shortcuts,
             "opensAtLogin": state.opens_at_login,
+            "appearance": state.appearance,
             "asked": state.asked,
             "reopened": state.reopened,
             "closed": state.closed,
