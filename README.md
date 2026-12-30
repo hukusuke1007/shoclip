@@ -42,8 +42,9 @@ ShoClip can press ⌘V for you. In Settings > Agents, turn on Attach to the focu
 
 1. Click Open System Settings. System & App Protection Override opens.
 2. Click +, and choose ShoClip.
-3. Click Choose Apps, and add only the apps you want to attach to. You don’t need to override protections for the whole Mac.
-4. Set each app to At Any Time.
+3. Click Override System Protections, check each item, and allow it.
+
+This lets ShoClip control every app, so there’s nothing to add later. To limit it, click Choose Apps in step 3 instead, add the apps you want to attach to, and set each one to At Any Time.
 
 Before macOS 27.3, turn on ShoClip under Accessibility instead. From then on, a capture goes into the input you were typing in. It’s never submitted for you.
 
