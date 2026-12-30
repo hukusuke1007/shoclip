@@ -5,8 +5,8 @@
     "downloads": "Downloads"
   },
   "menu": {
-    "shoot": "Capture Area",
-    "record": "Record Area",
+    "shoot": "Screenshot",
+    "record": "Screen Recording",
     "saveUnsaved": "Save Unsaved Items…",
     "copyImage": "Copy Last Image",
     "copyVideo": "Copy Last Video",

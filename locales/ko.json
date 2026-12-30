@@ -5,8 +5,8 @@
     "downloads": "다운로드"
   },
   "menu": {
-    "shoot": "영역 캡처",
-    "record": "영역 녹화",
+    "shoot": "스크린샷",
+    "record": "화면 기록",
     "saveUnsaved": "저장하지 못한 항목 저장…",
     "copyImage": "마지막 이미지 복사",
     "copyVideo": "마지막 비디오 복사",

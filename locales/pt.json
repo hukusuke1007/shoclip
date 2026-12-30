@@ -5,8 +5,8 @@
     "downloads": "Downloads"
   },
   "menu": {
-    "shoot": "Capturar Área",
-    "record": "Gravar Área",
+    "shoot": "Captura de Tela",
+    "record": "Gravação de Tela",
     "saveUnsaved": "Salvar Itens Não Salvos…",
     "copyImage": "Copiar Última Imagem",
     "copyVideo": "Copiar Último Vídeo",

@@ -5,8 +5,8 @@
     "downloads": "Téléchargements"
   },
   "menu": {
-    "shoot": "Capturer une zone",
-    "record": "Enregistrer une zone en vidéo",
+    "shoot": "Capture d’écran",
+    "record": "Enregistrement de l’écran",
     "saveUnsaved": "Enregistrer les éléments non enregistrés…",
     "copyImage": "Copier la dernière image",
     "copyVideo": "Copier la dernière vidéo",

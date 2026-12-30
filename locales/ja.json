@@ -5,8 +5,8 @@
     "downloads": "ダウンロード"
   },
   "menu": {
-    "shoot": "範囲の画像を撮る",
-    "record": "範囲を録画",
+    "shoot": "スクリーンショット",
+    "record": "画面収録",
     "saveUnsaved": "保存できなかったものを保存…",
     "copyImage": "前回の画像をコピー",
     "copyVideo": "前回の動画をコピー",

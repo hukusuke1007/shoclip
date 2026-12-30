@@ -5,8 +5,8 @@
     "downloads": "下載項目"
   },
   "menu": {
-    "shoot": "擷取區域",
-    "record": "錄製區域",
+    "shoot": "截圖",
+    "record": "螢幕錄影",
     "saveUnsaved": "儲存未能儲存的項目⋯",
     "copyImage": "拷貝上次的影像",
     "copyVideo": "拷貝上次的影片",
