@@ -3,6 +3,7 @@
 //! 画面の部品はメインスレッドでしか使えないので、起きたことはすべて [`post`] で集め、順に処理する。
 
 use std::cell::RefCell;
+use std::fs;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -73,7 +74,7 @@ pub enum Signal {
     /// エージェントが画像を撮り始めた、または撮り終えた
     AgentShoots(bool),
     AgentRecords(Wish, Sender<Result<(), String>>),
-    AgentStops(Sender<Taken>),
+    AgentStops(u64, Sender<Taken>),
     /// エージェントの受付をやめた
     AgentLeaves,
     /// エージェントが頼んだ録画を、置き終えた
@@ -249,12 +250,8 @@ impl Control {
             Signal::AgentShoots(true) => self.framing += 1,
             Signal::AgentShoots(false) => self.framing -= 1,
             Signal::AgentRecords(wish, begun) => self.agent_records(&wish, begun, mtm),
-            Signal::AgentStops(done) => self.agent_stops(done, mtm),
-            Signal::AgentLeaves => {
-                if self.is_for_agent() {
-                    self.step(Event::Stop, mtm);
-                }
-            }
+            Signal::AgentStops(door, done) => self.agent_stops(door, done, mtm),
+            Signal::AgentLeaves => self.agent_leaves(mtm),
             Signal::AgentStored(id, taken) => self.agent_stored(id, taken, mtm),
             Signal::Quit => self.quit(mtm),
             Signal::GiveUp => self.give_up(mtm),
@@ -549,8 +546,8 @@ impl Control {
         self.session.on(Event::Ended(id));
         self.session.on(Event::Stored(id));
         let is_agent = self.is_for_agent();
-        if let Some(take) = self.take.as_mut().filter(|_| is_agent) {
-            take.end(Err(agent::why(trouble)));
+        if is_agent {
+            self.end_take(Err(agent::why(trouble)));
         }
         if self.quits.is_some() {
             self.leave_if_asked(mtm);
@@ -576,7 +573,9 @@ impl Control {
     ) {
         let screens = Screen::all(mtm);
         let screen = screens.iter().find(|one| one.display == wish.display);
-        let refusal = if self.session.state() != State::Idle || self.quits.is_some() {
+        let refusal = if !agent::is_open(wish.door) {
+            agent::CLOSED
+        } else if self.session.state() != State::Idle || self.quits.is_some() {
             "ShoClip is busy with another capture. Try again when it’s finished."
         } else if let Some(screen) = screen {
             self.close_notice();
@@ -590,7 +589,22 @@ impl Control {
         let _ = begun.send(Err(refusal.into()));
     }
 
-    fn agent_stops(&mut self, done: Sender<Taken>, mtm: MainThreadMarker) {
+    /// 受付をやめたら、次に許した相手にも、前に撮ったものを渡さない。
+    fn agent_leaves(&mut self, mtm: MainThreadMarker) {
+        match &mut self.take {
+            Some(take) if take.is_going() => {
+                take.leave();
+                self.step(Event::Stop, mtm);
+            }
+            _ => self.take = None,
+        }
+    }
+
+    fn agent_stops(&mut self, door: u64, done: Sender<Taken>, mtm: MainThreadMarker) {
+        if !agent::is_open(door) || self.take.as_ref().is_some_and(Take::is_left) {
+            let _ = done.send(Err(agent::CLOSED.into()));
+            return;
+        }
         let Some(take) = &mut self.take else {
             let _ = done.send(Err(
                 "Nothing to stop. Call start_recording first. If the user is recording, only they can \
@@ -608,11 +622,19 @@ impl Control {
         }
     }
 
+    fn end_take(&mut self, taken: Taken) {
+        if self.take.take_if(|take| take.is_left()).is_none() {
+            if let Some(take) = &mut self.take {
+                take.end(taken);
+            }
+        } else if let Ok(file) = taken {
+            thread::spawn(move || fs::remove_file(file));
+        }
+    }
+
     fn agent_stored(&mut self, id: Id, taken: Taken, mtm: MainThreadMarker) {
         self.step(Event::Stored(id), mtm);
-        if let Some(take) = &mut self.take {
-            take.end(taken);
-        }
+        self.end_take(taken);
         self.leave_if_asked(mtm);
     }
 

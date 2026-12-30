@@ -41,7 +41,7 @@ const STOP_LIMIT: Duration = Duration::from_secs(90);
 /// 今の受付の番号。変わったら、前の受付は終わる。
 static DOOR: AtomicU64 = AtomicU64::new(0);
 
-const CLOSED: &str = "The user turned off capturing via MCP in ShoClip.";
+pub const CLOSED: &str = "The user turned off capturing via MCP in ShoClip.";
 
 /// 受付の場所。`shoclip mcp` は、アプリの窓口を使わずに同じ場所を求める。
 pub fn socket() -> PathBuf {
@@ -70,7 +70,7 @@ pub fn open(service: Arc<Service>) -> io::Result<()> {
             thread::spawn(move || {
                 answer(&stream, |ask| {
                     // つないだまま待っていた頼みごとや、撮っている間にやめた受付には、何も渡さない。
-                    let done = is_open(own).then(|| work(&service, ask));
+                    let done = is_open(own).then(|| work(&service, own, ask));
                     done.filter(|_| is_open(own))
                         .unwrap_or_else(|| Answer::refusal(CLOSED))
                 })
@@ -80,7 +80,9 @@ pub fn open(service: Arc<Service>) -> io::Result<()> {
     Ok(())
 }
 
-fn is_open(own: u64) -> bool {
+/// 録画は、始める直前にメインスレッドでも確かめる。`close` は番号を変えてから `AgentLeaves` を送るので、
+/// ここを通った録画は、必ずその後の `AgentLeaves` で止まる。
+pub fn is_open(own: u64) -> bool {
     DOOR.load(Ordering::SeqCst) == own
 }
 
@@ -100,6 +102,7 @@ pub struct Take {
     begun: Option<Sender<Result<(), String>>>,
     waiting: Option<Sender<Taken>>,
     taken: Option<Taken>,
+    is_left: bool,
 }
 
 /// 録画のファイル。撮れなければ、その理由。
@@ -107,6 +110,8 @@ pub type Taken = Result<PathBuf, String>;
 
 /// 録画の場所と長さ。
 pub struct Wish {
+    /// 頼まれた受付の番号
+    pub door: u64,
     pub display: u32,
     pub region: Rect,
     pub limit: Duration,
@@ -119,11 +124,21 @@ impl Take {
             begun: Some(begun),
             waiting: None,
             taken: None,
+            is_left: false,
         }
     }
 
     pub fn is_going(&self) -> bool {
         self.taken.is_none()
+    }
+
+    /// 撮っている間に受付をやめた。撮れたものは、誰にも渡さずに捨てる。
+    pub fn leave(&mut self) {
+        self.is_left = true;
+    }
+
+    pub fn is_left(&self) -> bool {
+        self.is_left
     }
 
     pub fn begin(&mut self) {
@@ -157,7 +172,7 @@ pub fn why(trouble: &Trouble) -> String {
     reason(trouble, Texts::of(Language::En)).to_owned()
 }
 
-fn work(service: &Service, ask: Ask) -> Answer {
+fn work(service: &Service, door: u64, ask: Ask) -> Answer {
     if !permission::is_allowed() {
         return Answer::refusal(
             "ShoClip doesn’t have the Screen Recording permission. Ask the user to allow ShoClip in \
@@ -173,8 +188,8 @@ fn work(service: &Service, ask: Ask) -> Answer {
             post(Signal::AgentShoots(false));
             shot
         }
-        Ask::Start { target, seconds } => start(target, seconds),
-        Ask::Stop => stop(service),
+        Ask::Start { target, seconds } => start(door, target, seconds),
+        Ask::Stop => stop(service, door),
         Ask::Last => last(service),
     };
     done.unwrap_or_else(Answer::refusal)
@@ -288,12 +303,13 @@ fn show(service: &Service, image: &Path, file: &Path) -> Result<Answer, String> 
     })
 }
 
-fn start(target: Target, seconds: Option<u32>) -> Result<Answer, String> {
+fn start(door: u64, target: Target, seconds: Option<u32>) -> Result<Answer, String> {
     let (display, region) = on_display(target)?;
     let limit = Duration::from_secs(u64::from(seconds.unwrap_or(SECONDS).max(1)));
     let limit = limit.min(longest(Format::Mp4));
     let (begun, answer) = channel();
     let wish = Wish {
+        door,
         display,
         region,
         limit,
@@ -309,9 +325,9 @@ fn start(target: Target, seconds: Option<u32>) -> Result<Answer, String> {
     })
 }
 
-fn stop(service: &Service) -> Result<Answer, String> {
+fn stop(service: &Service, door: u64) -> Result<Answer, String> {
     let (done, answer) = channel();
-    post(Signal::AgentStops(done));
+    post(Signal::AgentStops(door, done));
     let file = hear(&answer, STOP_LIMIT)??;
     Ok(play(service, &file))
 }
