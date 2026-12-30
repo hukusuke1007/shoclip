@@ -12,6 +12,8 @@ const NAMES: Record<Agent, string> = {
   grok: "Grok",
 };
 
+const SCOPES = ["user", "project"] as const;
+
 interface Props {
   allows: boolean;
   commands: Settings["commands"];
@@ -67,7 +69,16 @@ function Commands({ commands }: Pick<Props, "commands">) {
         ))}
       </fieldset>
       <div className="command">
-        <code>{command?.[scope]}</code>
+        {/* 選んでいないものも見えないまま重ね、一番長いコマンドの高さに揃える。 */}
+        <div className="lines">
+          {commands.flatMap((one) =>
+            SCOPES.map((of) => (
+              <code key={`${one.agent}-${of}`} hidden={one !== command || of !== scope}>
+                {one[of]}
+              </code>
+            )),
+          )}
+        </div>
         <button
           type="button"
           className="mark"
@@ -88,7 +99,7 @@ function Commands({ commands }: Pick<Props, "commands">) {
       </div>
       <div className="row below">
         <fieldset className="segments" aria-label={agents.scope}>
-          {(["user", "project"] as const).map((one) => (
+          {SCOPES.map((one) => (
             <label key={one}>
               <input
                 type="radio"

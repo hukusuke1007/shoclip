@@ -93,6 +93,21 @@ test.describe("エージェント", () => {
     }
   });
 
+  test("エージェントと登録先を替えても、ほかの部品は動かない", async ({ page }) => {
+    const places = () =>
+      page.getByRole("region", { name: "MCP" }).evaluate((section) =>
+        [...section.querySelectorAll("label, .command, .mark, .segments")].map((one) => {
+          const { x, y, width, height } = one.getBoundingClientRect();
+          return [x, y, width, height].map(Math.round).join(" ");
+        }),
+      );
+    const first = await places();
+    for (const name of ["Codex", "agy", "OpenCode", "プロジェクト", "Grok", "Claude Code"]) {
+      await page.getByRole("radio", { name, exact: true }).check();
+      expect(await places()).toEqual(first);
+    }
+  });
+
   test("登録用のコマンドを、ターミナルで実行できる", async ({ page, app }) => {
     await page.getByRole("button", { name: "ターミナルで実行" }).click();
     await expect.poll(async () => (await app.control()).ran.length).toBe(1);

@@ -204,7 +204,7 @@ section > .hint {
   display: block;
   margin-bottom: 12px;
 }
-/* エージェントの切り替え */
+/* エージェントの切り替え。選んだものを太字にすると、幅が変わって隣がずれる。 */
 .tabs {
   display: flex;
   gap: 16px;
@@ -219,6 +219,7 @@ section > .hint {
   margin-bottom: -1px;
   border-bottom: 2px solid transparent;
   color: var(--sub);
+  font-weight: 500;
   line-height: 32px;
   white-space: nowrap;
 }
@@ -228,7 +229,6 @@ section > .hint {
 .tabs label:has(:checked) {
   border-color: currentColor;
   color: inherit;
-  font-weight: 600;
 }
 .tabs input,
 .segments input {
@@ -245,22 +245,25 @@ section > .hint {
   outline: 3px solid var(--wait);
 }
 
-/* 端末に貼るものなので、省かずに見せ、選べるようにする。高さは、一番長いものに合わせて揃える。 */
+/* 端末に貼るものなので、省かずに見せ、選べるようにする。*/
 .command {
   box-sizing: border-box;
   display: flex;
   align-items: start;
   gap: 8px;
-  min-height: 72px;
   margin-bottom: 8px;
   padding: 8px 8px 8px 12px;
   border-radius: 8px;
   background: var(--well);
 }
-.command code {
+.lines {
   flex: 1;
+  display: grid;
   min-width: 0;
   padding: 3px 0;
+}
+.lines code {
+  grid-area: 1 / 1;
   font:
     11px/17px ui-monospace,
     Menlo,
@@ -270,7 +273,11 @@ section > .hint {
   user-select: text;
   -webkit-user-select: text;
 }
-.command code::before {
+.lines code[hidden] {
+  display: block;
+  visibility: hidden;
+}
+.lines code::before {
   content: "$ ";
   color: var(--sub);
 }
@@ -318,6 +325,7 @@ section > .hint {
   padding: 0 10px;
   border-radius: var(--radius);
   color: var(--sub);
+  font-weight: 500;
   line-height: 24px;
 }
 .segments label:hover {
@@ -326,7 +334,6 @@ section > .hint {
 .segments label:has(:checked) {
   background: var(--control-hover);
   color: inherit;
-  font-weight: 500;
 }
 .segments label:has(:disabled) {
   opacity: 0.5;
