@@ -36,9 +36,9 @@
 
 ---
 
-## Montrez à votre agent ce qui se passe à l’écran
+## Capturez l’écran et montrez-le à votre agent
 
-Sélectionnez une zone de l’écran pour en faire une image ou une vidéo, et donnez-la aussitôt à votre agent. Connecté via MCP, il peut aussi capturer l’écran lui-même.
+Sélectionnez une partie de l’écran, puis collez-la dans votre agent IA. L’agent peut aussi capturer l’écran lui-même pour vérifier son travail.
 
 <p align="center"><img src="../images/story.fr.webp" width="720" alt="Un graphique est capturé en image et en vidéo, glissé vers un agent, puis l’agent le passe en bleu et vérifie son travail"></p>
 

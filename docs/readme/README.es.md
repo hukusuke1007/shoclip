@@ -36,9 +36,9 @@
 
 ---
 
-## Enséñale a tu agente lo que pasa en tu pantalla
+## Captura la pantalla y pásasela a tu agente
 
-Arrastra sobre cualquier parte de la pantalla para convertirla en imagen o vídeo y pásasela directamente a tu agente. Conectado por MCP, el agente también captura la pantalla por sí mismo.
+Arrastra para capturar una parte de la pantalla y pégala en tu agente de IA. El agente también puede capturarla por sí mismo para comprobar su trabajo.
 
 <p align="center"><img src="../images/story.es.webp" width="720" alt="Se captura un gráfico como imagen y como vídeo, se arrastra a un agente, y el agente lo pone azul y comprueba su propio trabajo"></p>
 

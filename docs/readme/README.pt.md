@@ -36,9 +36,9 @@
 
 ---
 
-## Mostre ao seu agente o que está na tela
+## Capture a tela e entregue ao seu agente
 
-Arraste sobre qualquer parte da tela para transformá-la em imagem ou vídeo e entregue direto ao seu agente. Conectado por MCP, o agente também captura a tela sozinho.
+Arraste para capturar uma parte da tela e cole no seu agente de IA. O agente também pode capturar a tela sozinho para conferir o próprio trabalho.
 
 <p align="center"><img src="../images/story.pt.webp" width="720" alt="Um gráfico é capturado como imagem e como vídeo e arrastado para um agente, que o deixa azul e confere o próprio trabalho"></p>
 

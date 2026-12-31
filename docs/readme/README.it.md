@@ -36,9 +36,9 @@
 
 ---
 
-## Mostra al tuo agente cosa succede sullo schermo
+## Acquisisci lo schermo e passalo al tuo agente
 
-Trascina su una parte dello schermo per farne un’immagine o un video e passala subito al tuo agente. Collegato via MCP, l’agente può anche acquisire lo schermo da solo.
+Trascina per acquisire una parte dello schermo e incollala nel tuo agente IA. L’agente può anche acquisire lo schermo da solo per verificare il suo lavoro.
 
 <p align="center"><img src="../images/story.it.webp" width="720" alt="Un grafico viene acquisito come immagine e come video e trascinato su un agente, che lo rende blu e controlla il proprio lavoro"></p>
 

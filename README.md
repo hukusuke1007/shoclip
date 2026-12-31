@@ -36,9 +36,9 @@
 
 ---
 
-## Show your agent what’s on your screen
+## Capture your screen and hand it to your agent
 
-Drag over any part of your screen to turn it into an image or a video, and hand it straight to your agent. Connect ShoClip over MCP, and the agent can capture the screen by itself.
+Drag over the screen to capture it, then paste it into your AI agent. The agent can also capture the screen itself to check its work.
 
 <p align="center"><img src="docs/images/story.en.webp" width="720" alt="A chart is captured as an image and a video, dragged to an agent, and the agent turns it blue and checks its own work"></p>
 
