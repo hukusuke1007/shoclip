@@ -40,7 +40,7 @@
 
 Drag over the screen to capture it, then paste it into your AI agent. The agent can also capture the screen itself to check its work.
 
-<p align="center"><img src="docs/images/story.en.webp" width="720" alt="A chart is captured as an image and a video, dragged to an agent, and the agent turns it blue and checks its own work"></p>
+<p align="center"><img src="docs/images/story.en.webp" width="840" alt="A chart whose tooltip gets cut off at the right edge is recorded, the video is dragged to an agent, and the agent fixes it and takes a screenshot to check its own work"></p>
 
 ShoClip is a free desktop app for macOS and Ubuntu that stays in the menu bar, plus a `shoclip` command. There’s no account, and ShoClip never sends your captures anywhere.
 
