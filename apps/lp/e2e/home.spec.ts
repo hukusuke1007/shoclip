@@ -60,7 +60,7 @@ test("動きを減らす設定では、止めた絵を見せる", async ({ page 
   const stage = page.locator(".stage").first();
   expect(await moves(stage)).toBe(false);
   await page.getByRole("button", { name: "エージェントに渡す" }).click();
-  await expect(stage.getByText("右端の吹き出しが切れる。直して")).toBeAttached();
+  await expect(stage.getByText("横からすっと出して")).toBeAttached();
   expect(await moves(stage)).toBe(false);
   await page.locator(".last").scrollIntoViewIfNeeded();
   await expect(page.locator(".pick")).toHaveCount(0);

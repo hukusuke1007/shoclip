@@ -17,23 +17,23 @@ import { useCopy } from "../copy";
 import { useIsLive } from "../look";
 import { Pane, Veil } from "./Pane";
 import { clock, type Short } from "./parts";
-import { LAST, RUNS, TOTAL, useNotation } from "./runs";
 import { Selecting } from "./Selecting";
+import { KINDS, Switches, TALL, Toast } from "./Toast";
 
 export const BOTH: Short = { length: 11, still: 3.6, view: { width: 627, height: 372 } };
 
 /** PC の幅の窓と、スマホの幅の窓 */
-const WIDE: Box = { x: 0.5, y: 0.5, width: 404, height: 310 };
-const NARROW: Box = { x: 432, y: 30, width: 192, height: 338 };
-const WIDE_CARD: Box = { x: 18, y: 84, width: 369, height: 156 };
-const NARROW_CARD: Box = { x: 446, y: 120, width: 164, height: 150 };
+const WIDE: Box = { x: 0.5, y: 0.5, width: 392, height: 310 };
+const NARROW: Box = { x: 416, y: 30, width: 208, height: 338 };
+const WIDE_CARD: Box = { x: 18, y: 80, width: 357, height: 190 };
+const NARROW_CARD: Box = { x: 430, y: 100, width: 180, height: 190 };
 /** それぞれの、撮る範囲 */
 const [LEFT, RIGHT] = [around(WIDE_CARD, 6), around(NARROW_CARD, 6)];
 
 /** 右の録画を始める時刻、左と右を止める時刻、初めに戻り始める時刻 */
 const [BEGINS, FIRST, SECOND, END] = [1.9, 5, 6.5, BOTH.length - 0.7];
-/** 棒が伸びる動きを、くり返す長さと、伸び終えた時刻 */
-const [AGAIN, GROWN] = [2.4, 9];
+/** 通知が届く動きを、くり返す長さと、届き終えた時刻 */
+const [AGAIN, CAME] = [2.4, 1.6];
 const isDown = (t: number, at: number) => t > at - 0.2 && t < at;
 
 /** PC の幅とスマホの幅で開いた同じページを、同時に録画する。 */
@@ -46,8 +46,8 @@ export function Both({ t }: { t: number }) {
   return (
     <>
       <Pages
-        first={isFirst ? (t + 0.9) % AGAIN : GROWN}
-        second={isSecond ? (t - BEGINS) % AGAIN : GROWN}
+        first={isFirst ? (t + 0.9) % AGAIN : CAME}
+        second={isSecond ? (t - BEGINS) % AGAIN : CAME}
       />
       {isLive && (
         <Fade opacity={t < FIRST ? 1 : back}>
@@ -58,17 +58,17 @@ export function Both({ t }: { t: number }) {
         <Selecting range={RIGHT} at={go(t, 0.9, 1.7)} windows={[WIDE, NARROW]} />
       </Fade>
       {isSecond && <Recording range={RIGHT} time={clock(t - BEGINS)} isDown={isDown(t, SECOND)} />}
-      <Kept t={t - FIRST} box={WIDE} range={LEFT} to={photoBox(202, 140, LEFT)} end={END - FIRST}>
-        <Chart box={WIDE_CARD} t={GROWN} />
+      <Kept t={t - FIRST} box={WIDE} range={LEFT} to={photoBox(196, 138, LEFT)} end={END - FIRST}>
+        <Arriving box={WIDE_CARD} t={CAME} />
       </Kept>
       <Kept
         t={t - SECOND}
         box={NARROW}
         range={RIGHT}
-        to={{ x: 455, y: 117, width: 146, height: (146 * RIGHT.height) / RIGHT.width }}
+        to={{ x: 449, y: 108, width: 142, height: (142 * RIGHT.height) / RIGHT.width }}
         end={END - SECOND}
       >
-        <Chart box={NARROW_CARD} t={GROWN} />
+        <Arriving box={NARROW_CARD} t={CAME} isNarrow />
       </Kept>
       <Hand t={t} />
     </>
@@ -77,95 +77,59 @@ export function Both({ t }: { t: number }) {
 
 /** 同じページを、2つの幅で開いた窓 */
 function Pages({ first, second }: { first: number; second: number }) {
-  const { month, runs, half, river } = useCopy().story;
-  const { dateOf, lengthOf } = useNotation();
-  const total = lengthOf(TOTAL);
+  const { title } = useCopy().news;
   return (
     <>
-      <Pane box={WIDE} url="localhost:5173/2026/12">
-        <text x={18} y={66} fontSize={17} fontWeight={700}>
-          {month}
+      <Pane box={WIDE} url="localhost:5173/notifications">
+        <text x={18} y={65} fontSize={17} fontWeight={700}>
+          {title}
         </text>
-        <text x={387} y={66} textAnchor="end" className="sub">
-          {runs} ·
-          <tspan dx={4} fontWeight={600} className="ink">
-            {total}
-          </tspan>
-        </text>
-        <Chart box={WIDE_CARD} t={first} />
-        <text x={18} y={298} fontSize={12} className="sub">
-          {dateOf(LAST)}
-        </text>
-        <text x={78} y={298} fontSize={12}>
-          {half}
-        </text>
+        <Arriving box={WIDE_CARD} t={first} />
       </Pane>
       <Pane box={NARROW} url="">
-        <text x={446} y={88} fontSize={15} fontWeight={700}>
-          {month}
+        <text x={430} y={86} fontSize={15} fontWeight={700}>
+          {title}
         </text>
-        <text x={446} y={106} fontSize={12} className="sub">
-          {runs} · {total}
-        </text>
-        <Chart box={NARROW_CARD} t={second} />
-        {[half, river].map((name, index) => (
-          <g key={name} fontSize={12}>
-            <text x={446} y={327 + index * 29}>
-              {name}
-            </text>
-            {index === 0 && <path d="M446 337h164" className="rule" />}
-          </g>
-        ))}
+        <Arriving box={NARROW_CARD} t={second} isNarrow />
+        <Switches x={430} y={345} width={180} step={29} count={1} scale={0.78} />
       </Pane>
     </>
   );
 }
 
-/** 日ごとの距離のグラフ。`t` 秒のところまで、左から順に棒が伸びる。 */
-function Chart({ box: { x, y, width, height }, t }: { box: Box; t: number }) {
-  const { chart } = useCopy().story;
-  const plot = { x: x + 14, floor: y + height - 24, height: height - 62 };
-  const step = (width - 28) / LAST;
-  const heightOf = (km: number) => (km / 24) * plot.height;
+interface ArrivingProps {
+  box: Box;
+  t: number;
+  /** スマホの幅か。通知が、横ではなく上から出る */
+  isNarrow?: boolean;
+}
+
+/** 通知が続けて届く所。PC の幅では右に並び、スマホの幅では幅いっぱいに出る。 */
+function Arriving({ box: { x, y, width, height }, t, isNarrow = false }: ArrivingProps) {
+  const scale = 0.72;
+  const side = isNarrow ? 0 : 118;
+  const leave = t === CAME ? 0 : go(t, AGAIN - 0.35, AGAIN - 0.1);
   return (
     <>
-      <rect x={x} y={y} width={width} height={height} rx={8} className="sheet" />
-      <text x={x + 14} y={y + 23} fontSize={12} fontWeight={600}>
-        {chart}
-      </text>
-      {[0, 10, 20].map((km) => (
-        <path
-          key={km}
-          d={`M${plot.x} ${plot.floor - heightOf(km)}h${width - 28}`}
-          className="rule"
-        />
-      ))}
-      {RUNS.map(([day, km], index) => {
-        const tall = heightOf(km) * go(t, index * 0.05, index * 0.05 + 0.6);
+      <rect x={x} y={y} width={width} height={height} className="paper" />
+      {!isNarrow && <Switches x={x} y={y + 22} width={104} step={38} scale={0.68} />}
+      <rect x={x + side} y={y} width={width - side} height={height} rx={8} className="bar" />
+      {KINDS.map((kind, index) => {
+        const come = go(t, 0.15 + index * 0.4, 0.5 + index * 0.4);
+        const off = 1 - come;
         return (
-          <rect
-            key={day}
-            x={plot.x + (day - 0.88) * step}
-            y={plot.floor - tall}
-            width={step * 0.76}
-            height={tall}
-            rx={1.5}
-            className="run"
+          <Toast
+            key={kind}
+            kind={kind}
+            x={x + side + 7 + (isNarrow ? 0 : off * 40)}
+            y={y + 7 + index * (TALL * scale + 4) - (isNarrow ? off * 22 : 0)}
+            width={width - side - 14}
+            scale={scale}
+            opacity={come - leave}
+            isPlain={isNarrow}
           />
         );
       })}
-      {[1, 10, 20, LAST].map((day) => (
-        <text
-          key={day}
-          x={plot.x + (day - 0.5) * step}
-          y={plot.floor + 15}
-          fontSize={10}
-          textAnchor="middle"
-          className="sub"
-        >
-          {day}
-        </text>
-      ))}
     </>
   );
 }

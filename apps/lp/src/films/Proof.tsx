@@ -4,13 +4,13 @@ import { between, type Box, Fade, Photo } from "@app/tutorial/stage/parts";
 import type { ReactNode } from "react";
 import { useCopy } from "../copy";
 import { useOs } from "../os";
-import { Adding, PAGE } from "./Adding";
+import { PAGE, Tested } from "./Tested";
 import { Pane } from "./Pane";
 import { clock, type Short } from "./parts";
 
 export const PROOF: Short = {
   length: 17,
-  still: 14.6,
+  still: 12.6,
   view: { width: 1122, height: 552, crop: 590 },
 };
 
@@ -27,7 +27,7 @@ const [RUNS, STOPS, PLAYS, END] = [2.6, 9.1, 10.6, PROOF.length - 0.5];
 
 /** テストの間だけ録画し、残った動画を開いて、自分の目で確かめる。 */
 export function Proof({ t }: { t: number }) {
-  const { terminal } = useCopy().add;
+  const { terminal } = useCopy().tests;
   const back = go(t, END, PROOF.length);
   // 狭い画面では、ターミナル、録画しているページ、残った動画の順に映す。
   const toPage = go(t, RUNS - 0.4, RUNS + 0.3);
@@ -42,7 +42,7 @@ export function Proof({ t }: { t: number }) {
           </Fade>
         </Pane>
       </g>
-      <Adding t={t < END ? Math.min(t, STOPS) : 0} />
+      <Tested t={t < END ? Math.min(t, STOPS) : 0} />
       {t > RUNS && t < STOPS && <Recording range={PAGE} time={clock(t - RUNS)} isDown={false} />}
       <Fade opacity={seen(t, STOPS + 0.55, END, 0.15)}>
         <Player t={t} />
@@ -53,14 +53,14 @@ export function Proof({ t }: { t: number }) {
 
 /** ターミナルに打ったコマンドと、出た文。`shoclip` の文は、本物と同じ。 */
 function Lines({ t }: { t: number }) {
-  const { story, add } = useCopy();
+  const { news, tests: words } = useCopy();
   const { hasWindows, target } = useOs();
-  const place = hasWindows ? `--window "${story.month}"` : target;
+  const place = hasWindows ? `--window "${news.title}"` : target;
   const second = "    -o after.mp4 -- pnpm test:e2e";
   const tests: [string, number][] = [
-    [`1 add.spec.ts:6 › ${add.needs} (1.2s)`, 4.1],
-    [`2 add.spec.ts:13 › ${add.lists} (3.1s)`, 7.6],
-    [`3 add.spec.ts:24 › ${add.totals} (0.9s)`, 8.5],
+    [`1 toasts.spec.ts:6 › ${words.stacks} (1.4s)`, 4.5],
+    [`2 toasts.spec.ts:15 › ${words.closes} (1.8s)`, 6.4],
+    [`3 toasts.spec.ts:24 › ${words.clears} (1.2s)`, 8.3],
   ];
   return (
     <>
@@ -79,7 +79,7 @@ function Lines({ t }: { t: number }) {
       ))}
       <Fade opacity={seen(t, 8.8, Infinity)}>
         <Code y={213}>
-          <tspan className="plus">{"  3 passed"}</tspan> (5.6s)
+          <tspan className="plus">{"  3 passed"}</tspan> (5.1s)
         </Code>
       </Fade>
       <Fade opacity={seen(t, STOPS + 0.3, Infinity)}>
@@ -108,7 +108,7 @@ function Player({ t }: { t: number }) {
       </g>
       <Photo from={PAGE} to={between(PAGE, VIDEO, open)} rx={mix(11, 0, open)}>
         {/* 縮む間は、後ろのページと同じ、録画の終わりを見せる。 */}
-        <Adding t={open < 1 ? STOPS : time} />
+        <Tested t={open < 1 ? STOPS : time} />
       </Photo>
       <g opacity={open} className="player">
         <rect x={VIDEO.x} y={bottom - 22} width={VIDEO.width} height={22} className="film" />

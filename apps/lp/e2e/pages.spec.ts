@@ -48,10 +48,10 @@ for (const path of TOPS) {
 /** 絵の中の文字のうち、それを囲むいちばん小さい四角から、右にはみ出したもの */
 function findSpills(stages: Element[]) {
   return stages.flatMap((stage) => {
-    // 吹き出しは、わざと切れる所まで動くので、中の文とだけ比べる。文より後に描いた四角は、上に重なる別の窓。
+    // 切り抜いた絵の四角は、見えない所まで延びるので、同じ絵の文とだけ比べる。文より後に描いた四角は、上に重なる別の窓。
     const boxesOf = (text: Element) =>
       [...stage.querySelectorAll("rect")]
-        .filter((one) => one.closest(".tip") === text.closest(".tip"))
+        .filter((one) => one.closest("[clip-path]")?.contains(text) ?? true)
         .filter((one) => one.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING)
         .map((one) => one.getBoundingClientRect());
     return [...stage.querySelectorAll("text")]

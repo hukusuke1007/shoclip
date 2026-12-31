@@ -1,19 +1,11 @@
-/* 絵。撮る画面とエージェントの窓を、ページに直に置く。棒は無彩色にして、指す棒と録画の赤だけを目立たせる。 */
+/* 絵。撮る画面とエージェントの窓を、ページに直に置く。撮られる側は無彩色にして、録画の赤だけを目立たせる。 */
 :root {
   --window: #ffffff;
   --run: #c4c4c7;
-  --run-on: #1d1d1f;
-  --tip: #1d1d1f;
-  --on-tip: #ffffff;
-  --wrong: #c8281c;
 }
 :root[data-look="dark"] {
   --window: #29292b;
   --run: #5c5c61;
-  --run-on: #ffffff;
-  --tip: #ececee;
-  --on-tip: #1d1d1f;
-  --wrong: #ff8a80;
 }
 
 .stage.story {
@@ -58,22 +50,9 @@
 .story .sub {
   fill: var(--sub);
 }
-.story .ink {
-  fill: var(--ink);
-}
 .story .run {
   fill: var(--run);
 }
-.story .run.is-on {
-  fill: var(--run-on);
-}
-.story .tip {
-  color: var(--on-tip);
-}
-.story .tip rect {
-  fill: var(--tip);
-}
-
 .story .veil {
   fill: var(--window);
   fill-opacity: 0.8;
@@ -85,25 +64,13 @@
   fill: var(--run);
   fill-opacity: 0.3;
 }
-.story .slot {
-  fill: var(--panel);
-  stroke: var(--gray);
+.story .faint {
+  color: var(--sub);
 }
-.story .slot.is-on {
-  stroke: var(--run-on);
-  stroke-width: 2;
+.story .solid {
+  fill: var(--ink);
 }
-.story .slot.is-wrong {
-  stroke: var(--wrong);
-  stroke-width: 1.5;
-}
-.story .wrong {
-  fill: var(--wrong);
-}
-.story .save {
-  fill: var(--run-on);
-}
-.story .on-save {
+.story .on-solid {
   fill: var(--window);
 }
 .story .player {
@@ -112,6 +79,9 @@
 }
 .story .film {
   fill: rgba(0, 0, 0, 0.6);
+}
+.story .stamp {
+  fill: #ffffff;
 }
 
 /* エージェントとターミナルの窓。明るい画面でも、端末の色にする。 */

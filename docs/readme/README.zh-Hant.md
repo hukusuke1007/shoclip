@@ -40,7 +40,7 @@
 
 拖移選取區域擷取，再貼給 AI 代理即可。AI 代理也能自己擷取螢幕來確認效果。
 
-<p align="center"><img src="../images/story.zh-Hant.webp" width="840" alt="把圖表右端提示框被截斷的樣子錄成影片，拖給 AI 代理；AI 代理修好後，再自行截圖確認"></p>
+<p align="center"><img src="../images/story.zh-Hant.webp" width="840" alt="把彈跳著出現的通知錄成影片，拖給 AI 代理；AI 代理改成從側邊滑入後，再自行錄影確認"></p>
 
 ShoClip 是一款常駐選單列的免費桌面 App，支援 macOS 和 Ubuntu，還附有可在終端機使用的 `shoclip` 指令。無需註冊帳號，ShoClip 也不會把你擷取的內容傳送到任何地方。
 

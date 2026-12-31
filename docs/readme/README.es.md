@@ -40,7 +40,7 @@
 
 Arrastra para capturar una parte de la pantalla y pégala en tu agente de IA. El agente también puede capturarla por sí mismo para comprobar su trabajo.
 
-<p align="center"><img src="../images/story.es.webp" width="840" alt="Se graba un gráfico cuyo globo sale cortado en el borde derecho, se arrastra el vídeo a un agente, y el agente lo corrige y hace una captura para comprobar su propio trabajo"></p>
+<p align="center"><img src="../images/story.es.webp" width="840" alt="Se graban unas notificaciones que rebotan al aparecer, se arrastra el vídeo a un agente, y el agente hace que entren deslizándose y graba la pantalla para comprobar su propio trabajo"></p>
 
 ShoClip es una app de escritorio gratuita para macOS y Ubuntu que vive en la barra de menús, con un comando `shoclip` para la terminal. No hace falta una cuenta y ShoClip nunca envía tus capturas a ningún sitio.
 

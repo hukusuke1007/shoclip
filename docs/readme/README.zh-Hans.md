@@ -40,7 +40,7 @@
 
 拖移选取区域截取，再粘贴给 AI 智能体即可。智能体也能自己截取屏幕来确认效果。
 
-<p align="center"><img src="../images/story.zh-Hans.webp" width="840" alt="把图表右端提示框被截断的样子录成视频，拖给智能体；智能体修好后，再自行截屏确认"></p>
+<p align="center"><img src="../images/story.zh-Hans.webp" width="840" alt="把弹跳着出现的通知录成视频，拖给智能体；智能体改成从侧边滑入后，再自行录屏确认"></p>
 
 ShoClip 是一款常驻菜单栏的免费桌面 App，支持 macOS 和 Ubuntu，还附带可在终端使用的 `shoclip` 命令。无需注册帐户，ShoClip 也不会把你截取的内容发送到任何地方。
 

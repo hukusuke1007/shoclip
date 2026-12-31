@@ -40,7 +40,7 @@
 
 Trascina per acquisire una parte dello schermo e incollala nel tuo agente IA. L’agente può anche acquisire lo schermo da solo per verificare il suo lavoro.
 
-<p align="center"><img src="../images/story.it.webp" width="840" alt="Si registra un grafico il cui fumetto viene tagliato sul bordo destro, si trascina il video su un agente, che corregge il difetto e fa uno screenshot per controllare il proprio lavoro"></p>
+<p align="center"><img src="../images/story.it.webp" width="840" alt="Si registrano delle notifiche che rimbalzano quando compaiono, si trascina il video su un agente, che le fa entrare scorrendo e registra lo schermo per controllare il proprio lavoro"></p>
 
 ShoClip è un’app desktop gratuita per macOS e Ubuntu che resta nella barra dei menu, con un comando `shoclip` per il terminale. Non serve un account e ShoClip non invia mai le tue acquisizioni da nessuna parte.
 
