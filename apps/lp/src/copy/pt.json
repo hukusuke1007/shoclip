@@ -19,7 +19,7 @@
   "test": "A prova em vídeo",
   "testText": "Quando o agente disser “funcionou”, veja com seus próprios olhos. O comando shoclip grava a tela enquanto um teste ou outro comando roda e salva tudo em MP4.",
   "both": "Várias ao mesmo tempo",
-  "bothText": "Durante uma gravação, comece outra ou capture uma imagem. Cada gravação tem seu próprio botão Parar, e as capturas ficam lado a lado.",
+  "bothText": "Capture uma imagem após a outra e elas ficam lado a lado. Você também pode começar uma gravação enquanto outra está em andamento. Cada gravação tem seu próprio botão Parar.",
   "faq": "Perguntas frequentes",
   "q1": "Minhas capturas são enviadas para algum lugar?",
   "a1": "Não. As imagens e os vídeos só são salvos no seu computador (no início, na Mesa). O ShoClip não os envia ao desenvolvedor nem ao servidor de outra empresa. Ele só se conecta para verificar no GitHub se há uma nova versão e baixá-la.",

@@ -1,5 +1,6 @@
 import { Chart, RANGE } from "@app/tutorial/stage/Chart";
 import { type Box, middle } from "@app/tutorial/stage/parts";
+import type { ReactNode } from "react";
 
 /** 絵の長さと、動かさないときに見せる時刻（秒） */
 export interface Short {
@@ -22,18 +23,23 @@ export const rangeAt = (x: number, y: number, scale: number): Box => ({
   height: RANGE.height * scale,
 });
 
-const CENTER = middle(RANGE);
-
-/** `range` に合わせて置いたグラフ */
-export function PlacedChart({ range, t }: { range: Box; t?: number }) {
-  const { x, y } = middle(range);
+/** `from` に合わせて描いた絵を、`to` に合わせて置く。 */
+export function Placed({ from, to, children }: { from: Box; to: Box; children: ReactNode }) {
+  const [center, place] = [middle(from), middle(to)];
   return (
     <g
-      transform={`translate(${x} ${y}) scale(${range.width / RANGE.width}) translate(${-CENTER.x} ${-CENTER.y})`}
+      transform={`translate(${place.x} ${place.y}) scale(${to.width / from.width}) translate(${-center.x} ${-center.y})`}
     >
-      <Chart t={t} />
+      {children}
     </g>
   );
 }
+
+/** `range` に合わせて置いたグラフ */
+export const PlacedChart = ({ range, t }: { range: Box; t?: number }) => (
+  <Placed from={RANGE} to={range}>
+    <Chart t={t} />
+  </Placed>
+);
 
 export const clock = (t: number) => `0:0${Math.min(9, Math.floor(t))}`;

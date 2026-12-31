@@ -19,7 +19,7 @@
   "test": "La prova in video",
   "testText": "Quando l’agente dice “funziona”, verificalo con i tuoi occhi. Il comando shoclip registra lo schermo mentre un test o un altro comando è in esecuzione e salva tutto in MP4.",
   "both": "Più di una alla volta",
-  "bothText": "Durante una registrazione puoi avviarne un’altra o acquisire un’immagine. Ogni registrazione ha il suo pulsante Interrompi e le acquisizioni si affiancano.",
+  "bothText": "Acquisisci un’immagine dopo l’altra: si affiancano sullo schermo. Puoi anche avviare una registrazione mentre ne è in corso un’altra. Ogni registrazione ha il suo pulsante Interrompi.",
   "faq": "Domande frequenti",
   "q1": "Le mie acquisizioni vengono inviate da qualche parte?",
   "a1": "No. Le immagini e i video vengono solo salvati sul tuo computer (all’inizio sulla scrivania). ShoClip non li invia allo sviluppatore né al server di altre aziende. Si connette solo per controllare su GitHub se c’è una nuova versione e scaricarla.",

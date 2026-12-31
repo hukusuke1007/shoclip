@@ -19,7 +19,7 @@
   "test": "Get proof on video",
   "testText": "When your agent says “it works,” see for yourself. The shoclip command records your screen while a test or any other command runs, and saves it as an MP4.",
   "both": "Several at once",
-  "bothText": "Start another recording or take an image while one is running. Each recording has its own Stop button, and finished captures line up side by side.",
+  "bothText": "Take one image after another, and they line up side by side. You can also start another recording while one is running. Each recording has its own Stop button.",
   "faq": "FAQ",
   "q1": "Are my captures sent anywhere?",
   "a1": "No. Images and videos are only saved on your computer (to the desktop at first). ShoClip doesn’t send them to its developer or to any other company’s server. It goes online only to check GitHub for a new version and download it.",

@@ -19,7 +19,7 @@
   "test": "La preuve en vidéo",
   "testText": "Quand votre agent dit « ça marche », vérifiez-le de vos yeux. La commande shoclip enregistre l’écran pendant qu’un test ou une autre commande s’exécute, et garde le résultat en MP4.",
   "both": "Plusieurs à la fois",
-  "bothText": "Pendant un enregistrement, lancez-en un autre ou prenez une image. Chaque enregistrement a son bouton Arrêter, et les captures s’alignent côte à côte.",
+  "bothText": "Prenez plusieurs images à la suite : elles s’alignent côte à côte. Vous pouvez aussi lancer un enregistrement pendant qu’un autre est en cours. Chaque enregistrement a son bouton Arrêter.",
   "faq": "Questions fréquentes",
   "q1": "Mes captures sont-elles envoyées quelque part ?",
   "a1": "Non. Les images et les vidéos sont seulement enregistrées sur votre ordinateur (sur le bureau au départ). ShoClip ne les envoie ni à son développeur, ni au serveur d’une autre entreprise. L’app ne se connecte que pour vérifier sur GitHub s’il existe une nouvelle version et la télécharger.",
