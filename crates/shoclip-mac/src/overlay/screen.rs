@@ -59,6 +59,18 @@ impl Screen {
         )
     }
 
+    /// `place` の逆。
+    pub(super) fn locate(&self, frame: CGRect) -> Rect {
+        let top = self.whole.origin.y + self.whole.size.height;
+        let CGRect { origin, size } = frame;
+        Rect::new(
+            origin.x - self.whole.origin.x,
+            top - origin.y - size.height,
+            size.width,
+            size.height,
+        )
+    }
+
     pub(super) const fn whole(&self) -> Rect {
         Rect::new(0.0, 0.0, self.size.width, self.size.height)
     }

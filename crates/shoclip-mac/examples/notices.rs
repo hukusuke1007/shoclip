@@ -9,7 +9,7 @@ fn main() {
     use objc2::MainThreadMarker;
     use shoclip_core::geometry::Rect;
     use shoclip_core::language::Language;
-    use shoclip_mac::overlay::{Content, Hud, Message, Mood, Press, Screen};
+    use shoclip_mac::overlay::{Content, Hud, Message, Mood, Place, Press, Screen};
     use shoclip_mac::thumbnail::Thumbnail;
     use shoclip_service::texts::{Texts, fill};
 
@@ -50,7 +50,8 @@ fn main() {
     let put = |right: f64, row: f64, message: Message<'_>| {
         let region = Rect::new(right, screen.area.y + 20.0 + row * 260.0, 0.0, 0.0);
         let content = Content::Message(message);
-        Hud::show(screen, region, None, &[], &content, Rc::new(|_| ()), mtm)
+        let at = Place::Beside(None);
+        Hud::show(screen, region, at, &[], &content, Rc::new(|_| ()), mtm)
     };
     let shown = [
         put(236.0, 0.0, image()),

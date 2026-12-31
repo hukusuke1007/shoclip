@@ -16,7 +16,7 @@ For an image, press ⌘⇧1 and drag. It’s taken when you let go, and goes to 
 
 You can take images and start more recordings while one is running. Each recording has its own Stop button. With two or more running, click the crab and choose Stop All Recordings to end them together. Captures line up side by side when they’re done.
 
-Press Esc to cancel while you’re selecting. To throw away a recording, move the pointer onto the Stop button or the red frame and press Esc: nothing is saved. The frame and the Stop button don’t appear in the video.
+Press Esc to cancel while you’re selecting. To throw away a recording, click Cancel at the bottom left of the area, or move the pointer onto the Stop button or the red frame and press Esc: nothing is saved. The frame and the buttons don’t appear in the video.
 
 To make the area larger while you’re recording, drag an edge or a corner of the red frame. The recording changes when you let go. The finished video is large enough for every size you used, with black around the smaller part.
 
@@ -142,10 +142,10 @@ ShoClip runs on Ubuntu 26.04 or later with the standard desktop. It works as des
 
 - The shortcuts are Ctrl+Shift+1 for an image and Ctrl+Shift+2 for a video. Change them in Ubuntu’s settings. The shortcut buttons in ShoClip’s settings take you there.
 - Before the first capture, Ubuntu asks you to share the screen. Choose your displays and keep “Remember this selection” on, and it won’t ask again until you add a display.
-- To throw away a recording, rest the pointer on the Stop button or the red frame for a moment, then press Esc. While it rests there, the app you’re recording loses focus, and the video can show that.
+- To throw away a recording with Esc, rest the pointer on the Stop button or the red frame for a moment first. While it rests there, the app you’re recording loses focus, and the video can show that.
 - Esc closes a finished capture only while the pointer is over it. The Trash shortcut doesn’t work; use the button.
 - To move the area while you’re recording, drag the arrows next to the time.
-- The Stop button hides when there’s no room for it outside the area. Stop from the crab in the top bar.
+- The Stop and Cancel buttons hide when there’s no room for them outside the area. Stop from the crab in the top bar.
 - Videos are MP4 only, encoded in VP9. Browsers play them, but some services ask for H.264. X is one of them, so convert the video before you post it there.
 - Agents and the `shoclip` command can capture a display or a part of one, but not a window.
 - Captures by agents are kept in `~/.cache/app.product.shoclip/frames/`, and ones that couldn’t be saved in `~/.cache/app.product.shoclip/recordings/`. The socket is `~/.config/app.product.shoclip/agent.sock`.

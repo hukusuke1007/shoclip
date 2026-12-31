@@ -6,8 +6,8 @@ use shoclip_core::geometry::{Point, Rect, Size};
 use super::hud::{Part, Press, What};
 use super::pen::{Color, Kind, MOVE, Pen, Words, middle};
 
-const TALL: f64 = 40.0;
-const PADDING: f64 = 12.0;
+pub(super) const TALL: f64 = 40.0;
+pub(super) const PADDING: f64 = 12.0;
 const HOLD: f64 = 28.0;
 /// 停止の印の一辺と、文字との間。
 const SQUARE: f64 = 12.0;

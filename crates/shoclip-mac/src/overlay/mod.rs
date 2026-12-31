@@ -18,7 +18,7 @@ mod screen;
 mod selection;
 
 pub use frame::Frame;
-pub use hud::{Content, Hud, Message, Mood, Press, Spot};
+pub use hud::{Content, Hud, Message, Mood, Place, Press, Spot};
 pub use player::Film;
 pub use screen::Screen;
 pub use selection::{Choice, Selection};

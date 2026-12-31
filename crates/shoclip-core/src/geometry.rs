@@ -262,6 +262,27 @@ pub fn beside(region: Rect, size: Size, area: Rect) -> Point {
 /// 並べたときの間。
 const SPACE: f64 = 12.0;
 
+/// `region` の左端に揃えた、`place` の横の位置。範囲が狭くて、右端の `bar` に近づきすぎるなら、`bar` の左に並べる。
+/// 左に空きがなければ右。
+#[must_use]
+pub fn opposite(region: Rect, place: Rect, bar: Rect, area: Rect) -> f64 {
+    let x = region
+        .x
+        .min(area.right() - EDGE - place.width)
+        .max(area.x + EDGE);
+    let is_level = place.y < bar.bottom() && place.bottom() > bar.y;
+    let is_near = x + place.width + SPACE > bar.x && x < bar.right() + SPACE;
+    if !(is_level && is_near) {
+        return x;
+    }
+    let left = bar.x - SPACE - place.width;
+    if left >= area.x + EDGE {
+        left
+    } else {
+        bar.right() + SPACE
+    }
+}
+
 /// `place` が `others` に重なるなら、重ならない所へずらす。横を先に、近い順に探す。`area` に空きがなければ
 /// 動かさない。
 #[must_use]
@@ -550,6 +571,55 @@ mod tests {
         assert_eq!(below, at(658.0, 560.0));
         assert_eq!(above, at(658.0, 248.0));
         assert_eq!(inside, at(1232.0, 840.0));
+    }
+
+    /// `region` のそばの停止ボタンと、同じ高さに置いた、幅 100 のボタン。
+    fn across(region: Rect) -> (Rect, Rect) {
+        let Point { x, y } = beside(region, BAR, AREA);
+        let bar = Rect::new(x, y, BAR.width, BAR.height);
+        let place = Rect::new(0.0, y, 100.0, BAR.height);
+        let x = opposite(region, place, bar, AREA);
+        (bar, Rect { x, ..place })
+    }
+
+    #[test]
+    fn the_cancel_button_goes_to_the_other_end_of_the_region() {
+        let (_, cancel) = across(Rect::new(98.0, 132.0, 760.0, 416.0));
+
+        assert_eq!(cancel, Rect::new(98.0, 560.0, 100.0, BAR.height));
+    }
+
+    #[test]
+    fn the_cancel_button_goes_beside_the_bar_when_the_region_is_narrow() {
+        let (_, left) = across(Rect::new(600.0, 132.0, 220.0, 160.0));
+        let (_, right) = across(Rect::new(0.0, 132.0, 120.0, 160.0));
+
+        assert_eq!(left, Rect::new(508.0, 304.0, 100.0, BAR.height));
+        assert_eq!(right, Rect::new(220.0, 304.0, 100.0, BAR.height));
+    }
+
+    #[test]
+    fn the_cancel_button_stays_at_the_end_when_the_bar_is_carried_away() {
+        let region = Rect::new(600.0, 132.0, 220.0, 160.0);
+        let place = Rect::new(0.0, 304.0, 100.0, 40.0);
+        let bar = Rect::new(600.0, 700.0, BAR.width, BAR.height);
+        let x = opposite(region, place, bar, AREA);
+
+        assert_eq!(Rect { x, ..place }, Rect { x: 600.0, ..place });
+    }
+
+    #[test]
+    fn the_cancel_button_stays_on_the_display_and_off_the_bar() {
+        for x in [-200.0, 0.0, 700.0, 1300.0, 1430.0] {
+            for width in [10.0, 150.0, 300.0, 1440.0] {
+                let region = Rect::new(x, 400.0, width, 40.0);
+                let (bar, cancel) = across(region);
+                let is_inside = cancel.x >= AREA.x && cancel.right() <= AREA.right();
+                let is_apart = cancel.right() + 12.0 <= bar.x || bar.right() + 12.0 <= cancel.x;
+
+                assert!(is_inside && is_apart, "{region:?}: {bar:?}, {cancel:?}");
+            }
+        }
     }
 
     #[test]
