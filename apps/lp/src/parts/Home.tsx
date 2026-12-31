@@ -1,4 +1,5 @@
 import { type Texts, TextsProvider } from "@app/texts";
+import type { ReactNode } from "react";
 import { type Copy, CopyProvider, Lines, useCopy } from "../copy";
 import { Both, BOTH } from "../films/Both";
 import { Paste, PASTE } from "../films/Paste";
@@ -53,19 +54,30 @@ export const Home = ({ locale, copy, texts }: HomeProps) => (
           <Short film={BOTH}>{(t) => <Both t={t} />}</Short>
         </Row>
         <Row title={copy.faq}>
-          <h3>{copy.q1}</h3>
-          <p>{copy.a1}</p>
-          <p>{copy.a1Agents}</p>
-          <h3>{copy.q2}</h3>
-          <p>{copy.a2}</p>
-          <h3>{copy.q3}</h3>
-          <p>{copy.a3}</p>
+          <Question ask={copy.q1}>
+            <p>{copy.a1}</p>
+            <p>{copy.a1Agents}</p>
+          </Question>
+          <Question ask={copy.q2}>
+            <p>{copy.a2}</p>
+          </Question>
+          <Question ask={copy.q3}>
+            <p>{copy.a3}</p>
+          </Question>
         </Row>
         <Last />
       </main>
       <Footer locale={locale} />
     </CopyProvider>
   </TextsProvider>
+);
+
+/** よくある質問の1組。質問と答えを、大きさと色で見分けられるようにする。 */
+const Question = ({ ask, children }: { ask: string; children: ReactNode }) => (
+  <div className="question">
+    <h3>{ask}</h3>
+    {children}
+  </div>
 );
 
 const Record = () => (

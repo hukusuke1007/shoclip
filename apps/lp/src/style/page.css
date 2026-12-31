@@ -328,15 +328,28 @@ kbd {
 .row h2 + p {
   margin-top: 12px;
 }
-.row h3 {
-  font-size: 16px;
-  font-weight: 600;
-}
-.row p + h3 {
-  margin-top: 20px;
-}
 .row p + p {
   margin-top: 6px;
+}
+.question {
+  padding: 28px 0;
+  border-top: 1px solid var(--line);
+}
+.question:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.question:last-child {
+  padding-bottom: 0;
+}
+.question h3 {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.question p {
+  margin-top: 8px;
+  color: var(--sub);
 }
 /* いちばん見せたい行。絵を、ページの幅いっぱいに置く。 */
 .proof {
@@ -589,6 +602,9 @@ kbd {
   .tabs {
     justify-content: start;
     gap: 4px 20px;
+  }
+  .question:first-child {
+    padding-top: 12px;
   }
 }
 @media (max-width: 560px) {
