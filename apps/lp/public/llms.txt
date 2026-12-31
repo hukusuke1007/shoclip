@@ -1,0 +1,22 @@
+# ShoClip
+
+> ShoClip is a free, open-source app that takes screenshots and records the screen for AI coding agents. A person drags to capture an area and hands it to an agent, or the agent captures the screen itself over MCP to check its own work.
+
+- Runs on Apple silicon Macs (macOS 14 or later) and Ubuntu 26.04 or later (x64, arm64). There is no Windows version.
+- Free, MIT license, no account.
+- Works with Codex, Claude Code, Antigravity, Grok Build, OpenCode, and other agents that support stdio MCP servers.
+- Saves images as PNG or JPEG, and videos as MP4 or GIF. On Linux, videos are MP4 only. It doesn't record sound.
+- ShoClip never uploads captures. What is handed to an agent goes to the AI service that agent uses.
+
+## Set up an agent
+
+Register `shoclip mcp` as a stdio server. The app is at `/Applications/ShoClip.app/Contents/MacOS/shoclip` on a Mac, and `/usr/bin/shoclip` on Ubuntu. For example, in Claude Code:
+
+    claude mcp add --scope user shoclip -- /Applications/ShoClip.app/Contents/MacOS/shoclip mcp
+
+## Docs
+
+- [README](https://raw.githubusercontent.com/hukusuke1007/shoclip/main/README.md): features, installation, and the setup command for each agent
+- [Guide](https://raw.githubusercontent.com/hukusuke1007/shoclip/main/docs/GUIDE.md): MCP tools, the `shoclip` command, settings, and troubleshooting
+- [Download](https://github.com/hukusuke1007/shoclip/releases/latest)
+- [Privacy](https://shoclip.pages.dev/privacy)

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { LOCALES, type Locale } from "../locales";
-import { ORIGIN } from "../site";
+import { ORIGIN, SEARCH_CONSOLE } from "../site";
 
 interface PageProps {
   locale: Locale;
@@ -24,6 +24,7 @@ export function Page({ locale, title, description, path, versions, about, childr
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{title}</title>
         <meta name="description" content={description} />
+        <meta name="google-site-verification" content={SEARCH_CONSOLE} />
         {/* 描く前に明るさを決めるので、遅らせずに読む。 */}
         <script src="/look.js" />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
