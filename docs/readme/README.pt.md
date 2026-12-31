@@ -53,7 +53,7 @@ Para arm64 e outras formas de instalar, veja [Instalação](#instalação).
 
 ### Capturou, entregou
 
-<img src="../images/paste.pt.webp" width="552" alt="Uma imagem capturada é colada com ⌘V no campo de texto de um agente">
+<img src="../images/paste.pt.webp" width="627" alt="Uma imagem capturada é colada com ⌘V no campo de texto de um agente">
 
 - Pressione ⇧⌘1 e arraste para capturar uma imagem, ou ⇧⌘2 e arraste para gravar um vídeo. A gravação começa quando você solta e termina quando clica em Parar.
 - Cole com ⌘V no campo de texto do agente ou arraste a captura das garras do caranguejo. O arquivo também fica na Mesa, ou na pasta que você escolher.
@@ -62,13 +62,11 @@ Para arm64 e outras formas de instalar, veja [Instalação](#instalação).
 
 ### Seu agente também captura
 
-<img src="../images/ask.pt.webp" width="552" alt="Um agente captura a tela, encontra um botão fora do lugar e corrige">
-
 [Conectado por MCP](#conecte-seu-agente), o agente tira capturas e grava a tela para conferir se o trabalho dele ficou certo. Peça algo como “capture o simulador e confira as margens”. Enquanto ele grava, você vê uma moldura vermelha e um botão Parar, e pode interromper.
 
 ### A prova em vídeo
 
-<img src="../images/proof.pt.webp" width="552" alt="Um teste roda no terminal enquanto o ShoClip grava a janela, e o after.mp4 é salvo">
+<img src="../images/proof.pt.webp" width="840" alt="Um teste roda no terminal enquanto o ShoClip grava a janela, e o after.mp4 é salvo">
 
 Quando o agente disser “funcionou”, veja com seus próprios olhos. O comando `shoclip` grava enquanto um teste ou outro comando roda, salva um MP4 e termina com o código de saída desse comando.
 

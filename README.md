@@ -53,7 +53,7 @@ For arm64 and other ways to install, see [Install](#install).
 
 ### Capture it, hand it over
 
-<img src="docs/images/paste.en.webp" width="552" alt="A captured image is pasted into an agent’s input with ⌘V">
+<img src="docs/images/paste.en.webp" width="627" alt="A captured image is pasted into an agent’s input with ⌘V">
 
 - Press ⇧⌘1 and drag to take an image, or ⇧⌘2 and drag to record a video. Recording starts when you let go and ends when you press Stop.
 - Press ⌘V in your agent’s input, or drag the capture out of the crab’s claws. The file stays on your desktop, too, or in any folder you choose.
@@ -62,13 +62,11 @@ For arm64 and other ways to install, see [Install](#install).
 
 ### Your agent can capture, too
 
-<img src="docs/images/ask.en.webp" width="552" alt="An agent takes a screenshot, finds a button out of place, and fixes it">
-
 [Connected over MCP](#connect-your-agent), the agent takes screenshots and records the screen to check that its work looks right. Ask for something like “take a screenshot of the Simulator and check the spacing.” While it records, you see a red frame and a Stop button, and you can stop it.
 
 ### Get proof on video
 
-<img src="docs/images/proof.en.webp" width="552" alt="A test runs in a terminal while ShoClip records the window, and after.mp4 is saved">
+<img src="docs/images/proof.en.webp" width="840" alt="A test runs in a terminal while ShoClip records the window, and after.mp4 is saved">
 
 When your agent says “it works,” see for yourself. The `shoclip` command records while a test or any other command runs, saves an MP4, and exits with that command’s exit code.
 

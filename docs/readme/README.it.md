@@ -53,7 +53,7 @@ Per arm64 e altri modi di installarla, vedi [Installazione](#installazione).
 
 ### Acquisisci e passa
 
-<img src="../images/paste.it.webp" width="552" alt="Un’immagine acquisita viene incollata con ⌘V nel campo di un agente">
+<img src="../images/paste.it.webp" width="627" alt="Un’immagine acquisita viene incollata con ⌘V nel campo di un agente">
 
 - Premi ⇧⌘1 e trascina per acquisire un’immagine, oppure ⇧⌘2 e trascina per registrare un video. La registrazione inizia quando rilasci e finisce quando premi Interrompi.
 - Incolla con ⌘V nel campo dell’agente, oppure trascina l’acquisizione dalle chele del granchio. Il file resta anche sulla Scrivania, o nella cartella che scegli.
@@ -62,13 +62,11 @@ Per arm64 e altri modi di installarla, vedi [Installazione](#installazione).
 
 ### Anche il tuo agente può acquisire
 
-<img src="../images/ask.it.webp" width="552" alt="Un agente fa uno screenshot, trova un pulsante fuori posto e lo corregge">
-
 [Collegato via MCP](#collega-il-tuo-agente), l’agente fa screenshot e registra lo schermo per verificare che il suo lavoro appaia come previsto. Chiedi per esempio «fai uno screenshot del simulatore e controlla i margini». Mentre registra vedi una cornice rossa e un pulsante Interrompi, e puoi fermarlo.
 
 ### La prova in video
 
-<img src="../images/proof.it.webp" width="552" alt="Un test è in esecuzione nel terminale mentre ShoClip registra la finestra, e viene salvato after.mp4">
+<img src="../images/proof.it.webp" width="840" alt="Un test è in esecuzione nel terminale mentre ShoClip registra la finestra, e viene salvato after.mp4">
 
 Quando l’agente dice «funziona», verificalo con i tuoi occhi. Il comando `shoclip` registra mentre un test o un altro comando è in esecuzione, salva un MP4 e termina con il codice di uscita di quel comando.
 

@@ -53,7 +53,7 @@ arm64 版和其他安裝方式，請參閱[安裝](#安裝)。
 
 ### 擷取後直接交出去
 
-<img src="../images/paste.zh-Hant.webp" width="552" alt="用 ⌘V 把擷取的影像貼到 AI 代理的輸入框">
+<img src="../images/paste.zh-Hant.webp" width="627" alt="用 ⌘V 把擷取的影像貼到 AI 代理的輸入框">
 
 - 按 ⇧⌘1 並拖移可擷取影像，按 ⇧⌘2 並拖移可錄製影片。放開後開始錄製，按「停止」結束。
 - 在 AI 代理的輸入框按 ⌘V 貼上，或從螃蟹的鉗子上拖過去。檔案也會留在桌面上，你可以改存到其他檔案夾。
@@ -62,13 +62,11 @@ arm64 版和其他安裝方式，請參閱[安裝](#安裝)。
 
 ### AI 代理也能自行擷取
 
-<img src="../images/ask.zh-Hant.webp" width="552" alt="AI 代理擷取螢幕，發現按鈕位置不對並修正">
-
 [透過 MCP 連接](#連接-ai-代理)後，AI 代理會自行截圖和錄影，確認做出來的效果是否正確。你可以說「擷取模擬器的畫面，檢查一下間距」。錄製時會顯示紅色外框和停止按鈕，你可以隨時停止。
 
 ### 用影片留下執行的證據
 
-<img src="../images/proof.zh-Hant.webp" width="552" alt="終端機裡執行測試期間，ShoClip 錄製視窗，並產生 after.mp4">
+<img src="../images/proof.zh-Hant.webp" width="840" alt="終端機裡執行測試期間，ShoClip 錄製視窗，並產生 after.mp4">
 
 AI 代理說「可以用了」，你能親眼確認。`shoclip` 指令只在測試等指令執行期間錄製，儲存為 MP4，並傳回該指令的結束代碼。
 

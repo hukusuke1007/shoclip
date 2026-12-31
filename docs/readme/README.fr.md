@@ -53,7 +53,7 @@ Pour arm64 et les autres méthodes, consultez [Installation](#installation).
 
 ### Capturez, donnez
 
-<img src="../images/paste.fr.webp" width="552" alt="Une image capturée est collée avec ⌘V dans la zone de saisie d’un agent">
+<img src="../images/paste.fr.webp" width="627" alt="Une image capturée est collée avec ⌘V dans la zone de saisie d’un agent">
 
 - Appuyez sur ⇧⌘1 et faites glisser pour prendre une image, ou sur ⇧⌘2 pour une vidéo. L’enregistrement commence quand vous relâchez et se termine quand vous cliquez sur Arrêter.
 - Collez avec ⌘V dans la zone de saisie de l’agent, ou faites glisser la capture depuis les pinces du crabe. Le fichier reste aussi sur le bureau, ou dans le dossier de votre choix.
@@ -62,13 +62,11 @@ Pour arm64 et les autres méthodes, consultez [Installation](#installation).
 
 ### Votre agent peut aussi capturer
 
-<img src="../images/ask.fr.webp" width="552" alt="Un agent prend une capture, repère un bouton mal placé et le corrige">
-
 [Connecté via MCP](#connecter-votre-agent), l’agent prend des captures et enregistre l’écran pour vérifier que son travail s’affiche bien. Demandez par exemple « capture le simulateur et vérifie les marges ». Pendant qu’il enregistre, un cadre rouge et un bouton Arrêter sont affichés, et vous pouvez l’arrêter.
 
 ### La preuve en vidéo
 
-<img src="../images/proof.fr.webp" width="552" alt="Un test s’exécute dans un terminal pendant que ShoClip enregistre la fenêtre, et after.mp4 est créé">
+<img src="../images/proof.fr.webp" width="840" alt="Un test s’exécute dans un terminal pendant que ShoClip enregistre la fenêtre, et after.mp4 est créé">
 
 Quand votre agent dit « ça marche », vérifiez-le de vos yeux. La commande `shoclip` enregistre pendant qu’un test ou une autre commande s’exécute, garde le résultat en MP4 et renvoie le code de sortie de cette commande.
 
