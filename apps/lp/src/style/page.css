@@ -95,7 +95,7 @@ button {
   font: inherit;
   cursor: pointer;
 }
-:is(a, button, select):focus-visible {
+:is(a, button, select, summary):focus-visible {
   outline: 2px solid var(--wait);
   outline-offset: 2px;
 }
@@ -332,24 +332,66 @@ kbd {
   margin-top: 6px;
 }
 .question {
-  padding: 28px 0;
   border-top: 1px solid var(--line);
+  interpolate-size: allow-keywords;
 }
 .question:first-child {
-  padding-top: 0;
   border-top: 0;
 }
-.question:last-child {
-  padding-bottom: 0;
+.question summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 20px 0;
+  cursor: pointer;
+}
+.question:first-child summary {
+  padding-top: 0;
+}
+.question summary::-webkit-details-marker {
+  display: none;
+}
+/* 開くと上を向く矢印 */
+.question summary::after {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: 0 4px;
+  border: solid var(--sub);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-3px) rotate(45deg);
+  transition: transform 0.2s;
+  content: "";
+}
+.question[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.question summary:hover::after {
+  border-color: var(--ink);
+}
+.question::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height 0.2s,
+    content-visibility 0.2s allow-discrete;
+}
+.question[open]::details-content {
+  height: auto;
 }
 .question h3 {
   font-size: 19px;
   font-weight: 700;
   line-height: 1.5;
+  text-wrap: balance;
 }
 .question p {
-  margin-top: 8px;
+  margin-right: 41px;
   color: var(--sub);
+}
+.question p:last-child {
+  margin-bottom: 28px;
 }
 /* いちばん見せたい行。絵を、ページの幅いっぱいに置く。 */
 .proof {
@@ -603,7 +645,7 @@ kbd {
     justify-content: start;
     gap: 4px 20px;
   }
-  .question:first-child {
+  .question:first-child summary {
     padding-top: 12px;
   }
 }
@@ -655,6 +697,15 @@ kbd {
   .plain td:first-child {
     font-weight: 600;
   }
+  .question summary {
+    gap: 12px;
+  }
+  .question h3 {
+    font-size: 17px;
+  }
+  .question p {
+    margin-right: 0;
+  }
 }
 /* 狭い幅では、GitHub は印だけにする。 */
 @media (max-width: 480px) {
@@ -678,7 +729,9 @@ kbd {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .claw {
+  .claw,
+  .question summary::after,
+  .question::details-content {
     transition: none;
   }
 }

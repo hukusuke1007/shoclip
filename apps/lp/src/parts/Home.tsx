@@ -54,7 +54,7 @@ export const Home = ({ locale, copy, texts }: HomeProps) => (
           <Short film={BOTH}>{(t) => <Both t={t} />}</Short>
         </Row>
         <Row title={copy.faq}>
-          <Question ask={copy.q1}>
+          <Question ask={copy.q1} isOpen>
             <p>{copy.a1}</p>
             <p>{copy.a1Agents}</p>
           </Question>
@@ -72,12 +72,22 @@ export const Home = ({ locale, copy, texts }: HomeProps) => (
   </TextsProvider>
 );
 
-/** よくある質問の1組。質問と答えを、大きさと色で見分けられるようにする。 */
-const Question = ({ ask, children }: { ask: string; children: ReactNode }) => (
-  <div className="question">
-    <h3>{ask}</h3>
+interface QuestionProps {
+  ask: string;
+  /** 初めから開いておくか */
+  isOpen?: boolean;
+  /** 答え */
+  children: ReactNode;
+}
+
+/** よくある質問の1組。押すと答えが開く。1つ開いても、ほかは閉じない。 */
+const Question = ({ ask, isOpen, children }: QuestionProps) => (
+  <details className="question" open={isOpen}>
+    <summary>
+      <h3>{ask}</h3>
+    </summary>
     {children}
-  </div>
+  </details>
 );
 
 const Record = () => (

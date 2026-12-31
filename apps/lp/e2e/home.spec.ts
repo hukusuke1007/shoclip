@@ -35,6 +35,20 @@ test("明るさは、選ぶまで OS に合わせ、選んだ後は覚えてお�
   await expect(root).toHaveAttribute("data-look", "light");
 });
 
+test("よくある質問は、押すと開閉し、ほかの答えは閉じない", async ({ page }) => {
+  await page.goto("/ja/");
+  const first = page.getByText("ShoClip が、撮ったものをどこかへ送ることはありません。");
+  const last = page.getByText("録れません。");
+  await expect(first).toBeVisible();
+  await expect(last).toBeHidden();
+  await page.getByText("音声も録れますか？").click();
+  await expect(last).toBeVisible();
+  await expect(first).toBeVisible();
+  await page.getByText("撮ったものは、どこかに送られますか？").click();
+  await expect(first).toBeHidden();
+  await expect(last).toBeVisible();
+});
+
 test("見えている絵だけが動き、行を押すとその場面に移る", async ({ page }) => {
   await page.goto("/ja/");
   const stages = page.locator(".stage");
