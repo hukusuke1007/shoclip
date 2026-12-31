@@ -1,5 +1,5 @@
 import { type ReactNode, useId } from "react";
-import { CHECK, FOLDER, TRASH } from "../../marks";
+import { CHECK, FOLDER } from "../../marks";
 import { useTexts } from "../../texts";
 import { keysOf, mix, widthOf } from "./motion";
 
@@ -218,6 +218,8 @@ export function photoBox(x: number, y: number, range: Box): Box {
   const height = (width * range.height) / range.width;
   return { x: x - width / 2, y: y - height / 2, width, height };
 }
+
+const TRASH = "M2.4 4.3h11.2M6 4.3V2.4h4v1.9M3.7 4.3l.7 9.5h7.2l.7-9.5";
 
 interface NoticeProps {
   photo: Box;

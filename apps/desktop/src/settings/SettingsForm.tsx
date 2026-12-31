@@ -235,7 +235,7 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
       <div className="body" data-carry>
         {pane === "capture" && (
           <>
-            <Group title={texts.settings.image} mark="image">
+            <Group title={texts.settings.image}>
               {shortcut("image")}
               <div className="row">
                 <label htmlFor="image-format">{texts.settings.format}</label>
@@ -251,7 +251,7 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
               {sound("image", texts.settings.sound)}
             </Group>
 
-            <Group title={texts.settings.video} mark="video">
+            <Group title={texts.settings.video}>
               {shortcut("video")}
               {!IS_LINUX && (
                 <div className="row">
@@ -305,9 +305,7 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
 
             {/* Linux では、知らせを出している間だけ効くキーを作れない。 */}
             {!IS_LINUX && (
-              <Group title={texts.settings.preview} mark="trash">
-                {shortcut("trash", texts.notice.trash)}
-              </Group>
+              <Group title={texts.settings.preview}>{shortcut("trash", texts.notice.trash)}</Group>
             )}
           </>
         )}

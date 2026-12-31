@@ -200,16 +200,10 @@ button.main:hover {
   min-height: 24px;
   margin: 0 0 4px 2px;
 }
-.title svg {
-  flex: none;
-  width: 14px;
-  height: 14px;
-}
 .title h2 {
   margin-right: auto;
   white-space: nowrap;
 }
-.title svg,
 .group summary svg {
   fill: none;
   stroke: currentColor;
