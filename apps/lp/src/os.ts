@@ -7,6 +7,7 @@ const MAC = {
   paste: "⌘V",
   app: "/Applications/ShoClip.app/Contents/MacOS/shoclip",
   target: '--window "MyApp"',
+  hasWindows: true,
 };
 /** Linux 版は、窓を指定して撮れない（docs/LINUX.md）。 */
 const LINUX: typeof MAC = {
@@ -15,6 +16,7 @@ const LINUX: typeof MAC = {
   paste: "Ctrl+V",
   app: "/usr/bin/shoclip",
   target: "--region 0,0,640,720",
+  hasWindows: false,
 };
 
 const read = () => (/Linux(?!; Android)/.test(navigator.userAgent) ? LINUX : MAC);

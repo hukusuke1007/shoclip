@@ -13,16 +13,10 @@ import {
   Pointer,
 } from "@app/tutorial/stage/parts";
 import type { CSSProperties } from "react";
-import { clock } from "./parts";
-import { Browser, LAST, RANGE, RunChart, spotOf } from "./RunLog";
+import { clock, type View } from "./parts";
+import { Browser, RANGE, RunChart, spotOf } from "./RunLog";
+import { LAST } from "./runs";
 import { AT, HELD, SHOT, Taken, Talk } from "./Talk";
-
-declare module "react" {
-  interface CSSProperties {
-    /** 狭い画面で、絵を横にずらす長さ */
-    "--pan"?: string;
-  }
-}
 
 /** 停止を押す時刻、カニが出て渡し始める時刻、初めに戻り始める時刻、戻り終える時刻 */
 const [PRESSED, GIVES, BACK, END] = [3.3, 3.5, 17, 17.8];
@@ -30,8 +24,9 @@ const [PRESSED, GIVES, BACK, END] = [3.3, 3.5, 17, 17.8];
 const GRABS = 1.2;
 
 /** 先頭の絵。録画している所から始まり、カニから渡し、エージェントが直して撮って確かめる。 */
-export const STORY: Film = {
+export const STORY: Film & { view: View } = {
   length: END,
+  view: { width: 1122, height: 524, crop: 410 },
   cuts: [
     { at: 0, still: 1.9 },
     { at: GIVES, still: GIVES + AT.typed },

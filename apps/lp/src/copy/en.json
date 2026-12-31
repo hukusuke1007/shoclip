@@ -21,6 +21,29 @@
     "ask": "The last tooltip gets cut off",
     "fixed": "It now opens on the left. I checked."
   },
+  "day": {
+    "lap": "Split",
+    "time": "Time",
+    "pace": "Per km",
+    "asked": "Add a page for each run",
+    "made": "Done.",
+    "ask": "Add heart rate to this table"
+  },
+  "add": {
+    "terminal": "Terminal",
+    "distance": "Distance",
+    "time": "Time",
+    "note": "Note",
+    "save": "Save",
+    "missing": "Enter a distance",
+    "before": "15 runs",
+    "night": "Easy night run",
+    "rain": "Riverside after the rain",
+    "hills": "5 hill repeats",
+    "needs": "needs a distance",
+    "lists": "adds it to the list",
+    "totals": "updates the monthly total"
+  },
   "agents": "Works with",
   "language": "Language",
   "toDark": "Switch to dark mode",
@@ -44,7 +67,6 @@
   "tagline": "The clip tool for AI agents",
   "privacy": "Privacy",
   "license": "License (MIT)",
-  "bigger": "Make the title bigger",
   "last": "Showing beats explaining",
   "lastText": "Next time you ask for a fix, capture it and hand it over.",
   "source": "View on GitHub"

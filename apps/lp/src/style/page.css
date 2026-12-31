@@ -310,34 +310,20 @@ kbd {
   text-align: center;
 }
 
-.agents {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 24px;
-  margin: 56px 0;
-  color: var(--sub);
-}
-.agents ul {
-  display: flex;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.agents img {
-  display: block;
-}
-
 .row {
   gap: 12px 48px;
-  padding: 48px 0;
+  padding: 64px 0;
   border-top: 1px solid var(--line);
 }
 .row h2 {
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 29px;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.row.is-low {
+  align-items: center;
+  margin-top: 48px;
+  padding: 40px 0;
 }
 .row h2 + p {
   margin-top: 12px;
@@ -352,17 +338,40 @@ kbd {
 .row p + p {
   margin-top: 6px;
 }
+/* いちばん見せたい行。絵を、ページの幅いっぱいに置く。 */
+.proof {
+  padding: 72px 0;
+  border-top: 1px solid var(--line);
+}
+.proof h2 {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.proof p {
+  max-width: 860px;
+  margin: 14px 0 36px;
+}
+.proof .command {
+  margin-top: 24px;
+}
 .tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 20px;
-  margin-top: 16px;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 .tabs button {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 0 4px;
+  gap: 8px;
+  padding: 2px 0 8px;
   border-bottom: 2px solid transparent;
   color: var(--sub);
   font-size: 14px;
@@ -567,8 +576,19 @@ kbd {
   .cuts button {
     border-top-width: 1px;
   }
-  .agents {
-    margin: 40px 0;
+  .row,
+  .proof {
+    padding: 48px 0;
+  }
+  .row.is-low {
+    margin-top: 40px;
+  }
+  .proof h2 {
+    font-size: min(40px, (100vw - 48px) / 13.5);
+  }
+  .tabs {
+    justify-content: start;
+    gap: 4px 20px;
   }
 }
 @media (max-width: 560px) {

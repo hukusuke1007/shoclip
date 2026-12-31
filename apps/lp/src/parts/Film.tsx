@@ -25,7 +25,7 @@ export function Film() {
   ];
   return (
     <>
-      <Stage ref={ref} isWide>
+      <Stage ref={ref} view={STORY.view}>
         <Story t={time} canMeasure={isLive} />
       </Stage>
       <div className="cuts">

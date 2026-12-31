@@ -21,6 +21,29 @@
     "ask": "La dernière infobulle est coupée",
     "fixed": "Elle s’ouvre à gauche. C’est vérifié."
   },
+  "day": {
+    "lap": "Section",
+    "time": "Temps",
+    "pace": "Par km",
+    "asked": "Ajoute une page par sortie",
+    "made": "C’est fait.",
+    "ask": "Ajoute ici la fréquence cardiaque"
+  },
+  "add": {
+    "terminal": "Terminal",
+    "distance": "Distance",
+    "time": "Temps",
+    "note": "Note",
+    "save": "Ajouter",
+    "missing": "Indiquez une distance",
+    "before": "15 sorties",
+    "night": "Footing tranquille du soir",
+    "rain": "Au bord de l’eau après la pluie",
+    "hills": "5 montées",
+    "needs": "exige une distance",
+    "lists": "l’ajoute à la liste",
+    "totals": "met à jour le total du mois"
+  },
   "agents": "Compatible avec",
   "language": "Langue",
   "toDark": "Passer en mode sombre",
@@ -44,7 +67,6 @@
   "tagline": "L’outil de capture pour les agents IA",
   "privacy": "Confidentialité",
   "license": "Licence (MIT)",
-  "bigger": "Agrandis le titre",
   "last": "Montrer va plus vite qu’expliquer",
   "lastText": "La prochaine fois que vous demandez une correction, capturez et donnez.",
   "source": "Voir sur GitHub"

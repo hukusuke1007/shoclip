@@ -1,9 +1,11 @@
 import { useTexts } from "@app/texts";
 import { go, isBlinkOn, mix, seen, widthOf } from "@app/tutorial/stage/motion";
 import { between, type Box, Fade, middle, Photo, PlayMark } from "@app/tutorial/stage/parts";
-import { type ReactNode, useId } from "react";
+import { useId } from "react";
 import { useCopy } from "../copy";
-import { LAST, Lights, RANGE, RunChart, Window } from "./RunLog";
+import { Lights, Step, Window } from "./Pane";
+import { RANGE, RunChart } from "./RunLog";
+import { LAST } from "./runs";
 
 const AGENT: Box = { x: 718, y: 36, width: 401.5, height: 485.5 };
 const LEFT = AGENT.x + 20;
@@ -76,13 +78,15 @@ function Before({ t }: { t: number }) {
         <text x={LEFT + 14} y={SAID.y + 25} fontSize={14}>
           {story.asked}
         </text>
-        <Step y={SAID.y + 72} isCode>
+        <Step x={LEFT} y={SAID.y + 72} isCode>
           Write src/pages/Month.tsx<tspan className="plus"> +118</tspan>
         </Step>
-        <Step y={SAID.y + 100} isCode>
+        <Step x={LEFT} y={SAID.y + 100} isCode>
           Write src/RunChart.tsx<tspan className="plus"> +64</tspan>
         </Step>
-        <Step y={SAID.y + 128}>{story.made}</Step>
+        <Step x={LEFT} y={SAID.y + 128}>
+          {story.made}
+        </Step>
       </g>
     </Fade>
   );
@@ -141,7 +145,7 @@ function Work({ t }: { t: number }) {
   return (
     <>
       <Fade opacity={seen(t, AT.edits, Infinity)}>
-        <Step y={AGENT.y + 148} isDone={t > AT.turns} isCode>
+        <Step x={LEFT} y={AGENT.y + 148} isDone={t > AT.turns} isCode>
           Edit src/RunChart.tsx<tspan className="plus"> +1</tspan>
           <tspan className="minus"> −1</tspan>
         </Step>
@@ -155,13 +159,15 @@ function Work({ t }: { t: number }) {
         </text>
       </Fade>
       <Fade opacity={seen(t, AT.shoots, Infinity)}>
-        <Step y={AGENT.y + 238} isDone={t > AT.lands} isCode>
+        <Step x={LEFT} y={AGENT.y + 238} isDone={t > AT.lands} isCode>
           take_screenshot
         </Step>
       </Fade>
       {t >= AT.lands && <Taken to={SHOT} />}
       <Fade opacity={seen(t, AT.answers, Infinity)}>
-        <Step y={AGENT.y + 384}>{fixed}</Step>
+        <Step x={LEFT} y={AGENT.y + 384}>
+          {fixed}
+        </Step>
       </Fade>
     </>
   );
@@ -172,21 +178,4 @@ export const Taken = ({ to }: { to: Box }) => (
   <Photo from={RANGE} to={to}>
     <RunChart day={LAST} fixed={1} />
   </Photo>
-);
-
-interface StepProps {
-  y: number;
-  isDone?: boolean;
-  isCode?: boolean;
-  children: ReactNode;
-}
-
-/** エージェントがしたことの1行 */
-const Step = ({ y, isDone = true, isCode = false, children }: StepProps) => (
-  <>
-    <circle cx={LEFT + 4} cy={y - 4.5} r={3.5} className={isDone ? "dot is-done" : "dot"} />
-    <text x={LEFT + 18} y={y} fontSize={isCode ? 12.5 : 14} className={isCode ? "code" : undefined}>
-      {children}
-    </text>
-  </>
 );

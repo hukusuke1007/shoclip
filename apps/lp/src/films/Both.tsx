@@ -1,14 +1,10 @@
 import { useTexts } from "@app/texts";
-import { Recording, Selection, stopBox } from "@app/tutorial/stage/capture";
-import { Chart, RANGE, Veil } from "@app/tutorial/stage/Chart";
+import { Recording, stopBox } from "@app/tutorial/stage/capture";
 import { go, mix, seen, snap } from "@app/tutorial/stage/motion";
 import {
-  AppWindow,
   around,
-  between,
   type Box,
   Fade,
-  MenuBar,
   middle,
   Notice,
   Photo,
@@ -16,204 +12,202 @@ import {
   PlayMark,
   Pointer,
 } from "@app/tutorial/stage/parts";
-import { type ReactNode, useId } from "react";
-import { clock, LEFT, Placed, PlacedChart, rangeAt, RATIO, RIGHT, type Short } from "./parts";
+import type { ReactNode } from "react";
+import { useCopy } from "../copy";
+import { useIsLive } from "../look";
+import { Pane, Veil } from "./Pane";
+import { clock, type Short } from "./parts";
+import { LAST, RUNS, TOTAL, useNotation } from "./runs";
+import { Selecting } from "./Selecting";
 
-/** 画像を撮り終えて、窓を2つにし、録画を始める時刻 */
-const VIDEO = 5.4;
-/** 録画の場面を終えて、窓を3つに戻す時刻 */
-const END = VIDEO + 10.6;
-/** 窓の並びが変わる長さ */
-const TILE = 0.6;
+export const BOTH: Short = { length: 11, still: 3.6, view: { width: 627, height: 372 } };
 
-export const BOTH: Short = { length: END + TILE + 0.3, still: VIDEO + 4.6 };
+/** PC の幅の窓と、スマホの幅の窓 */
+const WIDE: Box = { x: 0.5, y: 0.5, width: 404, height: 310 };
+const NARROW: Box = { x: 432, y: 30, width: 192, height: 338 };
+const WIDE_CARD: Box = { x: 18, y: 84, width: 369, height: 156 };
+const NARROW_CARD: Box = { x: 446, y: 120, width: 164, height: 150 };
+/** それぞれの、撮る範囲 */
+const [LEFT, RIGHT] = [around(WIDE_CARD, 6), around(NARROW_CARD, 6)];
 
-/** 画像を撮るときに並べる、3つの窓 */
-const THREE = [22, 195, 368].map((x): Box => ({ x, y: 44, width: 162, height: 206 }));
-const PANE: Box = { x: 326, y: 80, width: 170, height: 116 };
-/** 一覧を、`range` に合わせて描いたときの大きさ */
-const LISTED = around(PANE, 10);
+/** 右の録画を始める時刻、左と右を止める時刻、初めに戻り始める時刻 */
+const [BEGINS, FIRST, SECOND, END] = [1.9, 5, 6.5, BOTH.length - 0.7];
+/** 棒が伸びる動きを、くり返す長さと、伸び終えた時刻 */
+const [AGAIN, GROWN] = [2.4, 9];
+const isDown = (t: number, at: number) => t > at - 0.2 && t < at;
 
-/** 左の窓のグラフと、右の窓の一覧の、撮る範囲。窓が3つのときと、2つのとき。 */
-const CHART = [rangeAt(103, 138, 0.58), rangeAt(147, 138, 0.84)] as const;
-const LIST = [{ x: 378, y: 87, width: 142, height: (142 * 136) / 190 }, LISTED] as const;
-const TILES: Box = { x: 205, y: 97, width: 142, height: 142 * RATIO };
-
-/** 続けて撮る画像と、撮った時刻 */
-const SHOTS = [
-  { box: THREE[0], range: CHART[0], at: 0.95, view: <PlacedChart range={CHART[0]} /> },
-  { box: THREE[1], range: TILES, at: 2.05, view: <Tiles /> },
-  { box: THREE[2], range: LIST[0], at: 3.05, view: <PlacedList range={LIST[0]} /> },
-];
-
-/** 左と右の、撮る範囲、録画を始める時刻、止める時刻 */
-const FIRST = { range: CHART[1], from: 0.4, to: 6 };
-const SECOND = { range: LIST[1], from: 2.9, to: 7.6 };
-/** 停止を押している長さ */
-const PRESS = 0.2;
-
-/** 画像を続けて撮り、そのあと、録画している間に次の録画を始める。 */
+/** PC の幅とスマホの幅で開いた同じページを、同時に録画する。 */
 export function Both({ t }: { t: number }) {
-  const wide = go(t, VIDEO - TILE, VIDEO) - go(t, END, END + TILE);
-  const left = between(CHART[0], CHART[1], wide);
-  const right = between(LIST[0], LIST[1], wide);
-  const reel = t - VIDEO;
-  const isOn = ({ from, to }: typeof FIRST) => reel > from && reel < to;
+  // 録画のボタンは文の幅で形が決まるので、測れない HTML の書き出しでは出さない。
+  const isLive = useIsLive();
+  const back = go(t, END, BOTH.length);
+  const isFirst = t < FIRST || back > 0.5;
+  const isSecond = t > BEGINS && t < SECOND;
   return (
     <>
-      <Fade opacity={1 - wide}>
-        <AppWindow {...THREE[1]} />
-        <Tiles />
-      </Fade>
-      <AppWindow {...between(THREE[0], LEFT, wide)} />
-      <PlacedChart range={left} t={isOn(FIRST) ? ((reel - FIRST.from) * 0.9) % 2.5 : 0} />
-      <AppWindow {...between(THREE[2], RIGHT, wide)} />
-      <PlacedList range={right} t={isOn(SECOND) ? reel - SECOND.from : 0} />
-      <Images t={t} />
-      <Videos t={reel} />
-      <MenuBar
-        time={isOn(FIRST) || isOn(SECOND) ? clock(reel - FIRST.from) : undefined}
-        turn={snap(t, SHOTS[0].at, SHOTS[2].at + 0.8)}
+      <Pages
+        first={isFirst ? (t + 0.9) % AGAIN : GROWN}
+        second={isSecond ? (t - BEGINS) % AGAIN : GROWN}
       />
-    </>
-  );
-}
-
-/** 範囲を選ぶたびに、撮れた画像がその場に残る。 */
-function Images({ t }: { t: number }) {
-  return (
-    <>
-      {SHOTS.map(({ box, range, at, view }) => (
-        <Kept key={at} t={t - at} box={box} range={range} end={VIDEO - TILE - at}>
-          {view}
-        </Kept>
-      ))}
-      {SHOTS.map(({ range, at }) => (
-        <Fade key={at} opacity={seen(t, at - 0.7, at + 0.05, 0.12)}>
-          <Selection range={range} at={go(t, at - 0.6, at - 0.1)} />
+      {isLive && (
+        <Fade opacity={t < FIRST ? 1 : back}>
+          <Recording range={LEFT} time={clock(t < FIRST ? t + 2 : 2)} isDown={isDown(t, FIRST)} />
         </Fade>
+      )}
+      <Fade opacity={seen(t, 0.6, BEGINS, 0.12)}>
+        <Selecting range={RIGHT} at={go(t, 0.9, 1.7)} windows={[WIDE, NARROW]} />
+      </Fade>
+      {isSecond && <Recording range={RIGHT} time={clock(t - BEGINS)} isDown={isDown(t, SECOND)} />}
+      <Kept t={t - FIRST} box={WIDE} range={LEFT} to={photoBox(202, 140, LEFT)} end={END - FIRST}>
+        <Chart box={WIDE_CARD} t={GROWN} />
+      </Kept>
+      <Kept
+        t={t - SECOND}
+        box={NARROW}
+        range={RIGHT}
+        to={{ x: 455, y: 117, width: 146, height: (146 * RIGHT.height) / RIGHT.width }}
+        end={END - SECOND}
+      >
+        <Chart box={NARROW_CARD} t={GROWN} />
+      </Kept>
+      <Hand t={t} />
+    </>
+  );
+}
+
+/** 同じページを、2つの幅で開いた窓 */
+function Pages({ first, second }: { first: number; second: number }) {
+  const { month, runs, half, river } = useCopy().story;
+  const { dateOf, lengthOf } = useNotation();
+  const total = lengthOf(TOTAL);
+  return (
+    <>
+      <Pane box={WIDE} url="localhost:5173/2026/12">
+        <text x={18} y={66} fontSize={17} fontWeight={700}>
+          {month}
+        </text>
+        <text x={387} y={66} textAnchor="end" className="sub">
+          {runs} ·
+          <tspan dx={4} fontWeight={600} className="ink">
+            {total}
+          </tspan>
+        </text>
+        <Chart box={WIDE_CARD} t={first} />
+        <text x={18} y={298} fontSize={12} className="sub">
+          {dateOf(LAST)}
+        </text>
+        <text x={78} y={298} fontSize={12}>
+          {half}
+        </text>
+      </Pane>
+      <Pane box={NARROW} url="">
+        <text x={446} y={88} fontSize={15} fontWeight={700}>
+          {month}
+        </text>
+        <text x={446} y={106} fontSize={12} className="sub">
+          {runs} · {total}
+        </text>
+        <Chart box={NARROW_CARD} t={second} />
+        {[half, river].map((name, index) => (
+          <g key={name} fontSize={12}>
+            <text x={446} y={327 + index * 29}>
+              {name}
+            </text>
+            {index === 0 && <path d="M446 337h164" className="rule" />}
+          </g>
+        ))}
+      </Pane>
+    </>
+  );
+}
+
+/** 日ごとの距離のグラフ。`t` 秒のところまで、左から順に棒が伸びる。 */
+function Chart({ box: { x, y, width, height }, t }: { box: Box; t: number }) {
+  const { chart } = useCopy().story;
+  const plot = { x: x + 14, floor: y + height - 24, height: height - 62 };
+  const step = (width - 28) / LAST;
+  const heightOf = (km: number) => (km / 24) * plot.height;
+  return (
+    <>
+      <rect x={x} y={y} width={width} height={height} rx={8} className="sheet" />
+      <text x={x + 14} y={y + 23} fontSize={12} fontWeight={600}>
+        {chart}
+      </text>
+      {[0, 10, 20].map((km) => (
+        <path
+          key={km}
+          d={`M${plot.x} ${plot.floor - heightOf(km)}h${width - 28}`}
+          className="rule"
+        />
+      ))}
+      {RUNS.map(([day, km], index) => {
+        const tall = heightOf(km) * go(t, index * 0.05, index * 0.05 + 0.6);
+        return (
+          <rect
+            key={day}
+            x={plot.x + (day - 0.88) * step}
+            y={plot.floor - tall}
+            width={step * 0.76}
+            height={tall}
+            rx={1.5}
+            className="run"
+          />
+        );
+      })}
+      {[1, 10, 20, LAST].map((day) => (
+        <text
+          key={day}
+          x={plot.x + (day - 0.5) * step}
+          y={plot.floor + 15}
+          fontSize={10}
+          textAnchor="middle"
+          className="sub"
+        >
+          {day}
+        </text>
       ))}
     </>
   );
 }
 
-function Videos({ t }: { t: number }) {
+/** 右の範囲を選んでから、左、右の順に停止を押しに行くカーソル */
+function Hand({ t }: { t: number }) {
   const { screen } = useTexts();
-  const isDown = ({ to }: typeof FIRST) => t > to - PRESS && t < to;
-  const [left, right] = [FIRST, SECOND].map(({ range }) => middle(stopBox(range, screen.stop)));
-  const toLeft = go(t, 4.8, 5.8);
-  const toRight = go(t, 6.5, 7.4);
+  const [left, right] = [LEFT, RIGHT].map((range) => middle(stopBox(range, screen.stop)));
+  const toLeft = go(t, 3.6, FIRST - 0.3);
+  const toRight = go(t, FIRST + 0.3, SECOND - 0.3);
   return (
-    <>
-      <Fade opacity={seen(t, 1.7, SECOND.from, 0.12)}>
-        <Selection range={SECOND.range} at={go(t, 2, 2.7)} />
-      </Fade>
-      {[FIRST, SECOND].map(
-        (one) =>
-          t > one.from &&
-          t < one.to && (
-            <Recording
-              key={one.from}
-              range={one.range}
-              time={clock(t - one.from)}
-              isDown={isDown(one)}
-            />
-          ),
-      )}
-      <Kept t={t - FIRST.to} box={LEFT} range={RANGE} end={END - VIDEO - FIRST.to} isVideo>
-        <Chart t={0.6} />
-      </Kept>
-      <Kept t={t - SECOND.to} box={RIGHT} range={LISTED} end={END - VIDEO - SECOND.to} isVideo>
-        <List t={1.4} />
-      </Kept>
-      <Fade opacity={seen(t, 3.6, 8.4)}>
-        <Pointer
-          x={mix(mix(476, left.x, toLeft), right.x, toRight)}
-          y={mix(mix(166, left.y, toLeft), right.y, toRight)}
-          isDown={isDown(FIRST) || isDown(SECOND)}
-        />
-      </Fade>
-    </>
+    <Fade opacity={seen(t, 2, SECOND + 0.6)}>
+      <Pointer
+        x={mix(mix(RIGHT.x + RIGHT.width, left.x, toLeft), right.x, toRight)}
+        y={mix(mix(RIGHT.y + RIGHT.height, left.y, toLeft), right.y, toRight)}
+        isDown={isDown(t, FIRST) || isDown(t, SECOND)}
+      />
+    </Fade>
   );
 }
 
 interface KeptProps {
   t: number;
   box: Box;
+  /** 撮った範囲と、写真の場所 */
   range: Box;
+  to: Box;
   end: number;
-  isVideo?: boolean;
   children: ReactNode;
 }
 
-/** 撮ったものを、カニが差し出す。 */
-function Kept({ t, box, range, end, isVideo = false, children }: KeptProps) {
-  const { x } = middle(box);
-  // 画像は、3つ並べても窓に収まる大きさにする。
-  const scale = isVideo ? 1 : 0.78;
-  const held = photoBox(x, 144, RANGE);
-  const rise = mix(6, 0, go(t, -0.2, 0.35));
-  return (
-    <Fade opacity={seen(t, 0, end)}>
-      <Veil box={box} />
-      <g transform={`translate(${x} ${144 + rise}) scale(${scale}) translate(${-x} -144)`}>
-        <Notice photo={held} turn={snap(t, 0.35, 1.1)}>
-          {/* どれも、同じ形の写真にする。 */}
-          <Photo from={{ ...range, height: range.width * RATIO }} to={held} rx={9}>
-            {children}
-          </Photo>
-          {isVideo && <PlayMark {...middle(held)} r={14} />}
-        </Notice>
-      </g>
-    </Fade>
-  );
-}
-
-/** 絵の付いた品を並べた画面 */
-function Tiles() {
-  return [0, 1, 2, 3, 4, 5].map((index) => {
-    const x = TILES.x + 10 + (index % 3) * 43;
-    const y = TILES.y + 9 + Math.floor(index / 3) * 35;
-    return (
-      <g key={index}>
-        <rect x={x} y={y} width={36} height={20} rx={4} fill="var(--off)" />
-        <path className="line" d={`M${x + 2} ${y + 27}h${index % 2 === 0 ? 24 : 16}`} />
-      </g>
-    );
-  });
-}
-
-/** `range` に合わせて置いた一覧 */
-function PlacedList({ range, t = 0 }: { range: Box; t?: number }) {
-  return (
-    <Placed from={LISTED} to={range}>
-      <List t={t} />
-    </Placed>
-  );
-}
-
-/** 上へ流れていく一覧 */
-function List({ t }: { t: number }) {
-  const id = useId();
-  const { x, y } = PANE;
-  const moved = (t * 22) % 28;
-  return (
-    <>
-      <clipPath id={id}>
-        <rect {...PANE} rx={7} />
-      </clipPath>
-      <rect {...PANE} rx={7} fill="var(--side)" stroke="var(--line)" />
-      <g clipPath={`url(#${id})`}>
-        {[0, 1, 2, 3, 4].map((row) => {
-          const top = y + 10 + row * 28 - moved;
-          return (
-            <g key={row}>
-              <circle cx={x + 20} cy={top + 9} r={8} fill="var(--off)" />
-              <path className="line" d={`M${x + 38} ${top + 5}h92M${x + 38} ${top + 14}h56`} />
-            </g>
-          );
-        })}
-      </g>
-    </>
-  );
-}
+/** 撮れた動画を、カニが差し出す。 */
+const Kept = ({ t, box, range, to, end, children }: KeptProps) => (
+  <Fade opacity={seen(t, 0, end)}>
+    <Veil box={box} />
+    <g transform={`translate(0 ${mix(6, 0, go(t, -0.2, 0.35))})`}>
+      <Notice photo={to} turn={snap(t, 0.35, 1.1)}>
+        <Photo from={range} to={to} rx={9}>
+          {children}
+        </Photo>
+        <PlayMark {...middle(to)} r={14} />
+      </Notice>
+    </g>
+  </Fade>
+);

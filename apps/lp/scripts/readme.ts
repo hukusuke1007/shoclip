@@ -7,8 +7,8 @@ import { type Locale, LOCALES } from "../src/locales.ts";
 import type * as Frames from "../src/pages/Frames.tsx";
 import { openStudio, ROOT } from "./studio.ts";
 
-/** 1コマの長さ（ミリ秒）と、絵の幅。先頭の絵は、GitHub の README の幅いっぱいに置く。 */
-const [STEP, WIDTH, WIDE] = [80, 552, 840];
+/** 1コマの長さ（ミリ秒）と、GitHub の README の幅。広い絵は、この幅に縮める。 */
+const [STEP, WIDE] = [80, 840];
 
 const { origin, browser, close } = await openStudio();
 
@@ -29,10 +29,16 @@ async function draw(locale: Locale) {
     "/pages/Frames.tsx",
   );
   const reels = await frames.evaluate(({ REELS }) =>
-    Object.entries(REELS).map(([name, { length, isWide }]) => ({ name, length, isWide })),
+    Object.entries(REELS).map(([name, { length, view }]) => ({ name, length, width: view.width })),
   );
-  for (const { name, length, isWide } of reels) {
-    await page.setViewportSize({ width: isWide ? WIDE : WIDTH, height: WIDE });
+  for (const { name, length, width } of reels) {
+    // 画面の幅は変えない。狭くすると、スマホ用に切り取った絵になる。
+    await page.evaluate(
+      (to) => {
+        document.body.style.width = `${to}px`;
+      },
+      Math.min(WIDE, width),
+    );
     const work = join(ROOT, "../../target/readme", locale, name);
     mkdirSync(work, { recursive: true });
     const files: string[] = [];

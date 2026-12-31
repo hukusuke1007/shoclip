@@ -21,6 +21,29 @@
     "ask": "El último globo sale cortado",
     "fixed": "Ahora se abre a la izquierda. Comprobado."
   },
+  "day": {
+    "lap": "Tramo",
+    "time": "Tiempo",
+    "pace": "Por km",
+    "asked": "Crea una página por carrera",
+    "made": "Hecho.",
+    "ask": "Añade aquí la frecuencia cardíaca"
+  },
+  "add": {
+    "terminal": "Terminal",
+    "distance": "Distancia",
+    "time": "Tiempo",
+    "note": "Nota",
+    "save": "Guardar",
+    "missing": "Indica la distancia",
+    "before": "15 carreras",
+    "night": "Rodaje suave de noche",
+    "rain": "Ribera después de la lluvia",
+    "hills": "5 cuestas",
+    "needs": "exige una distancia",
+    "lists": "la añade a la lista",
+    "totals": "actualiza el total del mes"
+  },
   "agents": "Funciona con",
   "language": "Idioma",
   "toDark": "Cambiar al modo oscuro",
@@ -44,7 +67,6 @@
   "tagline": "La herramienta de captura para agentes de IA",
   "privacy": "Privacidad",
   "license": "Licencia (MIT)",
-  "bigger": "Agranda el título",
   "last": "Enseñarlo es más rápido que explicarlo",
   "lastText": "La próxima vez que pidas un arreglo, captúralo y pásaselo.",
   "source": "Ver en GitHub"

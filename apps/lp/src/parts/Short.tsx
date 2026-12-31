@@ -10,8 +10,12 @@ interface ShortProps {
 }
 
 /** 行の絵。見えている間だけ動かす。 */
-export function Short({ film: { length, still }, children }: ShortProps) {
+export function Short({ film: { length, still, view }, children }: ShortProps) {
   const moves = useMoves();
   const [ref, time] = useShown(length, moves);
-  return <Stage ref={ref}>{children(moves ? time : still)}</Stage>;
+  return (
+    <Stage ref={ref} view={view}>
+      {children(moves ? time : still)}
+    </Stage>
+  );
 }

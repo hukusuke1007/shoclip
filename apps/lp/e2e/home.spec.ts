@@ -38,7 +38,7 @@ test("明るさは、選ぶまで OS に合わせ、選んだ後は覚えてお�
 test("見えている絵だけが動き、行を押すとその場面に移る", async ({ page }) => {
   await page.goto("/ja/");
   const stages = page.locator(".stage");
-  await expect(stages).toHaveCount(5);
+  await expect(stages).toHaveCount(4);
   await expect.poll(() => moves(stages.first())).toBe(true);
   expect(await moves(stages.last())).toBe(false);
 

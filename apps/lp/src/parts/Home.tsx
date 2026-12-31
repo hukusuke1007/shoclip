@@ -1,4 +1,3 @@
-import { ASK, Ask } from "@app/tutorial/stage/Ask";
 import { type Texts, TextsProvider } from "@app/texts";
 import { type Copy, CopyProvider, Lines, useCopy } from "../copy";
 import { Both, BOTH } from "../films/Both";
@@ -6,7 +5,7 @@ import { Paste, PASTE } from "../films/Paste";
 import { Proof, PROOF } from "../films/Proof";
 import type { Locale } from "../locales";
 import { useOs } from "../os";
-import { AgentIcons, Register } from "./agents";
+import { Register } from "./agents";
 import { Command } from "./Command";
 import { Downloads } from "./Downloads";
 import { Film } from "./Film";
@@ -21,8 +20,6 @@ export interface HomeProps {
   copy: Copy;
   texts: Texts;
 }
-
-const ASKED = { length: ASK.length, still: ASK.cuts[0].still };
 
 /** トップページ */
 export const Home = ({ locale, copy, texts }: HomeProps) => (
@@ -40,18 +37,18 @@ export const Home = ({ locale, copy, texts }: HomeProps) => (
           </div>
         </div>
         <Film />
-        <AgentIcons />
+        <Row title={copy.shoot} text={copy.shootText} isLow>
+          <Register />
+        </Row>
         <Row title={copy.paste} text={<PasteText />}>
           <Short film={PASTE}>{(t) => <Paste t={t} />}</Short>
         </Row>
-        <Row title={copy.shoot} text={copy.shootText}>
-          <Short film={ASKED}>{(t) => <Ask t={t} />}</Short>
-          <Register />
-        </Row>
-        <Row title={copy.test} text={copy.testText}>
+        <section className="proof">
+          <h2>{copy.test}</h2>
+          <p>{copy.testText}</p>
           <Short film={PROOF}>{(t) => <Proof t={t} />}</Short>
           <Record />
-        </Row>
+        </section>
         <Row title={copy.both} text={copy.bothText}>
           <Short film={BOTH}>{(t) => <Both t={t} />}</Short>
         </Row>

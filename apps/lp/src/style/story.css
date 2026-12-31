@@ -1,22 +1,24 @@
-/* 先頭の絵。ほかの絵と違い、撮る画面とエージェントの窓を、ページに直に置く。 */
+/* 絵。撮る画面とエージェントの窓を、ページに直に置く。棒は無彩色にして、指す棒と録画の赤だけを目立たせる。 */
 :root {
   --window: #ffffff;
-  --run: #a9c6b5;
-  --run-on: #2c7a56;
+  --run: #c4c4c7;
+  --run-on: #1d1d1f;
   --tip: #1d1d1f;
   --on-tip: #ffffff;
+  --wrong: #c8281c;
 }
 :root[data-look="dark"] {
   --window: #29292b;
-  --run: #4d6d5c;
-  --run-on: #6fc79b;
+  --run: #5c5c61;
+  --run-on: #ffffff;
   --tip: #ececee;
   --on-tip: #1d1d1f;
+  --wrong: #ff8a80;
 }
 
 .stage.story {
   overflow: visible;
-  aspect-ratio: 1122 / 524;
+  aspect-ratio: var(--wide);
   border-radius: 0;
   background: none;
   box-shadow: none;
@@ -72,12 +74,54 @@
   fill: var(--tip);
 }
 
-/* エージェントの窓。明るい画面でも、端末の色にする。 */
+.story .veil {
+  fill: var(--window);
+  fill-opacity: 0.8;
+}
+.story .paper {
+  fill: var(--window);
+}
+.story .found {
+  fill: var(--run);
+  fill-opacity: 0.3;
+}
+.story .slot {
+  fill: var(--panel);
+  stroke: var(--gray);
+}
+.story .slot.is-on {
+  stroke: var(--run-on);
+  stroke-width: 2;
+}
+.story .slot.is-wrong {
+  stroke: var(--wrong);
+  stroke-width: 1.5;
+}
+.story .wrong {
+  fill: var(--wrong);
+}
+.story .save {
+  fill: var(--run-on);
+}
+.story .on-save {
+  fill: var(--window);
+}
+.story .player {
+  fill: #ffffff;
+  color: #ffffff;
+}
+.story .film {
+  fill: rgba(0, 0, 0, 0.6);
+}
+
+/* エージェントとターミナルの窓。明るい画面でも、端末の色にする。 */
 .story .agent {
   color: #ececee;
 }
 .story .agent > .window {
   fill: #1a1a1c;
+}
+.story .agent > :is(.window, .edge) {
   stroke: rgba(255, 255, 255, 0.16);
 }
 .story .said {
@@ -113,17 +157,19 @@
 
 @media (max-width: 640px) {
   .stage.story {
+    aspect-ratio: var(--narrow);
+  }
+  .stage.is-cropped {
     overflow: hidden;
     width: calc(100% + 48px);
     margin-inline: -24px;
-    aspect-ratio: 410 / 524;
   }
   .story .pan {
     transform: translateX(var(--pan));
   }
 }
 @media (max-width: 560px) {
-  .stage.story {
+  .stage.is-cropped {
     width: calc(100% + 40px);
     margin-inline: -20px;
   }

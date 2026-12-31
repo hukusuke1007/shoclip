@@ -12,30 +12,14 @@ const AGENTS = [
   { name: "OpenCode", icon: "opencode.svg", add: "opencode mcp add --global" },
 ];
 
-/** つなげるエージェント */
-export function AgentIcons() {
-  const { agents } = useCopy();
-  return (
-    <div className="agents">
-      <span id="agents">{agents}</span>
-      <ul aria-labelledby="agents">
-        {AGENTS.map(({ name, icon }) => (
-          <li key={name}>
-            <img src={`/agents/${icon}`} alt={name} title={name} width={48} height={48} />
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 /** エージェントを選んで、登録のコマンドをコピーする。 */
 export function Register() {
+  const { agents } = useCopy();
   const { app } = useOs();
   const [chosen, choose] = useState(0);
   return (
     <>
-      <div className="tabs">
+      <fieldset className="tabs" aria-label={agents}>
         {AGENTS.map(({ name, icon }, index) => (
           <button
             key={name}
@@ -43,11 +27,11 @@ export function Register() {
             aria-pressed={index === chosen}
             onClick={() => choose(index)}
           >
-            <img src={`/agents/${icon}`} alt="" width={24} height={24} />
+            <img src={`/agents/${icon}`} alt="" width={32} height={32} />
             {name}
           </button>
         ))}
-      </div>
+      </fieldset>
       <Command>{`${AGENTS[chosen].add} shoclip -- ${app} mcp`}</Command>
     </>
   );

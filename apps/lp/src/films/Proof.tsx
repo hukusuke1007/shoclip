@@ -1,141 +1,130 @@
-import { CHECK } from "@app/marks";
 import { Recording } from "@app/tutorial/stage/capture";
-import { go, mix, seen, snap } from "@app/tutorial/stage/motion";
-import {
-  AppWindow,
-  between,
-  type Box,
-  Fade,
-  Mark,
-  MenuBar,
-  middle,
-  Photo,
-  PlayMark,
-} from "@app/tutorial/stage/parts";
+import { go, mix, seen } from "@app/tutorial/stage/motion";
+import { between, type Box, Fade, Photo } from "@app/tutorial/stage/parts";
+import type { ReactNode } from "react";
+import { useCopy } from "../copy";
 import { useOs } from "../os";
+import { Adding, PAGE } from "./Adding";
+import { Pane } from "./Pane";
 import { clock, type Short } from "./parts";
 
-export const PROOF: Short = { length: 12, still: 10 };
-/** 録画している間 */
-const [RUNS, STOPS] = [2.9, 7.6];
-/** 初めに戻る前に、打った文と動画が消える時刻 */
-const END = PROOF.length - 0.3;
+export const PROOF: Short = {
+  length: 17,
+  still: 14.6,
+  view: { width: 1122, height: 552, crop: 590 },
+};
 
-const TERMINAL: Box = { x: 22, y: 44, width: 262, height: 206 };
-const PAGE: Box = { x: 302, y: 44, width: 228, height: 206 };
-const FORM: Box = { x: 328, y: 78, width: 176, height: 126 };
-const RANGE: Box = { x: 318, y: 70, width: 196, height: 142 };
-/** 端末に出る動画 */
-const SMALL: Box = { x: 54, y: 180, width: 84, height: (84 * RANGE.height) / RANGE.width };
+const TERMINAL: Box = { x: 0.5, y: 0.5, width: 506, height: 464 };
+/** 保存した動画を開いた窓と、その中の動画 */
+const PLAYER: Box = { x: 268, y: 248, width: 340, height: 302 };
+const VIDEO: Box = {
+  ...PLAYER,
+  y: PLAYER.y + 30,
+  height: (PLAYER.width * PAGE.height) / PAGE.width,
+};
+/** 録画の始まりと終わり、動画を見せ始める時刻、初めに戻り始める時刻 */
+const [RUNS, STOPS, PLAYS, END] = [2.6, 9.1, 10.6, PROOF.length - 0.5];
 
-/** 通ったテストと、その時刻 */
-const STEPS: [string, number][] = [
-  ["fills in the name", 4.1],
-  ["fills in the email", 5.3],
-  ["sends the form", 6.7],
-];
-
-/** コマンドが動いている間だけ録画し、動画のファイルを残す。 */
+/** テストの間だけ録画し、残った動画を開いて、自分の目で確かめる。 */
 export function Proof({ t }: { t: number }) {
-  const { target } = useOs();
-  const isOn = t > RUNS && t < STOPS;
-  const time = clock(t - RUNS);
-  const fly = go(t, STOPS + 0.1, STOPS + 0.9);
-  const video = between(RANGE, SMALL, fly);
+  const { terminal } = useCopy().add;
+  const back = go(t, END, PROOF.length);
+  // 狭い画面では、ターミナル、録画しているページ、残った動画の順に映す。
+  const toPage = go(t, RUNS - 0.4, RUNS + 0.3);
+  const toVideo = go(t, STOPS + 0.4, STOPS + 1.2);
+  const pan = mix(mix(mix(273, -269, toPage), 122, toVideo), 273, back);
+  return (
+    <g className="pan" style={{ "--pan": `${pan}px` }}>
+      <g className="agent">
+        <Pane box={TERMINAL} title={terminal}>
+          <Fade opacity={seen(t, -1, END, 0.4)}>
+            <Lines t={t} />
+          </Fade>
+        </Pane>
+      </g>
+      <Adding t={t < END ? Math.min(t, STOPS) : 0} />
+      {t > RUNS && t < STOPS && <Recording range={PAGE} time={clock(t - RUNS)} isDown={false} />}
+      <Fade opacity={seen(t, STOPS + 0.55, END, 0.15)}>
+        <Player t={t} />
+      </Fade>
+    </g>
+  );
+}
+
+/** ターミナルに打ったコマンドと、出た文。`shoclip` の文は、本物と同じ。 */
+function Lines({ t }: { t: number }) {
+  const { story, add } = useCopy();
+  const { hasWindows, target } = useOs();
+  const place = hasWindows ? `--window "${story.month}"` : target;
+  const second = "    -o after.mp4 -- pnpm test:e2e";
+  const tests: [string, number][] = [
+    [`1 add.spec.ts:6 › ${add.needs} (1.2s)`, 4.1],
+    [`2 add.spec.ts:13 › ${add.lists} (3.1s)`, 7.6],
+    [`3 add.spec.ts:24 › ${add.totals} (0.9s)`, 8.5],
+  ];
   return (
     <>
-      <AppWindow {...TERMINAL} />
-      <path className="prompt" d="M37 80.5l4 4-4 4" />
-      <Fade opacity={seen(t, -1, END)}>
-        <Code y={88} at={go(t, 0.3, 1.5)}>
-          {`shoclip record ${target} \\`}
-        </Code>
-        <Code y={102} at={go(t, 1.5, 2.6)}>
-          {"  -o after.mp4 -- pnpm test:e2e"}
-        </Code>
+      <Code y={62}>{`$ shoclip record ${place} \\`}</Code>
+      <Code y={83}>{second.slice(0, Math.round(second.length * go(t, 0.5, 2)))}</Code>
+      <Fade opacity={seen(t, RUNS + 0.2, Infinity)}>
+        <Code y={116}>Running 3 tests using 1 worker</Code>
       </Fade>
-      {STEPS.map(([step, at], index) => (
-        <Fade key={step} opacity={seen(t, at, END)}>
-          <Mark path={CHECK} x={51} y={113 + index * 16} size={10} />
-          <Code x={66} y={122 + index * 16}>
-            {step}
+      {tests.map(([line, at], index) => (
+        <Fade key={line} opacity={seen(t, at, Infinity)}>
+          <Code y={144 + index * 21}>
+            <tspan className="plus">{"  ✓  "}</tspan>
+            {line}
           </Code>
         </Fade>
       ))}
-      <Fade opacity={seen(t, STOPS + 0.2, END)}>
-        <Code y={172}>after.mp4</Code>
+      <Fade opacity={seen(t, 8.8, Infinity)}>
+        <Code y={213}>
+          <tspan className="plus">{"  3 passed"}</tspan> (5.6s)
+        </Code>
       </Fade>
-      <AppWindow {...PAGE} />
-      <Form t={t} />
-      {isOn && <Recording range={RANGE} time={time} isDown={false} />}
-      <Fade opacity={seen(t, STOPS + 0.1, END, 0.1)}>
-        <Photo from={RANGE} to={video} rx={4}>
-          <Form t={STOPS} />
-        </Photo>
-        <PlayMark {...middle(video)} r={mix(14, 9, fly)} />
+      <Fade opacity={seen(t, STOPS + 0.3, Infinity)}>
+        <Code y={236}>shoclip: Saved the recording to after.mp4</Code>
       </Fade>
-      <MenuBar time={isOn ? time : undefined} turn={snap(t, STOPS, STOPS + 0.9)} />
     </>
   );
 }
 
-interface CodeProps {
-  x?: number;
-  y: number;
-  /** 打ち終えた割合 */
-  at?: number;
-  children: string;
-}
-
-/** 端末の1行 */
-const Code = ({ x = 52, y, at = 1, children }: CodeProps) => (
-  <text x={x} y={y} fontSize={10} className="code">
-    {children.slice(0, Math.round(children.length * at))}
+const Code = ({ y, children }: { y: number; children: ReactNode }) => (
+  <text x={TERMINAL.x + 20} y={y} fontSize={12.5} className="code">
+    {children}
   </text>
 );
 
-/** テストが入力していくフォーム */
-function Form({ t }: { t: number }) {
-  const { x, y, width } = FORM;
-  const box = { x: x + 12, width: width - 24, height: 26, rx: 4 };
-  const kept = seen(t, -1, END);
-  const sent = go(t, 6.5, 6.9) * kept;
-  const fields = [
-    { y: y + 12, from: RUNS, length: 62 },
-    { y: y + 46, from: STEPS[0][1], length: 96 },
-  ];
+/** 録画したページが縮んで、動画を開いた窓になり、初めから流れる。 */
+function Player({ t }: { t: number }) {
+  const open = go(t, STOPS + 0.6, STOPS + 1.3);
+  const time = t < PLAYS ? RUNS : Math.min(STOPS, RUNS + (t - PLAYS) * 1.3);
+  const bottom = VIDEO.y + VIDEO.height;
+  const track = VIDEO.width - 82;
   return (
     <>
-      <rect {...FORM} rx={7} fill="var(--side)" stroke="var(--line)" />
-      {fields.map(({ y: top, from, length }) => {
-        const isActive = t > from && t < from + 1.2;
-        return (
-          <g key={from}>
-            <rect
-              {...box}
-              y={top}
-              fill="var(--panel)"
-              stroke={isActive ? "var(--wait)" : "var(--off)"}
-              strokeWidth={isActive ? 2 : 1}
-            />
-            <Fade opacity={t > from + 0.2 ? kept : 0}>
-              <path
-                className="line"
-                d={`M${x + 21} ${top + 13}h${length * go(t, from + 0.2, from + 1.1)}`}
-              />
-            </Fade>
-          </g>
-        );
-      })}
-      <rect {...box} y={y + 82} fill={t > 6.2 && t < 6.45 ? "var(--ink)" : "var(--sub)"} />
-      <Fade opacity={1 - sent}>
-        <path className="line" d={`M${x + width / 2 - 14} ${y + 95}h28`} />
-      </Fade>
-      <Fade opacity={sent}>
-        <g color="var(--panel)">
-          <Mark path={CHECK} x={x + width / 2 - 8} y={y + 87} size={16} />
-        </g>
-      </Fade>
+      <g className="agent" opacity={open}>
+        <Pane box={PLAYER} title="after.mp4" />
+      </g>
+      <Photo from={PAGE} to={between(PAGE, VIDEO, open)} rx={mix(11, 0, open)}>
+        {/* 縮む間は、後ろのページと同じ、録画の終わりを見せる。 */}
+        <Adding t={open < 1 ? STOPS : time} />
+      </Photo>
+      <g opacity={open} className="player">
+        <rect x={VIDEO.x} y={bottom - 22} width={VIDEO.width} height={22} className="film" />
+        <path d={`M${VIDEO.x + 12} ${bottom - 16}v10l8-5z`} />
+        <rect x={VIDEO.x + 30} y={bottom - 12.5} width={track} height={3} rx={1.5} opacity={0.35} />
+        <rect
+          x={VIDEO.x + 30}
+          y={bottom - 12.5}
+          width={(track * (time - RUNS)) / (STOPS - RUNS)}
+          height={3}
+          rx={1.5}
+        />
+        <text x={VIDEO.x + VIDEO.width - 12} y={bottom - 7} fontSize={11} textAnchor="end">
+          {clock(time - RUNS)}
+        </text>
+      </g>
     </>
   );
 }

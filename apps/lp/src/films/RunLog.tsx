@@ -2,36 +2,14 @@ import { mix } from "@app/tutorial/stage/motion";
 import { around, type Box } from "@app/tutorial/stage/parts";
 import { memo, useId } from "react";
 import { useCopy } from "../copy";
+import { Lights, Window } from "./Pane";
+import { DISTANCES, LAST, RUNS, spent, TOTAL, useNotation } from "./runs";
 
 /** 先頭の絵で撮る画面。開発中の、ランニングの記録。数字は見本。 */
 const BROWSER: Box = { x: 0.5, y: 0.5, width: 728, height: 476 };
 const CARD: Box = { x: 32, y: 104, width: 664, height: 246 };
 /** 撮る範囲。グラフのカードより、少し大きい。 */
 export const RANGE = around(CARD, 8);
-
-/** 12月の、走った日と距離（km） */
-const RUNS = [
-  [1, 6.2],
-  [3, 8],
-  [5, 12.1],
-  [7, 5.1],
-  [9, 7.4],
-  [12, 14.3],
-  [13, 4],
-  [15, 6.5],
-  [17, 8.2],
-  [19, 16],
-  [21, 5.3],
-  [23, 7.1],
-  [25, 6],
-  [26, 10.4],
-  [29, 8.8],
-  [31, 21.1],
-] as const;
-const DISTANCES = new Map<number, number>(RUNS);
-const TOTAL = RUNS.reduce((sum, [, km]) => sum + km, 0);
-/** 吹き出しが切れる日 */
-export const LAST = 31;
 
 const PLOT: Box = { x: CARD.x + 44, y: CARD.y + 58, width: CARD.width - 112, height: 150 };
 const STEP = PLOT.width / LAST;
@@ -42,23 +20,6 @@ const middleOf = (day: number) => PLOT.x + (day - 0.5) * STEP;
 const topOf = (day: number) => FLOOR - heightOf(DISTANCES.get(day) ?? 0);
 /** 棒を指すカーソルの場所 */
 export const spotOf = (day: number) => ({ x: middleOf(day), y: topOf(day) + 26 });
-
-/** 1 km を 5:20 で走った時間 */
-function spent(km: number) {
-  const all = Math.round(km * 320);
-  const parts = [Math.floor(all / 3600), Math.floor(all / 60) % 60, all % 60];
-  const [first, ...rest] = parts[0] ? parts : parts.slice(1);
-  return [first, ...rest.map((part) => String(part).padStart(2, "0"))].join(":");
-}
-
-/** 日付と距離の書き方。小数点と、月日の順は、言語で変わる。 */
-function useNotation() {
-  const { date, point } = useCopy().story;
-  return {
-    dateOf: (day: number) => date.replace("{day}", String(day)),
-    lengthOf: (km: number) => `${String(km).replace(".", point)} km`,
-  };
-}
 
 interface RunChartProps {
   /** 指している日。なければ、吹き出しを出さない */
@@ -180,7 +141,7 @@ export const Browser = memo(() => {
       <text x={right} y={80} fontSize={14} textAnchor="end" className="sub">
         {story.runs} ·
         <tspan dx={5} fontWeight={600} className="ink">
-          {lengthOf(Number(TOTAL.toFixed(1)))}
+          {lengthOf(TOTAL)}
         </tspan>
       </text>
       {rows.map(([day, name], index) => {
@@ -208,18 +169,3 @@ export const Browser = memo(() => {
     </>
   );
 });
-
-/** 窓の面。影は、ぼかすと描き直しが重いので、ずらした面を重ねて付ける。 */
-export const Window = ({ box }: { box: Box }) => (
-  <>
-    <rect {...around(box, 4)} y={box.y + 3} rx={15} className="shade" />
-    <rect {...around(box, 1.5)} y={box.y + 1.5} rx={12.5} className="shade" />
-    <rect {...box} rx={11} className="window" />
-  </>
-);
-
-/** 窓の左上のボタン */
-export const Lights = ({ x, y }: { x: number; y: number }) =>
-  ["#ff5f57", "#febc2e", "#28c840"].map((color, index) => (
-    <circle key={color} cx={x + 20 + index * 20} cy={y + 20} r={6} fill={color} />
-  ));

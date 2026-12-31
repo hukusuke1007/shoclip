@@ -27,7 +27,7 @@ export const renderShare = (locale: Locale, origin: string) =>
               <Lines>{COPIES[locale].h1}</Lines>
             </h1>
             <Name />
-            <Stage isWide>
+            <Stage view={STORY.view}>
               <Story t={TIME} />
             </Stage>
           </CopyProvider>
