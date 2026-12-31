@@ -13,8 +13,9 @@ export function useShown(length: number, runs: boolean) {
     if (!runs || !ref.current) return undefined;
     let [frame, last] = [0, 0];
     const tick = (now: number) => {
-      // 別のタブから戻ったときに、飛ばさない。
-      at.current = (at.current + Math.min(0.1, (now - last) / 1000)) % length;
+      // 別のタブから戻ったときに、飛ばさない。初めの now は、last より前のことがある。
+      const passed = Math.min(0.1, Math.max(0, now - last) / 1000);
+      at.current = (at.current + passed) % length;
       last = now;
       setTime(at.current);
       frame = requestAnimationFrame(tick);

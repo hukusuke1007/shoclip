@@ -48,9 +48,14 @@ for (const path of TOPS) {
 /** 絵の中の文字のうち、それを囲むいちばん小さい四角から、右にはみ出したもの */
 function findSpills(stages: Element[]) {
   return stages.flatMap((stage) => {
-    const boxes = [...stage.querySelectorAll("rect")].map((one) => one.getBoundingClientRect());
+    // 吹き出しは、わざと切れる所まで動くので、中の文とだけ比べる。
+    const boxesOf = (tip: Element | null) =>
+      [...stage.querySelectorAll("rect")]
+        .filter((one) => one.closest(".tip") === tip)
+        .map((one) => one.getBoundingClientRect());
     return [...stage.querySelectorAll("text")]
       .filter((text) => {
+        const boxes = boxesOf(text.closest(".tip"));
         const { left, right, top, bottom, width } = text.getBoundingClientRect();
         const around = boxes.filter(
           (box) => box.left <= left && box.right > left && box.top <= top && box.bottom >= bottom,
@@ -70,7 +75,7 @@ test.describe("Linux で開くと", () => {
     // フランス語は、キーの隣の文がいちばん長い。
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto("/fr/");
-    await expect(page.locator(".cuts button").first()).toHaveText(/CtrlShift1$/);
+    await expect(page.locator(".cuts button").first()).toHaveText(/CtrlShift2$/);
     await expect(page.getByText("Ctrl+Shift+2 pour une vidéo")).toBeVisible();
     await expect(page.locator(".command code")).toHaveText([
       "codex mcp add shoclip -- /usr/bin/shoclip mcp",

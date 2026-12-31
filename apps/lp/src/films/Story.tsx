@@ -1,167 +1,170 @@
 import { useTexts } from "@app/texts";
-import { AgentWindow, Line } from "@app/tutorial/stage/agent";
-import { Corners } from "@app/tutorial/stage/capture";
-import { Chart, RANGE } from "@app/tutorial/stage/Chart";
-import { Give, REST } from "@app/tutorial/stage/Give";
-import { type Film, go, isBlinkOn, mix, seen, snap } from "@app/tutorial/stage/motion";
+import { Corners, Recording, stopBox } from "@app/tutorial/stage/capture";
+import { type Film, go, mix, seen, snap } from "@app/tutorial/stage/motion";
 import {
-  AppWindow,
   between,
   type Box,
   Fade,
-  MenuBar,
   middle,
+  Notice,
   Photo,
+  photoBox,
   PlayMark,
   Pointer,
-  WIDTH,
 } from "@app/tutorial/stage/parts";
-import { SHOOT, Shoot } from "@app/tutorial/stage/Shoot";
-import type { ReactNode } from "react";
-import { useCopy } from "../copy";
-import { useOs } from "../os";
-import { PlacedChart, RATIO } from "./parts";
+import type { CSSProperties } from "react";
+import { clock } from "./parts";
+import { Browser, LAST, RANGE, RunChart, spotOf } from "./RunLog";
+import { AT, HELD, SHOT, Taken, Talk } from "./Talk";
 
 declare module "react" {
   interface CSSProperties {
-    /** 絵の中の、棒や線の色 */
-    "--off"?: string;
+    /** 狭い画面で、絵を横にずらす長さ */
+    "--pan"?: string;
   }
 }
 
-const [, video, give] = SHOOT.cuts;
-/** 頼みごとを送る時刻 */
-const SENT = give.at + 5.5;
-/** 送ってからの時刻。直し始める、色が変わる、撮り始める、写真が飛ぶ、答える、初めの絵へ戻る */
-const [EDITS, TURNS, SHOOTS, FLIES, ANSWERS, BACK, END] = [1.4, 2, 3.4, 4.3, 5.6, 8.6, 9.6];
+/** 停止を押す時刻、カニが出て渡し始める時刻、初めに戻り始める時刻、戻り終える時刻 */
+const [PRESSED, GIVES, BACK, END] = [3.3, 3.5, 17, 17.8];
+/** 渡し始めてから、動画をつかむまで */
+const GRABS = 1.2;
 
-/** 先頭の絵。使い方の1枚目の「渡す」までに、エージェントが直して撮って確かめる場面をつなぐ。 */
+/** 先頭の絵。録画している所から始まり、カニから渡し、エージェントが直して撮って確かめる。 */
 export const STORY: Film = {
-  length: SENT + END,
-  cuts: [SHOOT.cuts[0], video, { at: give.at, still: give.at + 5 }, { at: SENT, still: SENT + 7 }],
+  length: END,
+  cuts: [
+    { at: 0, still: 1.9 },
+    { at: GIVES, still: GIVES + AT.typed },
+    { at: GIVES + AT.sends, still: GIVES + AT.answers + 1 },
+  ],
 };
 
-export function Story({ t }: { t: number }) {
-  const keys = useOs();
-  if (t < give.at) return <Shoot t={t} image={keys.image} video={keys.video} />;
-  if (t >= SENT) return <Check t={t - SENT} />;
-  return (
-    <>
-      <Shoot t={0} image={keys.image} video={keys.video} />
-      <Give t={t - give.at} next={Infinity} end={Infinity} />
-      <MenuBar />
-    </>
-  );
+/** 録画の間に指す日。吹き出しが切れる、右の端まで動かす。1つを見せる秒数と、指し終える時刻 */
+const PATH = [19, 25, 26, 29, LAST];
+const [EACH, LEAVES] = [0.32, 2.55];
+const dayAt = (t: number) => PATH[Math.min(PATH.length - 1, Math.floor(t / EACH))];
+
+interface StoryProps {
+  t: number;
+  /** 文の幅を測れるか。書き出した HTML では測れないので、幅で形が決まる録画のボタンを出さない。 */
+  canMeasure?: boolean;
 }
 
-const AGENT: Box = { x: 22, y: 44, width: 250, height: 206 };
-/** 入力欄。送ると、1行の高さに戻る */
-const OPEN: Box = { x: 36, y: 162, width: 222, height: 74 };
-const SHUT: Box = { x: 36, y: 214, width: 222, height: 24 };
-/** 送った頼みごと */
-const BUBBLE: Box = { x: 36, y: 72, width: 222, height: 34 };
-/** 入力欄の写真、送った後の写真、エージェントが撮った写真 */
-const HELD: Box = { x: 46, y: 172, width: 62, height: 62 * RATIO };
-const GIVEN: Box = { x: 42, y: 77, width: 42, height: 42 * RATIO };
-const SHOT: Box = { x: 57, y: 147, width: 72, height: 72 * RATIO };
-
-/** アプリの窓と、撮る範囲。初めの大きさと、エージェントの隣に並ぶ大きさ */
-const WIDE: Box = { x: 44, y: 42, width: 464, height: 250 };
-const ASIDE: Box = { x: 292, y: 44, width: 238, height: 206 };
-const NEAR: Box = {
-  x: middle(ASIDE).x - (RANGE.width * 0.88) / 2,
-  y: 152 - (RANGE.height * 0.88) / 2,
-  width: RANGE.width * 0.88,
-  height: RANGE.height * 0.88,
-};
-
-/** 頼まれたエージェントが、グラフを青に変え、自分で撮って確かめる。終わると、初めの絵に戻る。 */
-function Check({ t }: { t: number }) {
+export function Story({ t, canMeasure = true }: StoryProps) {
+  const give = t - GIVES;
   const back = go(t, BACK, END);
-  const app = between(ASIDE, WIDE, back);
-  const range = between(NEAR, RANGE, back);
-  const fly = go(t, FLIES, FLIES + 0.8);
+  const isChecked = give > AT.turns - 0.3 && back < 0.5;
+  const fly = go(give, AT.flies, AT.lands);
+  const pan: CSSProperties = { "--pan": `${panAt(t)}px` };
+  return (
+    <g className="pan" style={pan}>
+      <Browser />
+      <RunChart
+        day={isChecked ? LAST : t < LEAVES ? dayAt(t) : undefined}
+        fixed={go(give, AT.turns, AT.turns + 0.35)}
+      />
+      <Talk t={back < 0.5 ? give : 0} opacity={Math.abs(2 * back - 1)} />
+      <Fade opacity={seen(give, AT.turns - 0.3, BACK - GIVES + 0.4)}>
+        <Pointer {...spotOf(LAST)} isDown={false} />
+      </Fade>
+      {canMeasure && (
+        <Fade opacity={t < GIVES ? 1 : back}>
+          <Stopping t={t < GIVES ? t : 0} />
+        </Fade>
+      )}
+      {give >= 0 && give < AT.sends && <Hand t={give} />}
+      <Fade opacity={seen(give, AT.shoots + 0.2, AT.flies + 0.1, 0.15)}>
+        <Corners {...RANGE} />
+      </Fade>
+      {fly > 0 && fly < 1 && <Taken to={between(RANGE, SHOT, fly)} />}
+    </g>
+  );
+}
+
+/** 狭い画面では、していることのある窓だけを映す。広い画面では使わない。 */
+function panAt(t: number) {
+  const give = t - GIVES;
+  const isAtAgent =
+    go(give, 1.3, 2.2) -
+    go(give, AT.turns - 0.6, AT.turns) +
+    go(give, AT.flies, AT.lands) -
+    go(t, BACK, END);
+  return mix(55, -357, isAtAgent);
+}
+
+/** 録画の枠と、棒をなぞってから停止を押しに行くカーソル */
+function Stopping({ t }: { t: number }) {
+  const { screen } = useTexts();
+  const stop = middle(stopBox(RANGE, screen.stop));
+  const spot = spotOf(dayAt(t));
+  const leave = go(t, LEAVES, PRESSED - 0.2);
   return (
     <>
-      <g transform={`translate(${mix(WIDTH - ASIDE.x + 8, 0, go(t, 0.35, 1.2))} 0)`}>
-        <AppWindow {...app} />
-        <Fade opacity={back}>
-          <AppWindow {...app} hasSide />
-        </Fade>
-        <Blue at={seen(t, TURNS, BACK + 0.7, 0.7)}>
-          <PlacedChart range={range} />
-        </Blue>
-      </g>
-      <g transform={`translate(${mix(0, -AGENT.x - AGENT.width - 8, back)} 0)`}>
-        <Talk t={t} />
-      </g>
-      <Fade opacity={seen(t, SHOOTS + 0.3, FLIES + 0.1, 0.15)}>
-        <Corners {...range} />
-      </Fade>
-      {fly > 0 && fly < 1 && <Taken to={between(range, SHOT, fly)} />}
-      <Fade opacity={seen(t, -1, 0.5, 0.35)}>
-        <Pointer {...REST} isDown={false} />
-      </Fade>
-      <MenuBar turn={snap(t, SHOOTS + 0.3, FLIES + 0.8)} />
+      <Recording range={RANGE} time={clock(t + 2)} isDown={t > PRESSED} />
+      <Pointer
+        x={mix(spot.x, stop.x, leave)}
+        y={mix(spot.y, stop.y + 1, leave)}
+        isDown={t > PRESSED}
+      />
     </>
   );
 }
 
-/** グラフの棒の色を、灰色から青へ変える。 */
-function Blue({ at, children }: { at: number; children: ReactNode }) {
-  const color = `color-mix(in oklab, var(--blue) ${Math.round(at * 100)}%, var(--gray))`;
-  return <g style={{ "--off": color }}>{children}</g>;
-}
+/** 知らせの大きさと場所。カニが目に入るように、本物より広げる。 */
+const SCALE = 1.5;
+const PLACE = { x: 470, y: 344 };
+const INSIDE = photoBox(0, 0, RANGE);
+const SHOWN: Box = {
+  x: PLACE.x + INSIDE.x * SCALE,
+  y: PLACE.y + INSIDE.y * SCALE,
+  width: INSIDE.width * SCALE,
+  height: INSIDE.height * SCALE,
+};
+/** 入力欄の上まで運んだ動画 */
+const MOVED: Box = {
+  x: HELD.x + 40,
+  y: HELD.y - 6,
+  width: 190,
+  height: (190 * RANGE.height) / RANGE.width,
+};
 
-/** エージェントが撮った写真 */
-const Taken = ({ to }: { to: Box }) => (
-  <Photo from={RANGE} to={to} rx={4}>
-    <Blue at={1}>
-      <Chart />
-    </Blue>
-  </Photo>
-);
-
-/** 送った頼みごとが上に上がり、その下に、エージェントがしたことが並ぶ。 */
-function Talk({ t }: { t: number }) {
-  const { tutorial } = useTexts();
-  const copy = useCopy();
-  const send = go(t, 0, 0.6);
-  const photo = between(HELD, GIVEN, send);
-  const left = SHOT.x;
+/** カニが差し出す動画を、エージェントの入力欄へドラッグする。 */
+function Hand({ t }: { t: number }) {
+  const isHeld = t >= GRABS;
+  const carried = between(SHOWN, MOVED, go(t, GRABS + 0.1, 2.2));
+  const reel = between(carried, HELD, go(t, AT.drops - 0.25, AT.drops));
+  const hand = middle(reel);
+  const come = go(t, 0.4, 1.1);
   return (
-    <AgentWindow box={AGENT}>
-      {/* 前の会話は、上へ流れて消える。 */}
-      <g opacity={1 - send} transform={`translate(0 ${-60 * send})`}>
-        <path className="line" d="M40 88h118M40 104h164M40 120h92" />
-      </g>
-      <rect
-        {...between(OPEN, SHUT, send)}
-        rx={mix(8, 7, send)}
-        fill="var(--side)"
-        stroke="var(--off)"
-      />
-      <rect {...between(OPEN, BUBBLE, send)} rx={8} fill="var(--side)" opacity={send} />
-      {send === 1 && isBlinkOn(t) && (
-        <rect x={46} y={220} width={1.5} height={12} fill="var(--ink)" />
-      )}
-      <Photo from={RANGE} to={photo} rx={4}>
-        <Chart />
-      </Photo>
-      <PlayMark {...middle(photo)} r={mix(7, 6, send)} />
-      <text x={mix(47, 93, send)} y={mix(226, 93, send)} fontSize={11}>
-        {tutorial.message}
-      </text>
-      <Line x={left} y={123} opacity={seen(t, EDITS, Infinity)} isDone={t > TURNS + 0.7} isCode>
-        Edit chart.css
-      </Line>
-      <Line x={left} y={140} opacity={seen(t, SHOOTS, Infinity)} isDone={t > FLIES + 0.8} isCode>
-        take_screenshot
-      </Line>
-      {t >= FLIES + 0.8 && <Taken to={SHOT} />}
-      <Line x={left} y={200} opacity={seen(t, ANSWERS, Infinity)} isDone>
-        {copy.confirmed}
-      </Line>
-    </AgentWindow>
+    <>
+      {/* 本物と同じように、つかんだ動画は、カニの後ろを通る。 */}
+      {isHeld && t < AT.drops && <Reel to={reel} />}
+      <Fade opacity={seen(t, 0, AT.drops + 0.5)}>
+        <g
+          transform={`translate(${PLACE.x} ${PLACE.y + mix(10, 0, go(t, 0, 0.45))}) scale(${SCALE})`}
+        >
+          <Notice photo={INSIDE} turn={isHeld ? [10, 10] : snap(t, 0.2, 1)}>
+            {!isHeld && <Reel to={INSIDE} />}
+          </Notice>
+        </g>
+      </Fade>
+      <Fade opacity={seen(t, 0.3, AT.drops + 0.6)}>
+        <Pointer
+          x={mix(PLACE.x + 170, hand.x, come)}
+          y={mix(PLACE.y + 150, hand.y + 14, come)}
+          isDown={isHeld && t < AT.drops}
+        />
+      </Fade>
+    </>
   );
 }
+
+/** 撮った動画 */
+const Reel = ({ to }: { to: Box }) => (
+  <>
+    <Photo from={RANGE} to={to} rx={8}>
+      <RunChart day={LAST} />
+    </Photo>
+    <PlayMark {...middle(to)} r={14} />
+  </>
+);

@@ -1,9 +1,6 @@
 @import "./page.css";
 
 /* SNS でリンクを貼ったときに出る画像（1200×630）。上に見出し、下に絵を置く。 */
-html {
-  background: var(--back);
-}
 body {
   display: grid;
   grid-template-columns: 1fr auto;

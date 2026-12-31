@@ -7,14 +7,14 @@ import { type Locale, LOCALES } from "../src/locales.ts";
 import type * as Frames from "../src/pages/Frames.tsx";
 import { openStudio, ROOT } from "./studio.ts";
 
-/** 1コマの長さ（ミリ秒）と、絵の幅 */
-const [STEP, WIDTH] = [80, 552];
+/** 1コマの長さ（ミリ秒）と、絵の幅。先頭の絵は、GitHub の README の幅いっぱいに置く。 */
+const [STEP, WIDTH, WIDE] = [80, 552, 840];
 
 const { origin, browser, close } = await openStudio();
 
 async function draw(locale: Locale) {
   const page = await browser.newPage({
-    viewport: { width: WIDTH, height: WIDTH },
+    viewport: { width: WIDE, height: WIDE },
     deviceScaleFactor: 2,
   });
   await page.goto(origin);
@@ -29,9 +29,10 @@ async function draw(locale: Locale) {
     "/pages/Frames.tsx",
   );
   const reels = await frames.evaluate(({ REELS }) =>
-    Object.entries(REELS).map(([name, { length }]) => ({ name, length })),
+    Object.entries(REELS).map(([name, { length, isWide }]) => ({ name, length, isWide })),
   );
-  for (const { name, length } of reels) {
+  for (const { name, length, isWide } of reels) {
+    await page.setViewportSize({ width: isWide ? WIDE : WIDTH, height: WIDE });
     const work = join(ROOT, "../../target/readme", locale, name);
     mkdirSync(work, { recursive: true });
     const files: string[] = [];

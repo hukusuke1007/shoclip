@@ -31,15 +31,15 @@ export const Home = ({ locale, copy, texts }: HomeProps) => (
       <Header locale={locale} />
       <main>
         <div className="hero">
-          <div>
-            <h1>
-              <Lines>{copy.h1}</Lines>
-            </h1>
+          <h1>
+            <Lines>{copy.h1}</Lines>
+          </h1>
+          <div className="lead">
             <p>{copy.lead}</p>
             <Downloads />
           </div>
-          <Film />
         </div>
+        <Film />
         <AgentIcons />
         <Row title={copy.paste} text={<PasteText />}>
           <Short film={PASTE}>{(t) => <Paste t={t} />}</Short>

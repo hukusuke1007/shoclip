@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useCopy } from "../copy";
 import { useShown } from "../effects/useShown";
 import { STORY, Story } from "../films/Story";
-import { useMoves } from "../look";
+import { useIsLive, useMoves } from "../look";
 import { useOs } from "../os";
 import { Stage } from "./Stage";
 
@@ -14,19 +14,19 @@ export function Film() {
   const { tutorial } = useTexts();
   const keys = useOs();
   const moves = useMoves();
+  const isLive = useIsLive();
   const [ref, clock, play] = useShown(STORY.length, moves);
   const time = moves ? clock : Math.max(clock, STORY.cuts[0].still);
   const now = STORY.cuts.findLastIndex(({ at }) => time >= at);
   const cuts: [string, ReactNode][] = [
-    [copy.image, <Keys key="image" shortcut={keys.image} />],
     [copy.video, <Keys key="video" shortcut={keys.video} />],
     [tutorial.give, tutorial.drag],
     [copy.check, "MCP"],
   ];
   return (
-    <div>
-      <Stage ref={ref}>
-        <Story t={time} />
+    <>
+      <Stage ref={ref} isWide>
+        <Story t={time} canMeasure={isLive} />
       </Stage>
       <div className="cuts">
         {cuts.map(([label, value], index) => (
@@ -41,7 +41,7 @@ export function Film() {
           </button>
         ))}
       </div>
-    </div>
+    </>
   );
 }
 

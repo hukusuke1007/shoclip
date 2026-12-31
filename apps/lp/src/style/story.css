@@ -1,0 +1,130 @@
+/* 先頭の絵。ほかの絵と違い、撮る画面とエージェントの窓を、ページに直に置く。 */
+:root {
+  --window: #ffffff;
+  --run: #a9c6b5;
+  --run-on: #2c7a56;
+  --tip: #1d1d1f;
+  --on-tip: #ffffff;
+}
+:root[data-look="dark"] {
+  --window: #29292b;
+  --run: #4d6d5c;
+  --run-on: #6fc79b;
+  --tip: #ececee;
+  --on-tip: #1d1d1f;
+}
+
+.stage.story {
+  overflow: visible;
+  aspect-ratio: 1122 / 524;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.story .shade {
+  fill: rgba(0, 0, 0, 0.05);
+}
+.story .window {
+  fill: var(--window);
+  stroke: var(--edge);
+}
+.story .edge {
+  fill: none;
+  stroke: var(--edge);
+}
+.story .corners {
+  stroke-width: 3;
+}
+
+/* 撮る画面 */
+.story .log {
+  color: var(--ink);
+}
+.story .bar {
+  fill: var(--side);
+}
+.story .place {
+  fill: var(--inner);
+}
+.story .rule {
+  stroke: var(--line);
+}
+.story .sheet {
+  fill: var(--window);
+  stroke: var(--gray);
+}
+.story .sub {
+  fill: var(--sub);
+}
+.story .ink {
+  fill: var(--ink);
+}
+.story .run {
+  fill: var(--run);
+}
+.story .run.is-on {
+  fill: var(--run-on);
+}
+.story .tip {
+  color: var(--on-tip);
+}
+.story .tip rect {
+  fill: var(--tip);
+}
+
+/* エージェントの窓。明るい画面でも、端末の色にする。 */
+.story .agent {
+  color: #ececee;
+}
+.story .agent > .window {
+  fill: #1a1a1c;
+  stroke: rgba(255, 255, 255, 0.16);
+}
+.story .said {
+  fill: #2e2e31;
+}
+.story .entry {
+  fill: #232326;
+  stroke: #55555b;
+}
+.story .entry.is-over {
+  stroke: #7db0f5;
+  stroke-width: 2.5;
+}
+.story .caret,
+.story .dot.is-done {
+  fill: #ececee;
+}
+.story .dot {
+  fill: #6a6a70;
+}
+.story .plus {
+  fill: #7fd3a6;
+}
+.story .minus {
+  fill: #ff9d94;
+}
+.story .old {
+  fill: rgba(255, 90, 80, 0.14);
+}
+.story .new {
+  fill: rgba(80, 200, 130, 0.14);
+}
+
+@media (max-width: 640px) {
+  .stage.story {
+    overflow: hidden;
+    width: calc(100% + 48px);
+    margin-inline: -24px;
+    aspect-ratio: 410 / 524;
+  }
+  .story .pan {
+    transform: translateX(var(--pan));
+  }
+}
+@media (max-width: 560px) {
+  .stage.story {
+    width: calc(100% + 40px);
+    margin-inline: -20px;
+  }
+}

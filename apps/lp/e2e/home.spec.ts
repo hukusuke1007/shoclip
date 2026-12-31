@@ -51,7 +51,7 @@ test("見えている絵だけが動き、行を押すとその場面に移る",
   await expect.poll(() => moves(stages.last())).toBe(true);
   await expect.poll(() => moves(stages.first())).toBe(false);
   // 見えなくなった絵は、初めの場面に戻る。
-  await expect(page.locator(".cuts [aria-current]")).toHaveText(/画像を撮る/);
+  await expect(page.locator(".cuts [aria-current]")).toHaveText(/動画を撮る/);
 });
 
 test("動きを減らす設定では、止めた絵を見せる", async ({ page }) => {
@@ -60,7 +60,7 @@ test("動きを減らす設定では、止めた絵を見せる", async ({ page 
   const stage = page.locator(".stage").first();
   expect(await moves(stage)).toBe(false);
   await page.getByRole("button", { name: "エージェントに渡す" }).click();
-  await expect(stage.getByText("グラフを青にして")).toBeAttached();
+  await expect(stage.getByText("右端の吹き出しが切れる。直して")).toBeAttached();
   expect(await moves(stage)).toBe(false);
   await page.locator(".last").scrollIntoViewIfNeeded();
   await expect(page.locator(".pick")).toHaveCount(0);

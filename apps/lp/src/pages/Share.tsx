@@ -9,7 +9,7 @@ import { Name } from "../parts/Name";
 import { Stage } from "../parts/Stage";
 
 /** エージェントが撮って確かめたところ */
-const TIME = STORY.cuts[3].still;
+const TIME = STORY.cuts[2].still;
 
 /** SNS でリンクを貼ったときに出る画像の HTML。`origin` は、画像と CSS を読む開発用サーバー。 */
 export const renderShare = (locale: Locale, origin: string) =>
@@ -27,7 +27,7 @@ export const renderShare = (locale: Locale, origin: string) =>
               <Lines>{COPIES[locale].h1}</Lines>
             </h1>
             <Name />
-            <Stage>
+            <Stage isWide>
               <Story t={TIME} />
             </Stage>
           </CopyProvider>

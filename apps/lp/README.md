@@ -36,7 +36,7 @@ pnpm --filter lp preview         # 書き出したものを、公開したとき
 - README の動く絵（`docs/images`）も、ここの絵から作ります（`src/pages/Frames.tsx`）。絵を変えたら、`pnpm --filter lp readme` で作り直します。
 - キーとコマンドは、見ている人の OS に合わせます（`src/os.ts`）。書き出した HTML には、macOS のものが入ります。
 
-エージェントのアイコンは、それぞれの提供元の商標です。Grok のものは [lobehub/icons](https://github.com/lobehub/lobe-icons)（MIT）から作りました。
+エージェントのアイコンは、それぞれの提供元の商標です。Grok のものは [lobehub/icons](https://github.com/lobehub/lobe-icons)（MIT）から作りました。ダウンロードのボタンの Apple のロゴは Apple の商標で、Linux の Tux は [Simple Icons](https://github.com/simple-icons/simple-icons)（CC0）のものです。
 
 ## 計測
 

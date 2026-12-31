@@ -42,3 +42,13 @@ export const useMoves = () =>
     () => !matchMedia(STILL).matches,
     () => true,
   );
+
+const never = () => () => {};
+
+/** ブラウザーで動いているか。書き出した HTML と、それを引き継ぐ間は false */
+export const useIsLive = () =>
+  useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );

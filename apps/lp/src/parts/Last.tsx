@@ -5,7 +5,7 @@ import { Lines, useCopy } from "../copy";
 import { useOnce } from "../effects/useOnce";
 import { useMoves } from "../look";
 import { REPOSITORY } from "../site";
-import { Downloads } from "./Downloads";
+import { Downloads, Needs } from "./Downloads";
 
 /** 範囲を選び終える時刻、カニが差し出し終える時刻、ハサミを鳴らし終える時刻 */
 const [PICKED, HELD, END] = [0.85, 1.45, 2.4];
@@ -33,6 +33,7 @@ export function Last() {
             {copy.source}
           </a>
         </Downloads>
+        <Needs />
       </div>
       <svg
         className="holder"
