@@ -20,6 +20,9 @@ const OPENED: &str = "opened";
 const STOPPED: &str = "stopped";
 const CANCELLED: &str = "cancelled";
 
+/// ほかの窓に隠れている窓。
+const HIDDEN: u32 = 12;
+
 /// 偽の ShoClip と、その間に起きたこと。
 struct Fake {
     root: TempDir,
@@ -51,7 +54,7 @@ impl Clerk {
         let mut windows = vec![
             window(10, "Notes", "買い物\tメモ"),
             window(11, "Browser", "A"),
-            window(12, "Browser", "B"),
+            window(HIDDEN, "Browser", "B"),
             window(13, "Terminal", "shoclip record --window Late"),
         ];
         if self.has(OPENED) {
@@ -86,7 +89,12 @@ impl Clerk {
             Ask::Shoot { target, only_file } => {
                 assert!(only_file);
                 self.log.send(format!("shoot {:?}", target.window)).unwrap();
-                self.captured("shot.png")
+                let shot = self.captured("shot.png");
+                if target.window != Some(HIDDEN) {
+                    return shot;
+                }
+                let file = self.root.join("shot.png");
+                Answer::new(json!({"file": file, "note": "It may be blank."}))
             }
             Ask::Record { target } if target.display == Some(9) => {
                 Answer::refusal("ShoClip is busy with another capture.")
@@ -300,6 +308,14 @@ fn a_shot_is_also_saved_where_it_was_asked_for() {
     }
     fake.record(&["-o", "a.gif"], "touch ran").is(2, "");
     assert!(fake.is_quiet() && !fake.path("ran").exists());
+}
+
+#[test]
+fn a_note_about_the_image_does_not_mix_with_its_path() {
+    let fake = Fake::new();
+    let shot = fake.run(&["shot", "--window", &HIDDEN.to_string()]);
+    shot.is(0, &format!("{}\n", fake.path("shot.png").display()));
+    shot.says("shoclip: It may be blank.");
 }
 
 #[test]

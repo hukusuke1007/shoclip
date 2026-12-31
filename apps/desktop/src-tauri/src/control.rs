@@ -101,7 +101,13 @@ pub enum Signal {
     /// 画像を撮り始めた、または撮り終えた
     Shoots(bool),
     AgentRecords(Wish),
-    AgentStops(u64, Owner, Sender<Taken>),
+    /// 頼まれた録画の結果を聞かれた。長さを頼まれていれば、`now` でない限り、そこまで撮る
+    AgentStops {
+        door: u64,
+        owner: Owner,
+        now: bool,
+        done: Sender<Taken>,
+    },
     /// 録画を頼んだ相手がいなくなった。`None` なら、受付をやめたので全員
     AgentLeaves(Option<Owner>),
     /// 頼まれた録画を、置き終えた
@@ -320,7 +326,12 @@ impl Control {
             Signal::Shoots(true) => self.shooting += 1,
             Signal::Shoots(false) => self.shooting -= 1,
             Signal::AgentRecords(wish) => self.agent_records(wish, mtm),
-            Signal::AgentStops(door, owner, done) => self.agent_stops(door, owner, done, mtm),
+            Signal::AgentStops {
+                door,
+                owner,
+                now,
+                done,
+            } => self.agent_stops((door, owner), now, done, mtm),
             Signal::AgentLeaves(owner) => self.agent_leaves(owner, mtm),
             Signal::AgentStored(id, taken) => self.agent_stored(id, taken, mtm),
             Signal::Quit => self.quit(mtm),
@@ -885,7 +896,13 @@ impl Control {
         }
     }
 
-    fn agent_stops(&mut self, door: u64, owner: Owner, done: Sender<Taken>, mtm: MainThreadMarker) {
+    fn agent_stops(
+        &mut self,
+        (door, owner): (u64, Owner),
+        now: bool,
+        done: Sender<Taken>,
+        mtm: MainThreadMarker,
+    ) {
         let take = self.takes.iter_mut().find(|(_, take)| take.owner == owner);
         if !agent::is_open(door) || take.as_ref().is_some_and(|(_, take)| take.is_left()) {
             let _ = done.send(Err(agent::CLOSED.into()));
@@ -899,12 +916,12 @@ impl Control {
             ));
             return;
         };
-        let (id, is_going) = (*id, take.is_going());
+        let (id, is_going, stops) = (*id, take.is_going(), take.stops(now));
         take.wait(done);
-        if is_going {
-            self.step(Event::Stop(id), mtm);
-        } else {
+        if !is_going {
             self.takes.remove(&id);
+        } else if stops {
+            self.step(Event::Stop(id), mtm);
         }
     }
 

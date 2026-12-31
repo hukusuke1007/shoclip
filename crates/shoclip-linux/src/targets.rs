@@ -26,3 +26,9 @@ pub fn all() -> Result<(Vec<Display>, Vec<Window>), Trouble> {
     });
     Ok((displays.collect(), Vec::new()))
 }
+
+/// 窓は選べないので、手前の窓を聞かれることもない。
+#[must_use]
+pub const fn covers(_window: u32) -> Vec<Rect> {
+    Vec::new()
+}

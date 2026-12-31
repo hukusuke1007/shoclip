@@ -62,9 +62,13 @@ pub enum Ask {
         #[serde(default)]
         by: Option<u32>,
     },
+    /// 録画の結果を聞く。長さを頼んだ録画は、そこまで撮ってから答える
     Stop {
         #[serde(default)]
         by: Option<u32>,
+        /// 頼んだ長さを待たずに止める
+        #[serde(default)]
+        now: bool,
     },
     /// つないでいる間だけ録画する
     Record {
@@ -248,7 +252,18 @@ mod tests {
                 by: None
             }
         );
-        assert_eq!(read(r#"{"type":"stop"}"#), Ask::Stop { by: None });
+        assert_eq!(
+            read(r#"{"type":"stop","by":9}"#),
+            Ask::Stop {
+                by: Some(9),
+                now: false
+            }
+        );
+        let unnamed = Ask::Stop {
+            by: None,
+            now: false,
+        };
+        assert_eq!(read(r#"{"type":"stop"}"#), unnamed);
         assert_eq!(read(r#"{"type":"last"}"#), Ask::Last { only_file: false });
     }
 

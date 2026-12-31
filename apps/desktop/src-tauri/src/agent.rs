@@ -20,7 +20,7 @@ use shoclip_core::geometry::{Rect, Size, still};
 use shoclip_core::language::Language;
 use shoclip_core::limits::AGENT_LONGEST;
 use shoclip_core::name;
-use shoclip_core::places::{Display, Window, find, part, shown_on};
+use shoclip_core::places::{Display, Window, find, is_hidden, part, shown_on};
 use shoclip_core::session::{Event, Id};
 use shoclip_core::trouble::Trouble;
 use shoclip_mcp::{Answer, Ask, Region, Target, answer, hears_stop, say};
@@ -35,9 +35,10 @@ use crate::{store, system};
 
 /// 録画を止め忘れても、いつまでも撮り続けない。
 const SECONDS: u32 = 120;
-/// 撮り始めと書き終わりの返事を待つ長さ。どちらも、撮る側の時間切れより長くする。
+/// 撮り始めの返事を待つ長さ。撮る側の時間切れより長くする。
 const START_LIMIT: Duration = Duration::from_secs(15);
-const STOP_LIMIT: Duration = Duration::from_secs(90);
+/// 録画の結果を、1回の頼みごとで待つ長さ。Codex など、60秒答えないと失敗とみなすものがある。
+const STOP_LIMIT: Duration = Duration::from_secs(45);
 
 /// 今の受付の番号。変わったら、前の受付は終わる。
 static DOOR: AtomicU64 = AtomicU64::new(0);
@@ -110,6 +111,7 @@ pub enum Owner {
 pub struct Take {
     pub owner: Owner,
     pub limit: Duration,
+    is_timed: bool,
     begun: Option<Sender<Result<Id, String>>>,
     waiting: Option<Sender<Taken>>,
     taken: Option<Taken>,
@@ -118,6 +120,8 @@ pub struct Take {
 
 /// 利用者が中断した録画の、代わりの返事。
 pub const DROPPED: &str = "The user cancelled this recording, so nothing was saved.";
+const UNFINISHED: &str = "The recording isn’t finished yet. Call stop_recording again to keep waiting for the \
+                          result, or pass now: true to end the recording right away.";
 
 /// 録画のファイル。撮れなければ、その理由。
 pub type Taken = Result<PathBuf, String>;
@@ -130,6 +134,8 @@ pub struct Wish {
     pub display: u32,
     pub region: Rect,
     pub limit: Duration,
+    /// 長さを頼まれたか。頼まれたら、結果を聞かれても、そこまで撮る
+    pub is_timed: bool,
     /// 始まったら、その番号を送る。始められなければ、その理由を送る
     pub begun: Sender<Result<Id, String>>,
     /// 撮り終えたら送る。なければ、受け取りに来るまで覚えておく
@@ -141,6 +147,7 @@ impl Take {
         Self {
             owner: wish.owner,
             limit: wish.limit,
+            is_timed: wish.is_timed,
             begun: Some(wish.begun),
             waiting: wish.done,
             taken: None,
@@ -150,6 +157,11 @@ impl Take {
 
     pub fn is_going(&self) -> bool {
         self.taken.is_none()
+    }
+
+    /// 結果を聞かれたら、撮っている途中でも止めるか。
+    pub fn stops(&self, now: bool) -> bool {
+        self.is_going() && (now || !self.is_timed)
     }
 
     /// 撮っている間に、受付をやめたか、相手がいなくなった。撮れたものは、誰にも渡さずに捨てる。
@@ -219,7 +231,7 @@ fn work(service: &Service, door: u64, ask: Ask, stream: &UnixStream) -> Answer {
             seconds,
             by,
         } => start(Owner::Agent(by), door, target, seconds),
-        Ask::Stop { by } => stop(service, Owner::Agent(by), door),
+        Ask::Stop { by, now } => stop(service, Owner::Agent(by), door, now),
         Ask::Record { target } => record(door, target, stream),
         Ask::Last { only_file } => last(service, only_file),
     };
@@ -275,6 +287,9 @@ const NO_WINDOWS: &str = "ShoClip can’t capture a single window on Linux. Capt
 const NO_WINDOW: &str = "There’s no open window with that ID. List the windows again.";
 const NO_DISPLAY: &str = "There’s no display with that ID. List the displays again.";
 const NO_REGION: &str = "The region is outside the target, or smaller than 16 points on a side.";
+const HIDDEN: &str = "This window is completely hidden behind other windows. Many apps stop drawing then, so \
+                      the image may be blank or out of date. If it looks wrong, make at least a part of the \
+                      window visible and take it again.";
 
 fn cut(region: Option<Region>, size: Size) -> Result<Rect, String> {
     let region = region.map_or(
@@ -318,13 +333,15 @@ fn shoot(service: &Service, target: Target, only_file: bool) -> Result<Answer, S
     service.files().sweep();
     let stem = name::stem(jiff::ZonedDateTime::now().datetime());
     let file = service.files().fresh_frame(&stem, "png");
+    let mut is_covered = false;
     let shot = if let Some(id) = target.window {
-        let (_, windows) = targets::all().map_err(|error| why(&error))?;
+        let (displays, windows) = targets::all().map_err(|error| why(&error))?;
         let window = windows.iter().find(|one| one.id == id).ok_or(NO_WINDOW)?;
         let region = target
             .region
             .map(|region| cut(Some(region), size(window.place)))
             .transpose()?;
+        is_covered = is_hidden(window.place, &targets::covers(id), &displays);
         still::take_window(id, region, &file)
     } else {
         let (display, region) = on_display(target)?;
@@ -332,11 +349,15 @@ fn shoot(service: &Service, target: Target, only_file: bool) -> Result<Answer, S
         still::take(display, still(region, scale), &file).map(|_| ())
     };
     shot.map_err(|error| why(&error))?;
-    if only_file {
-        Ok(place_of(&file))
+    let mut answer = if only_file {
+        place_of(&file)
     } else {
-        show(service, &file)
+        show(service, &file)?
+    };
+    if is_covered {
+        answer.text = json!({ "file": file, "note": HIDDEN }).to_string();
     }
+    Ok(answer)
 }
 
 /// ファイルの場所だけの答え。
@@ -363,7 +384,7 @@ fn show(service: &Service, file: &Path) -> Result<Answer, String> {
 fn begin(
     (owner, door): (Owner, u64),
     target: Target,
-    limit: Duration,
+    (limit, is_timed): (Duration, bool),
     done: Option<Sender<Taken>>,
 ) -> Result<Id, String> {
     let (display, region) = on_display(target)?;
@@ -374,6 +395,7 @@ fn begin(
         display,
         region,
         limit,
+        is_timed,
         begun,
         done,
     };
@@ -385,25 +407,42 @@ fn begin(
 fn start(owner: Owner, door: u64, target: Target, seconds: Option<u32>) -> Result<Answer, String> {
     let limit = Duration::from_secs(u64::from(seconds.unwrap_or(SECONDS).max(1)));
     let limit = limit.min(AGENT_LONGEST);
-    begin((owner, door), target, limit, None)?;
+    let is_timed = seconds.is_some();
+    begin((owner, door), target, (limit, is_timed), None)?;
     let seconds = limit.as_secs();
-    Ok(Answer::new(format!(
-        "Recording. It stops by itself after {seconds} seconds. Call stop_recording to get the result."
-    )))
+    Ok(Answer::new(if is_timed {
+        format!(
+            "Recording for {seconds} seconds. Call stop_recording to get the result. It waits until the \
+             recording ends. To end it sooner, pass now: true."
+        )
+    } else {
+        format!(
+            "Recording. Call stop_recording to stop it and get the result. It stops by itself after \
+             {seconds} seconds."
+        )
+    }))
 }
 
-fn stop(service: &Service, owner: Owner, door: u64) -> Result<Answer, String> {
+fn stop(service: &Service, owner: Owner, door: u64, now: bool) -> Result<Answer, String> {
     let (done, answer) = channel();
-    post(Signal::AgentStops(door, owner, done));
-    let file = hear(&answer, STOP_LIMIT)??;
-    Ok(play(service, &file))
+    post(Signal::AgentStops {
+        door,
+        owner,
+        now,
+        done,
+    });
+    // 待つのをやめても、撮れたものは、次に聞かれるまで残る。
+    answer.recv_timeout(STOP_LIMIT).map_or_else(
+        |_| Ok(Answer::new(UNFINISHED)),
+        |taken| Ok(play(service, &taken?)),
+    )
 }
 
 /// 相手がつないでいる間だけ録画する。止めるように言わずに切ったら、強制終了したとみなして捨てる。
 fn record(door: u64, target: Target, stream: &UnixStream) -> Result<Answer, String> {
     let owner = Owner::Command(COMMANDS.fetch_add(1, Ordering::Relaxed));
     let (done, taken) = channel();
-    let id = begin((owner, door), target, AGENT_LONGEST, Some(done))?;
+    let id = begin((owner, door), target, (AGENT_LONGEST, false), Some(done))?;
     // 相手がもう切っていたら、次に読むときに分かる。
     let _ = say(stream, &Answer::new("Recording."));
     let taken = thread::scope(|scope| {
@@ -454,6 +493,20 @@ fn hear<T>(answer: &Receiver<T>, limit: Duration) -> Result<T, String> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_take_with_a_requested_length_stops_early_only_when_told_to() {
+        let (begun, _started) = channel();
+        let mut take = take(begun, None);
+        assert!(take.stops(false));
+
+        take.is_timed = true;
+        assert!(!take.stops(false));
+        assert!(take.stops(true));
+
+        take.end(Ok("a.mp4".into()));
+        assert!(!take.stops(true));
+    }
+
     fn take(begun: Sender<Result<Id, String>>, done: Option<Sender<Taken>>) -> Take {
         Take::new(Wish {
             owner: Owner::Agent(None),
@@ -461,6 +514,7 @@ mod tests {
             display: 1,
             region: Rect::new(0.0, 0.0, 100.0, 100.0),
             limit: Duration::from_secs(1),
+            is_timed: false,
             begun,
             done,
         })

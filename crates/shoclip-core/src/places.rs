@@ -66,6 +66,48 @@ pub fn shown_on(window: Rect, displays: &[Display]) -> Option<(u32, Rect)> {
     shown.max_by(|(_, a), (_, b)| (a.width * a.height).total_cmp(&(b.width * b.height)))
 }
 
+/// 場所 `window` の窓が、`covers` の窓に隠れて、どの画面でも見えないか。
+#[must_use]
+pub fn is_hidden(window: Rect, covers: &[Rect], displays: &[Display]) -> bool {
+    let mut shown: Vec<_> = displays
+        .iter()
+        .filter_map(|display| overlap(window, display.place))
+        .collect();
+    for cover in covers {
+        shown = shown
+            .into_iter()
+            .flat_map(|piece| without(piece, *cover))
+            .collect();
+    }
+    shown.is_empty()
+}
+
+fn overlap(a: Rect, b: Rect) -> Option<Rect> {
+    let (x, y) = (a.x.max(b.x), a.y.max(b.y));
+    let (right, bottom) = (a.right().min(b.right()), a.bottom().min(b.bottom()));
+    Some(Rect::new(x, y, right - x, bottom - y)).filter(|one| is_seen(*one))
+}
+
+/// `piece` から `cover` を切り取った残り。
+fn without(piece: Rect, cover: Rect) -> Vec<Rect> {
+    let Some(cut) = overlap(piece, cover) else {
+        return vec![piece];
+    };
+    let Rect { x, y, width, .. } = piece;
+    let around = [
+        Rect::new(x, y, width, cut.y - y),
+        Rect::new(x, cut.bottom(), width, piece.bottom() - cut.bottom()),
+        Rect::new(x, cut.y, cut.x - x, cut.height),
+        Rect::new(cut.right(), cut.y, piece.right() - cut.right(), cut.height),
+    ];
+    around.into_iter().filter(|one| is_seen(*one)).collect()
+}
+
+/// 1ポイントに満たない隙間は、計算の誤差とみなす。
+fn is_seen(piece: Rect) -> bool {
+    piece.width >= 1.0 && piece.height >= 1.0
+}
+
 /// `region` のうち、大きさ `size` の中にある所。押し間違いほど小さければ `None`。
 #[must_use]
 pub fn part(region: Rect, size: Size) -> Option<Rect> {
@@ -107,6 +149,44 @@ mod tests {
 
         let nowhere = Rect::new(5000.0, 0.0, 400.0, 300.0);
         assert_eq!(shown_on(nowhere, &displays), None);
+    }
+
+    #[test]
+    fn a_window_is_hidden_only_when_every_visible_part_is_covered() {
+        let displays = [(1, 0.0), (2, 1000.0)].map(|(id, x)| Display {
+            id,
+            place: Rect::new(x, 0.0, 1000.0, 800.0),
+        });
+        let window = Rect::new(100.0, 100.0, 400.0, 300.0);
+        let is_hidden = |window, covers: &[Rect]| is_hidden(window, covers, &displays);
+
+        assert!(!is_hidden(window, &[]));
+        assert!(is_hidden(window, &[window]));
+        // 右下の角だけが見えている。
+        assert!(!is_hidden(
+            window,
+            &[
+                Rect::new(0.0, 0.0, 499.0, 800.0),
+                Rect::new(0.0, 0.0, 1000.0, 399.0)
+            ]
+        ));
+        // 1つでは足りなくても、合わせて隠す。
+        let halves = [
+            Rect::new(50.0, 50.0, 250.0, 400.0),
+            Rect::new(300.0, 100.0, 300.0, 300.0),
+        ];
+        assert!(!is_hidden(window, &halves[..1]) && !is_hidden(window, &halves[1..]));
+        assert!(is_hidden(window, &halves));
+        // 真ん中だけが隠れている。
+        assert!(!is_hidden(window, &[Rect::new(200.0, 200.0, 100.0, 100.0)]));
+
+        // 2つの画面にまたがる窓は、片方で見えていればよい。
+        let across = Rect::new(900.0, 100.0, 400.0, 300.0);
+        let left = Rect::new(0.0, 0.0, 1000.0, 800.0);
+        assert!(!is_hidden(across, &[left]));
+        // 画面の外にはみ出した所は、隠れていなくても見えない。
+        let over = Rect::new(-300.0, 100.0, 400.0, 300.0);
+        assert!(is_hidden(over, &[left]));
     }
 
     fn window(id: u32, app: &str, title: &str) -> Window {

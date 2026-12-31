@@ -274,13 +274,17 @@ fn output(file: Option<&Path>, extension: &str) -> Result<Option<PathBuf>, Failu
     Ok(Some(file))
 }
 
-/// 答えの中のファイルを、頼まれた場所にも置いて、最後に置いた場所を返す。
+/// 答えの中のファイルを、頼まれた場所にも置いて、最後に置いた場所を返す。注意が付いていたら伝える。
 fn keep(answer: &str, output: Option<&Path>) -> Result<PathBuf, String> {
     #[derive(Deserialize)]
     struct Captured {
         file: PathBuf,
+        note: Option<String>,
     }
-    let Captured { file } = read(answer)?;
+    let Captured { file, note } = read(answer)?;
+    if let Some(note) = note {
+        tell(note);
+    }
     let Some(output) = output else {
         return Ok(file);
     };

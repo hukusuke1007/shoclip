@@ -55,9 +55,9 @@ Change the path if ShoClip is somewhere else. Then ask for something like “tak
 | Tool | What it does |
 | --- | --- |
 | `list_targets` | Lists the displays and the open windows |
-| `take_screenshot` | Captures a window, a display, or a part of either. With neither named, it’s the main display. Windows are captured even when covered |
-| `start_recording` | Records a window’s area, a display, or a part of either. With neither named, it’s the main display. Other windows on top are recorded too. Stops by itself after 2 minutes unless told otherwise |
-| `stop_recording` | Returns images of the moments that changed, and the MP4 |
+| `take_screenshot` | Captures a window, a display, or a part of either. With neither named, it’s the main display. Windows are captured even when covered. One that’s completely hidden may come out blank or out of date, and the agent is told so |
+| `start_recording` | Records a window’s area, a display, or a part of either. With neither named, it’s the main display. Other windows on top are recorded too. Without a length, it records until it’s stopped, up to 2 minutes |
+| `stop_recording` | Returns images of the moments that changed, and the MP4. If the recording was given a length, it waits until then |
 | `get_last_capture` | Returns the last thing you captured |
 | `get_save_folders` | Returns the folders your own captures are saved in, and the one for agents’ captures |
 
@@ -91,6 +91,7 @@ shoclip record --window "MyApp" -o after.mp4 -- pnpm test:e2e
 
 - `shot` and `record` capture the main display unless you pass `--window` or `--display`. `--region x,y,width,height` narrows it down.
 - `--window` takes an ID, or a part of the app’s name or the window’s title. If two or more windows match, nothing is captured and you get a list to choose from.
+- If a window is completely hidden behind others, the image from `shot` may be blank or out of date. `shot` says so on standard error.
 - If the window isn’t open yet, `record` starts the command first and begins recording when the window appears.
 - `-o` saves to a file of your choice, replacing one with the same name. Without it, the capture is only kept for 7 days, in the same folder as agents’ captures.
 - `record` stops at 10 minutes. If you press Stop or it reaches the limit, the command keeps running.

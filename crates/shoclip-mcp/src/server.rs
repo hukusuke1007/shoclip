@@ -25,9 +25,9 @@ display, take a screenshot of the display first, and then pass the region you ne
 const INSTRUCTIONS: &str = "ShoClip captures this Mac’s screen. Use take_screenshot to check how \
 something looks, and start_recording / stop_recording to check how it moves. When the user \
 mentions something they just captured, use get_last_capture. For a screenshot, prefer a window \
-over a whole display: only that window is captured, even when other windows cover it. A recording \
-of a window is different. It records that area of the screen, so other windows on top of it are \
-recorded too.";
+over a whole display: only that window is captured, even when other windows cover it. If it’s \
+completely hidden, though, it may come out blank or out of date. A recording of a window is \
+different. It records that area of the screen, so other windows on top of it are recorded too.";
 
 struct Server {
     socket: PathBuf,
@@ -43,8 +43,15 @@ struct Recording {
     display: Option<u32>,
     /// Record only this part of the window or display
     region: Option<Region>,
-    /// Stop by itself after this many seconds. 120 if omitted, 600 at most
+    /// Record for this many seconds, 600 at most. If omitted, it records until you call stop_recording,
+    /// up to 120 seconds
     seconds: Option<u32>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+struct Stopping {
+    /// End the recording right away, even if the seconds passed to start_recording haven’t gone by
+    now: Option<bool>,
 }
 
 #[tool_router]
@@ -61,7 +68,8 @@ impl Server {
         description = "Take a screenshot of a window, a display, or a part of either. With neither window \
             nor display, it captures the main display: all of it, unless you pass a region. Returns the \
             image, shrunk to at most 1568 px on the long side, and the path of the full-size PNG. If small \
-            text is hard to read, pass a region. A window is captured even if other windows cover it.",
+            text is hard to read, pass a region. A window is captured even if other windows cover it. If \
+            they hide it completely, the result has a note, because it may be blank or out of date.",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn take_screenshot(&self, Parameters(target): Parameters<Target>) -> CallToolResult {
@@ -99,18 +107,21 @@ impl Server {
     }
 
     #[tool(
-        description = "Stop the recording that start_recording began. Returns images that show, with \
-            timestamps, the moments when the screen changed, and the path of the MP4 in case you can watch \
-            videos. Also returns the result if the recording has already stopped by itself.",
+        description = "Get the result of the recording that start_recording began. If you passed seconds, it \
+            waits until they have gone by, so you can call it right after start_recording. Otherwise, it \
+            stops the recording. Returns images that show, with timestamps, the moments when the screen \
+            changed, and the path of the MP4 in case you can watch videos. Also returns the result if the \
+            recording has already ended.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
             open_world_hint = false
         )
     )]
-    async fn stop_recording(&self) -> CallToolResult {
+    async fn stop_recording(&self, Parameters(one): Parameters<Stopping>) -> CallToolResult {
         self.ask(Ask::Stop {
             by: Some(std::process::id()),
+            now: one.now.unwrap_or(false),
         })
         .await
     }
@@ -244,6 +255,7 @@ mod tests {
                         is_error: false,
                     },
                     Ask::Start { target, by, .. } => Answer::new(format!("{target:?} {by:?}")),
+                    Ask::Stop { now, .. } => Answer::new(now),
                     Ask::Folders => Answer::new(r#"{"images":{}}"#),
                     _ => Answer::refusal("no"),
                 });
@@ -274,13 +286,14 @@ mod tests {
 
     const SHOOT: &str = "take_screenshot";
     const RECORD: &str = "start_recording";
+    const STOP: &str = "stop_recording";
 
     /// 接続の手順がある、2025-11-25 までの版。
     #[test]
     fn agents_with_a_handshake_can_take_a_screenshot() {
         let answers = greet(&[
             call(3, SHOOT, json!({"window": 7})),
-            call(4, "stop_recording", json!({})),
+            call(4, "get_last_capture", json!({})),
             call(5, "get_save_folders", json!({})),
         ]);
 
@@ -296,7 +309,7 @@ mod tests {
                 "get_save_folders",
                 "list_targets",
                 RECORD,
-                "stop_recording",
+                STOP,
                 SHOOT
             ]
         );
@@ -334,6 +347,26 @@ mod tests {
         // 止めるときに、ほかの窓口の録画と見分ける。
         let own = format!("Some({})", std::process::id());
         assert!(started.ends_with(&own), "{started}");
+    }
+
+    /// 前の版の `stop_recording` には指定がなく、`arguments` を送らないエージェントもいる。
+    #[test]
+    fn a_recording_is_cut_short_only_when_the_agent_says_so() {
+        let bare =
+            json!({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": STOP}});
+        let answers = greet(&[
+            bare,
+            call(4, STOP, json!({})),
+            call(5, STOP, json!({"now": null})),
+            call(6, STOP, json!({"now": true})),
+        ]);
+
+        let said = answers[2..].iter();
+        let said = said.map(|one| one["result"]["content"][0]["text"].as_str());
+        assert_eq!(
+            said.flatten().collect::<Vec<_>>(),
+            ["false", "false", "false", "true"]
+        );
     }
 
     /// 接続の手順がない、2026-07-28 の版。ShoClip が動いていなければ、直し方を伝える。
