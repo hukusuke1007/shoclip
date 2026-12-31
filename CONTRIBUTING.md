@@ -30,7 +30,16 @@ Linux 版は、Ubuntu 26.04 以降で作って動かします。Xcode の代わ�
 | `pnpm dist`、`pnpm release` | 配るファイルを作る、版を付けて出す。[配布の手順](docs/RELEASE.md) |
 | `scripts/dist-linux.sh` | Ubuntu で、配る `.deb` を作る |
 
-CI は、公開するまで手動で動かします（`gh workflow run CI`）。プッシュの前に、手元で `pnpm check` を通してください。
+プッシュの前に、手元で `pnpm check` を通してください。CI は、プッシュで変えたファイルによって自動で動きます。
+
+| 変えたもの | 動くもの |
+| --- | --- |
+| アプリの画面と文（`apps/desktop`、`locales`） | CI と LP。公式サイトの絵と文も、ここから取り込むため |
+| 公式サイト（`apps/lp`） | LP だけ |
+| `docs/` と、一番上のフォルダの `.md` | 動かない |
+| そのほか（`crates`、`scripts` など） | CI だけ |
+
+手で動かすときは、`gh workflow run CI` か `gh workflow run LP` を使います。
 
 `pnpm check` は、動かしている OS のコードだけを調べます。共通のコードか `shoclip-linux` を変えたら、Ubuntu でも `cargo clippy --workspace --all-targets -- -D warnings` と `cargo test --workspace` を通してください。
 
