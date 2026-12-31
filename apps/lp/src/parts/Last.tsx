@@ -6,6 +6,7 @@ import { useOnce } from "../effects/useOnce";
 import { useMoves } from "../look";
 import { REPOSITORY } from "../site";
 import { Downloads, Needs } from "./Downloads";
+import { GitHub } from "./icons";
 
 /** 範囲を選び終える時刻、カニが差し出し終える時刻、ハサミを鳴らし終える時刻 */
 const [PICKED, HELD, END] = [0.85, 1.45, 2.4];
@@ -30,6 +31,7 @@ export function Last() {
         <p>{copy.lastText}</p>
         <Downloads>
           <a className="get source" href={REPOSITORY}>
+            <GitHub />
             {copy.source}
           </a>
         </Downloads>
