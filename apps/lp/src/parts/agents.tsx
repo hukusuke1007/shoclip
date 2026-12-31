@@ -7,8 +7,8 @@ import { Command } from "./Command";
 const AGENTS = [
   { name: "Codex", icon: "codex.webp", add: "codex mcp add" },
   { name: "Claude Code", icon: "claude-code.webp", add: "claude mcp add --scope user" },
-  { name: "agy", icon: "agy.webp", add: "agy mcp add" },
-  { name: "Grok", icon: "grok.svg", add: "grok mcp add --scope user" },
+  { name: "Antigravity", icon: "agy.webp", add: "agy mcp add" },
+  { name: "Grok Build", icon: "grok.svg", add: "grok mcp add --scope user" },
   { name: "OpenCode", icon: "opencode.svg", add: "opencode mcp add --global" },
 ];
 

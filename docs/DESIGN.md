@@ -100,7 +100,7 @@ cmux や T3 Code のコマンドで、⌘V なしで直接送る方法もある�
 - 頼まれた録画は、頼んだ相手（`Owner`）と一緒に覚える。止めるのも受け取るのも、同じ相手だけができる。エージェントは窓口のプロセス番号で見分ける。
 - 保存先（`get_save_folders`）は、撮らないので、画面収録の許可がなくても答える。
 - エージェントへの文は、いつも英語にする。コマを並べた画像の見出しも同じ。
-- 登録用のコマンドは、Codex、Claude Code、agy、Grok、OpenCode の分を、この順で、設定からコピーするか、ターミナルで実行できる（`request.rs` の `Agent`）。ShoClip は、エージェントの設定ファイルを自分では書き換えない。
+- 登録用のコマンドは、Codex、Claude Code、Antigravity（`agy`）、Grok Build（`grok`）、OpenCode の分を、この順で、設定からコピーするか、ターミナルで実行できる（`request.rs` の `Agent`）。ShoClip は、エージェントの設定ファイルを自分では書き換えない。
 - ターミナルで実行するときは、`.command` のファイルを作って Terminal.app で開く。AppleScript で動かすと、別の許可が要る。Terminal.app は利用者のシェルから実行するので、エージェントの場所（`PATH`）も同じになる。ファイルは、始まったら自分を消す。
 - Codex と agy の `mcp add` には、登録先の指定がない。1つのプロジェクトに登録するときは、次のようにする（Codex 0.180.0 と agy 1.6.6 で確かめた）。
   - Codex は、`CODEX_HOME` をプロジェクトの `.codex` に替えて `mcp add` を実行し、`.codex/config.toml` に書かせる。空の `.codex/tmp` が残るが、Git には入らない。

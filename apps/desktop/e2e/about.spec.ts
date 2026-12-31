@@ -76,12 +76,12 @@ test.describe("エージェント", () => {
       ["Codex", add("codex mcp add"), add("mkdir -p .codex; CODEX_HOME=.codex codex mcp add")],
       ["Claude Code", add("claude mcp add --scope user"), add("claude mcp add --scope project")],
       [
-        "agy",
+        "Antigravity",
         add("agy mcp add"),
         `mkdir -p .agents; [ -s .agents/mcp_config.json ] || echo '{"mcpServers":{}}' > .agents/mcp_config.json; ` +
           `plutil -replace mcpServers.shoclip -json '{"args":["mcp"],"command":"${path}"}' -r .agents/mcp_config.json`,
       ],
-      ["Grok", add("grok mcp add --scope user"), add("grok mcp add --scope project")],
+      ["Grok Build", add("grok mcp add --scope user"), add("grok mcp add --scope project")],
       ["OpenCode", add("opencode mcp add --global"), add("opencode mcp add")],
     ] as const) {
       const agent = row(page, name);
@@ -110,10 +110,10 @@ test.describe("エージェント", () => {
     await toggle(page, "Codex");
     await expect(opened).toHaveText(["Claude Code", "OpenCode"]);
 
-    await row(page, "agy").locator("summary").press("Enter");
-    await expect(opened).toHaveText(["Claude Code", "agy", "OpenCode"]);
+    await row(page, "Antigravity").locator("summary").press("Enter");
+    await expect(opened).toHaveText(["Claude Code", "Antigravity", "OpenCode"]);
     await scope(page, "プロジェクト").check();
-    await expect(opened).toHaveText(["Claude Code", "agy", "OpenCode"]);
+    await expect(opened).toHaveText(["Claude Code", "Antigravity", "OpenCode"]);
   });
 
   test("開け閉めしても登録先を替えても、ほかの部品の幅と高さは変わらない", async ({ page }) => {
@@ -132,7 +132,8 @@ test.describe("エージェント", () => {
     const lines = async () => [...new Set(await sizes())].toSorted();
     await expect(page.locator("details[open]")).toHaveCount(1);
     const first = await lines();
-    for (const name of ["Claude Code", "agy", "Grok", "OpenCode"]) await toggle(page, name);
+    for (const name of ["Claude Code", "Antigravity", "Grok Build", "OpenCode"])
+      await toggle(page, name);
     expect(await lines()).toEqual(first);
     await scope(page, "プロジェクト").check();
     expect(await lines()).toEqual(first);

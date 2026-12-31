@@ -7,8 +7,8 @@ import { useTexts } from "../texts";
 export const AGENTS: Record<Agent, string> = {
   codex: "Codex",
   claude: "Claude Code",
-  agy: "agy",
-  grok: "Grok",
+  agy: "Antigravity",
+  grok: "Grok Build",
   "open-code": "OpenCode",
 };
 

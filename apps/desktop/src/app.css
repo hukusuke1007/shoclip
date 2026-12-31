@@ -837,13 +837,12 @@ kbd {
   gap: 8px;
   padding: 0;
 }
+.tutorial .segments label {
+  flex: auto;
+  text-align: center;
+}
 .tutorial .command {
   background: var(--side);
-}
-.agents {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
 }
 .tutorial footer {
   display: flex;

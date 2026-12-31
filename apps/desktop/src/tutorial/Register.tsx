@@ -13,24 +13,19 @@ export function Register({ commands }: Pick<Settings, "commands">) {
   const command = commands.find((one) => one.agent === agent);
   return (
     <div className="register">
-      <div className="agents">
-        <fieldset className="segments" aria-label={agents.title}>
-          {commands.map((one) => (
-            <label key={one.agent}>
-              <input
-                type="radio"
-                name="agent"
-                checked={one.agent === agent}
-                onChange={() => setAgent(one.agent)}
-              />
-              {AGENTS[one.agent]}
-            </label>
-          ))}
-        </fieldset>
-        <RunButton onRun={() => run.mutate({ type: "run-command", agent, scope: "user" })}>
-          {agents.run}
-        </RunButton>
-      </div>
+      <fieldset className="segments" aria-label={agents.title}>
+        {commands.map((one) => (
+          <label key={one.agent}>
+            <input
+              type="radio"
+              name="agent"
+              checked={one.agent === agent}
+              onChange={() => setAgent(one.agent)}
+            />
+            {AGENTS[one.agent]}
+          </label>
+        ))}
+      </fieldset>
       {command && (
         <CommandLine
           command={command.user}
@@ -38,6 +33,9 @@ export function Register({ commands }: Pick<Settings, "commands">) {
           onCopy={() => copy.mutate({ type: "copy-command", agent, scope: "user" })}
         />
       )}
+      <RunButton onRun={() => run.mutate({ type: "run-command", agent, scope: "user" })}>
+        {agents.run}
+      </RunButton>
       {run.isError && run.variables.agent === agent && <NotRun />}
     </div>
   );

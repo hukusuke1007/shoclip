@@ -94,8 +94,8 @@ test.describe("MCP の登録", () => {
     const commands = [
       ["Codex", "codex mcp add"],
       ["Claude Code", "claude mcp add --scope user"],
-      ["agy", "agy mcp add"],
-      ["Grok", "grok mcp add --scope user"],
+      ["Antigravity", "agy mcp add"],
+      ["Grok Build", "grok mcp add --scope user"],
       ["OpenCode", "opencode mcp add --global"],
     ].map(([name, command]) => [name, `${command} shoclip -- ${path} mcp`]);
     for (const [name, command] of commands) {
@@ -156,11 +156,14 @@ test.describe("視差効果を減らしているとき", () => {
               scrolls: document.documentElement.scrollHeight > innerHeight,
               wide: boxes.filter((one) => one.scrollWidth > one.clientWidth && one.clientWidth > 0)
                 .length,
+              // 右端は、絵の右端に揃える。
+              outside: boxes.filter((one) => one.getBoundingClientRect().right > stage.right + 1)
+                .length,
               cut: written.filter((fits) => !fits).length,
               overlaps: Number(last?.bottom) > Number(foot?.top),
             };
           });
-          const good = { words: 51, scrolls: false, wide: 0, cut: 0, overlaps: false };
+          const good = { words: 51, scrolls: false, wide: 0, outside: 0, cut: 0, overlaps: false };
           expect({ language, at, ...found }).toEqual({ language, at, ...good });
         }
       }
