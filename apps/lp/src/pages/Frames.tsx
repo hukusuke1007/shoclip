@@ -12,23 +12,23 @@ import type { Locale } from "../locales";
 import { Stage } from "../parts/Stage";
 
 interface Reel {
-  name: string;
   /** 秒 */
   length: number;
   Film: ComponentType<{ t: number }>;
 }
 
-/** README に載せる絵 */
-export const REELS: Reel[] = [
-  { name: "story", length: STORY.length, Film: Story },
-  { name: "paste", length: PASTE.length, Film: Paste },
-  { name: "ask", length: ASK.length, Film: Ask },
-  { name: "proof", length: PROOF.length, Film: Proof },
-];
+/** README に載せる絵。名前は、画像のファイル名になる。 */
+export const REELS: Record<string, Reel> = {
+  story: { length: STORY.length, Film: Story },
+  paste: { length: PASTE.length, Film: Paste },
+  ask: { length: ASK.length, Film: Ask },
+  proof: { length: PROOF.length, Film: Proof },
+};
 
 /** 時刻 `t` の絵 */
-export const renderFrame = (locale: Locale, { Film }: Reel, t: number) =>
-  renderToStaticMarkup(
+export function renderFrame(locale: Locale, name: string, t: number) {
+  const { Film } = REELS[name];
+  return renderToStaticMarkup(
     <TextsProvider value={textsOf(locale)}>
       <CopyProvider value={COPIES[locale]}>
         <Stage>
@@ -37,3 +37,4 @@ export const renderFrame = (locale: Locale, { Film }: Reel, t: number) =>
       </CopyProvider>
     </TextsProvider>,
   );
+}
