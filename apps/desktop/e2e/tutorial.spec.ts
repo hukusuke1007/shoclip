@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./app";
 
 test.use({ hash: "#tutorial", viewport: { width: 600, height: 608 } });
@@ -7,6 +7,16 @@ const button = (page: Page, name: string) => page.getByRole("button", { name, ex
 /** 今見せている場面の行 */
 const current = (page: Page) => page.locator(".cuts [aria-current]");
 const picture = (page: Page) => page.locator(".stage").evaluate((stage) => stage.innerHTML);
+/** 絵の時計を進めながら、絵の中を確かめる。 */
+const playing = <T>(page: Page, read: (stage: Locator) => Promise<T>) =>
+  expect.poll(
+    async () => {
+      await page.clock.fastForward(500);
+      return read(page.locator(".stage"));
+    },
+    { intervals: [20] },
+  );
+const text = (stage: Locator) => stage.textContent();
 /** 設定を変えてから、使い方を開き直す。 */
 const change = async (page: Page, ...requests: object[]) => {
   await page.evaluate(async (all) => {
@@ -49,27 +59,30 @@ test("Return でも進める", async ({ page, app }) => {
 });
 
 test("絵は自分で進み、行を押すとその場面から見せる", async ({ page }) => {
+  // 絵の時間だけを進め、場面が来るまでの何秒かを待たない。
+  await page.clock.install();
+  await page.reload();
   await expect(current(page)).toHaveText("画像⇧⌘1");
   const first = await picture(page);
   await expect.poll(() => picture(page)).not.toBe(first);
 
   await button(page, "キーの変更 設定 › 撮影").click();
   await expect(current(page)).toHaveText("キーの変更設定 › 撮影");
-  await expect(page.locator(".stage")).toContainText("キーを押してください");
+  await playing(page, text).toContain("キーを押してください");
   await button(page, "動画 ⇧ ⌘ 2").click();
   await expect(current(page)).toHaveText("動画⇧⌘2");
-  await expect(page.locator(".stage")).toContainText("停止");
+  await playing(page, text).toContain("停止");
   await button(page, "エージェントに渡す ドラッグ＆ドロップ").click();
   await expect(current(page)).toHaveText("エージェントに渡すドラッグ＆ドロップ");
-  await expect(page.locator(".stage")).toContainText("エージェント");
-  await expect(page.locator(".stage")).toContainText("グラフを青にして", { timeout: 10_000 });
+  await playing(page, text).toContain("エージェント");
+  await playing(page, text).toContain("グラフを青にして");
 
   await button(page, "保存先はデスクトップ").click();
   await expect(current(page)).toHaveText("画像デスクトップ");
   // 保存先を変えた後に撮ったものは、変えた先のフォルダに入る。
   await button(page, "保存先の変更 設定 › 撮影").click();
-  await expect(page.locator(".stage .folder")).toHaveCount(2);
-  await expect(page.locator(".stage")).toContainText("ダウンロード");
+  await playing(page, (stage) => stage.locator(".folder").count()).toBe(2);
+  await playing(page, text).toContain("ダウンロード");
 });
 
 test("設定で変えたキーと保存先を出す", async ({ page }) => {
@@ -132,9 +145,8 @@ test.describe("視差効果を減らしているとき", () => {
     expect(await picture(page)).not.toBe(first);
   });
 
-  test("どの言語でも、文が欠けず、はみ出さない", async ({ page }) => {
-    test.setTimeout(60_000);
-    for (const language of ["en", "fr", "pt", "it", "es", "ja", "ko", "zh-Hans", "zh-Hant"]) {
+  for (const language of ["en", "fr", "pt", "it", "es", "ja", "ko", "zh-Hans", "zh-Hant"]) {
+    test(`文が欠けず、はみ出さない（${language}）`, async ({ page }) => {
       await change(page, { type: "set-language", language });
       await expect(page.locator(`div[lang=${language}]`)).toBeVisible();
       for (const at of [0, 1, 2]) {
@@ -167,6 +179,6 @@ test.describe("視差効果を減らしているとき", () => {
           expect({ language, at, ...found }).toEqual({ language, at, ...good });
         }
       }
-    }
-  });
+    });
+  }
 });

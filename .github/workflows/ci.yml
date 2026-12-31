@@ -1,7 +1,12 @@
 name: CI
 
-# 公開するまでは、手動で動かす。`gh workflow run CI`
-on: workflow_dispatch
+on:
+  push:
+    branches: ["**"]
+    # 文書だけの変更では動かさない。公式サイトは lp.yml で確かめる。
+    # アプリやサイトに組み込む .md もあるので、"**/*.md" とは書かない。
+    paths-ignore: ["docs/**", "*.md", "apps/lp/**", ".github/workflows/lp.yml"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -30,12 +35,36 @@ jobs:
           cache-on-failure: true
       - run: pnpm install --frozen-lockfile
       - run: pnpm check:code
+
+  # いちばん時間がかかるので、ブラウザーごとに分けて同時に動かす。
+  e2e:
+    runs-on: macos-15
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [webkit, chrome]
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+      - run: pnpm install --frozen-lockfile
       # Chrome は、ランナーに最初から入っている。
-      - run: scripts/ci-install.sh pnpm --filter desktop exec playwright install webkit
+      - if: matrix.browser == 'webkit'
+        run: scripts/ci-install.sh pnpm --filter desktop exec playwright install webkit
         timeout-minutes: 8
-      - run: pnpm e2e
+      - run: pnpm e2e:app --project ${{ matrix.browser }}
       - if: failure()
-        run: cat target/e2e*/*/error-context.md || true
+        run: cat target/e2e/*/error-context.md || true
 
   linux:
     # 対象と同じ版で確かめる。24.04 の GStreamer は、VP9 を MP4 に書くと落ちる。

@@ -1,0 +1,42 @@
+name: LP
+
+# 公式サイトを確かめる。サイトの絵と文はアプリの画面から取り込むので、そちらを変えたときも動かす。
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "apps/lp/**"
+      - "apps/desktop/app-icon.svg"
+      - "apps/desktop/src/**"
+      - "locales/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/lp.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lp:
+    # 文字のはみ出しを確かめるので、9言語の字体がそろっている macOS で動かす。
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: scripts/ci-install.sh pnpm --filter lp exec playwright install webkit
+        timeout-minutes: 8
+      - run: pnpm e2e:lp
+      - if: failure()
+        run: cat target/e2e-lp/*/error-context.md || true

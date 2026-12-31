@@ -394,8 +394,8 @@ test("左の一覧は、キーでも切り替えられる", async ({ page }) => 
   await expect(format(page)).toBeVisible();
 });
 
-test("どの言語でも、高さは変わらず、文がはみ出さない", async ({ page }) => {
-  for (const language of ["en", "fr", "pt", "it", "es", "ja", "ko", "zh-Hans", "zh-Hant"]) {
+for (const language of ["en", "fr", "pt", "it", "es", "ja", "ko", "zh-Hans", "zh-Hant"]) {
+  test(`高さは変わらず、文がはみ出さない（${language}）`, async ({ page }) => {
     await page.getByRole("radio").nth(2).check();
     await page.locator("#language").selectOption(language);
     await expect(page.locator(`div[lang=${language}]`)).toBeVisible();
@@ -417,8 +417,8 @@ test("どの言語でも、高さは変わらず、文がはみ出さない", as
       const all = { language, at, height: 580, scrolls: false, wide: 0, tall: 0 };
       expect({ language, at, ...sizes }).toEqual(all);
     }
-  }
-});
+  });
+}
 
 test("窓を広げると、中身も広がる", async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
