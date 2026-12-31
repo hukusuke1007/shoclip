@@ -15,7 +15,7 @@ use objc2_core_graphics::CGImage;
 use objc2_foundation::NSRect;
 use objc2_quartz_core::CATransaction;
 use shoclip_core::clock::room;
-use shoclip_core::geometry::{Point, Rect, Side, Size, apart, beside};
+use shoclip_core::geometry::{Point, Rect, Side, Size, apart, beside, opposite};
 
 use super::card::card;
 use super::crab::Crab;
@@ -23,10 +23,11 @@ use super::cursor;
 use super::grip::{Grip, Moves, within};
 use super::handle::is_dragged;
 use super::parts::{
-    Boxed, Button, Color, Paint, Panel, RADIUS, edge, fill, label, png, rect, text,
+    Boxed, Button, Color, Paint, Panel, RADIUS, edge, fill, label, name, png, rect, text,
 };
 use super::player::{Film, Player};
 use super::screen::Screen;
+use crate::glyph::{CROSS, glyph};
 
 const BAR: f64 = 40.0;
 const PADDING: f64 = 12.0;
@@ -38,6 +39,8 @@ const MOST: f64 = 0.8;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Press {
     Stop,
+    /// 録画を中断し、撮った分を捨てる
+    Cancel,
     /// 撮影範囲、または知らせの写真の角をつかんだ
     Grab,
     /// つかんだ所から、これだけ動かした
@@ -78,6 +81,13 @@ pub enum Content<'a> {
         stop: &'a str,
         /// 範囲を動かす取っ手の案内
         carry: &'a str,
+    },
+    /// 録画を中断するボタン。停止ボタンと押し間違えないように、別の窓で、範囲の反対の端に出す
+    Cancel {
+        /// ボタンの文字
+        title: &'a str,
+        /// 案内
+        tip: &'a str,
     },
     Message(Message<'a>),
 }
@@ -125,6 +135,15 @@ pub struct Spot {
     frame: CGRect,
     /// 窓のあったディスプレイの、メニューバーと Dock を除いた所
     area: CGRect,
+}
+
+/// 出す所。
+#[derive(Clone, Copy)]
+pub enum Place<'a> {
+    /// 範囲の右端。利用者が動かした先があれば、そこ
+    Beside(Option<Spot>),
+    /// 渡した停止ボタンと同じ高さの、範囲の左端
+    Opposite(&'a Hud),
 }
 
 /// つかむと動かせる。片付けると消える。
@@ -186,12 +205,12 @@ impl Shape {
 }
 
 impl Hud {
-    /// `region` のそばに出す。`spot` があればそこに、なければ `others` と重ならない所に置く。
+    /// `region` のそばの、`at` に出す。利用者が動かした先でなければ、`others` と重ならない所にずらす。
     #[must_use]
     pub fn show(
         screen: &Screen,
         region: Rect,
-        spot: Option<Spot>,
+        at: Place<'_>,
         others: &[&Self],
         content: &Content<'_>,
         press: Rc<dyn Fn(Press)>,
@@ -210,7 +229,15 @@ impl Hud {
             width: size.width,
             height: size.height,
         };
-        let Point { x, y } = beside(region, size, screen.area);
+        let (Point { x, y }, spot) = match at {
+            Place::Beside(spot) => (beside(region, size, screen.area), spot),
+            Place::Opposite(bar) => {
+                let bar = screen.locate(bar.panel.frame());
+                let place = Rect::new(0.0, bar.y, size.width, size.height);
+                let x = opposite(region, place, bar, screen.area);
+                (Point { x, y: bar.y }, None)
+            }
+        };
         let mut place = screen.place(Rect::new(x, y, size.width, size.height));
         // 動かした先のディスプレイが、抜かれていることがある。
         let has = |area| {
@@ -231,7 +258,7 @@ impl Hud {
         view.watch(Some(press.clone()));
         let panel = Panel::new(place, NSPopUpMenuWindowLevel, false, mtm);
         // 知らせの透明な所では、下のアプリを操作できる。窓の影は、カニの影のまわりに線を引くので付けない。
-        if matches!(content, Content::Recording { .. }) {
+        if !matches!(content, Content::Message(_)) {
             panel.catch_mouse();
             panel.setHasShadow(true);
         }
@@ -269,6 +296,17 @@ impl Hud {
         frame.origin.x += by.x;
         frame.origin.y -= by.y;
         self.panel.setFrameOrigin(within(frame, from.area));
+    }
+
+    /// `from` から `down` だけ下げ、横は `region` の左端に揃え直す。`bar` とは離す。
+    pub fn follow(&self, screen: &Screen, region: Rect, bar: &Self, from: Spot, down: f64) {
+        let mut frame = from.frame;
+        frame.origin.y -= down;
+        frame.origin = within(frame, from.area);
+        let (place, bar) = (screen.locate(frame), screen.locate(bar.panel.frame()));
+        let x = opposite(region, place, bar, screen.area);
+        self.panel
+            .setFrameOrigin(screen.place(Rect { x, ..place }).origin);
     }
 
     /// 写真の `side` の辺か角を、`from` のときから `by` だけ動かした大きさにする。向かい側は動かさない。
@@ -447,6 +485,7 @@ pub fn part_at(content: &Content<'_>, x: f64, y: f64, mtm: MainThreadMarker) -> 
 fn make(content: &Content<'_>, press: Rc<dyn Fn(Press)>, mtm: MainThreadMarker) -> Made {
     match content {
         Content::Recording { time, stop, carry } => bar(time, (stop, carry), press, mtm),
+        Content::Cancel { title, tip } => cancel(title, tip, press, mtm),
         Content::Message(message) => card(message, &press, mtm),
     }
 }
@@ -508,6 +547,39 @@ fn bar(
     Made {
         view,
         time: Some(clock),
+        progress: None,
+        crab: None,
+        player: None,
+        shape: None,
+    }
+}
+
+fn cancel(title: &str, tip: &str, press: Rc<dyn Fn(Press)>, mtm: MainThreadMarker) -> Made {
+    let button = Button::new(
+        title,
+        Paint {
+            face: Color::DARK.ns(),
+            hover: Color::HOVER.ns(),
+            ink: Color::INK,
+            radius: PADDING,
+        },
+        move || press(Press::Cancel),
+        mtm,
+    );
+    button.setImage(Some(&glyph(CROSS, 15.0, 4.0, Color::SUB.ns())));
+    button.setImagePosition(NSCellImagePosition::ImageLeading);
+    button.setImageHugsTitle(true);
+    button.setToolTip(Some(&text(tip)));
+    name(&button, tip);
+    let place = Rect::new(0.0, 0.0, button.width(), BAR);
+    button.setFrame(rect(place));
+    let view = Grip::new(place, Moves::Window, mtm);
+    view.addSubview(&button);
+    fill(&view, &Color::DARK.ns(), PADDING);
+    edge(&view, &Color::RIM.ns(), 1.0);
+    Made {
+        view,
+        time: None,
         progress: None,
         crab: None,
         player: None,

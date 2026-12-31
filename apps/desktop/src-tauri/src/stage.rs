@@ -18,10 +18,12 @@ pub struct Stage {
     pub place: Option<(Screen, Rect)>,
     /// 撮っている間だけある
     pub reel: Option<Reel>,
-    /// 撮影範囲か、知らせの写真をつかんだときの、範囲と、停止ボタンか知らせの場所
-    pub grabbed: Option<(Option<Rect>, Spot)>,
+    /// 撮影範囲か、知らせの写真をつかんだときの場所
+    pub grabbed: Option<Grabbed>,
     /// 停止ボタンか知らせ
     pub hud: Option<Hud>,
+    /// 録画を中断するボタン。停止ボタンと一緒に出す
+    pub cancel: Option<Hud>,
     /// 利用者が、停止ボタンか知らせを動かした先
     pub spot: Option<Spot>,
     /// 今の知らせの番号。前の知らせのための時間切れで、今の知らせを消さない
@@ -42,6 +44,14 @@ pub struct Stage {
     pub is_dropped: bool,
     /// 頼まれる前に止めた理由
     pub cut: Option<Cut>,
+}
+
+/// つかんだときの場所。
+#[derive(Clone, Copy)]
+pub struct Grabbed {
+    region: Option<Rect>,
+    hud: Spot,
+    cancel: Option<Spot>,
 }
 
 /// 撮っている途中の録画。
@@ -71,8 +81,14 @@ impl Stage {
         }
     }
 
+    /// 今出ている窓。
+    pub fn huds(&self) -> impl Iterator<Item = &Hud> {
+        self.hud.iter().chain(&self.cancel)
+    }
+
     /// 停止ボタンか知らせを片付ける。次に出すものは、利用者が動かした先か、前の知らせと同じ所に出す。
     pub fn clear(&mut self) {
+        self.cancel = None;
         let Some(hud) = self.hud.take() else { return };
         let is_notice = self.reel.is_none();
         self.spot = if is_notice {
@@ -90,9 +106,12 @@ impl Stage {
     }
 
     pub fn grab(&mut self) {
-        let region = self.place.map(|(_, region)| region);
-        let spot = self.hud.as_ref().and_then(Hud::spot);
-        self.grabbed = spot.map(|spot| (region, spot));
+        let spot = |hud: &Option<Hud>| hud.as_ref().and_then(Hud::spot);
+        self.grabbed = spot(&self.hud).map(|hud| Grabbed {
+            region: self.place.map(|(_, region)| region),
+            hud,
+            cancel: spot(&self.cancel),
+        });
     }
 
     /// 撮影範囲を、つかんだ所から `by` だけ動かす。
@@ -108,14 +127,14 @@ impl Stage {
         self.reshape(|from, screen| from.stretched(side, by, screen.size));
     }
 
-    /// 赤い枠を、つかんだときの範囲から変える。停止ボタンも、右下の角に付いていく。
+    /// 赤い枠を、つかんだときの範囲から変える。停止ボタンは右下の角に、中断するボタンは左下の角に
+    /// 付いていく。
     fn reshape(&mut self, change: impl FnOnce(Rect, &Screen) -> Rect) {
         let (Some(reel), Some((screen, region))) = (&self.reel, &mut self.place) else {
             return;
         };
-        let Some((Some(from), spot)) = self.grabbed else {
-            return;
-        };
+        let Some(grabbed) = self.grabbed else { return };
+        let Some(from) = grabbed.region else { return };
         *region = change(from, screen);
         reel.frame.move_to(screen, *region);
         if let Some(hud) = &self.hud {
@@ -123,16 +142,19 @@ impl Stage {
                 region.right() - from.right(),
                 region.bottom() - from.bottom(),
             );
-            hud.carry(spot, Point { x, y });
+            hud.carry(grabbed.hud, Point { x, y });
             // macOS では、撮るときに除ける。
             #[cfg(target_os = "linux")]
             hud.keep_off(screen, *region);
+            if let (Some(cancel), Some(from)) = (&self.cancel, grabbed.cancel) {
+                cancel.follow(screen, *region, hud, from, y);
+            }
         }
     }
 
     /// つかんでいた端か角を放した。
     pub fn release(&mut self) {
-        let from = self.grabbed.take().and_then(|(region, _)| region);
+        let from = self.grabbed.take().and_then(|grabbed| grabbed.region);
         if let (Some(reel), Some((_, region))) = (&self.reel, self.place)
             && from.is_some_and(|from| from != region)
         {
@@ -142,8 +164,8 @@ impl Stage {
 
     /// 知らせの写真の `side` の角を、つかんだ所から `by` だけ動かす。
     pub fn size(&self, side: Side, by: Point) {
-        if let (Some(hud), Some((_, spot))) = (&self.hud, self.grabbed) {
-            hud.size(spot, side, by);
+        if let (Some(hud), Some(grabbed)) = (&self.hud, self.grabbed) {
+            hud.size(grabbed.hud, side, by);
         }
     }
 }

@@ -8,9 +8,10 @@ use std::time::Duration;
 use gtk::gdk::{Event, EventButton, EventMotion};
 use gtk::glib::Propagation;
 use gtk::prelude::*;
-use shoclip_core::geometry::{Point, Rect, Side, Size, apart, beside};
+use shoclip_core::geometry::{Point, Rect, Side, Size, apart, beside, opposite};
 
 use super::bar::Bar;
+use super::cancel::Cancel;
 use super::card::{BIG, Card};
 use super::crab;
 use super::drag;
@@ -30,6 +31,8 @@ const CLEAR: f64 = 11.0;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Press {
     Stop,
+    /// 録画を中断し、撮った分を捨てる
+    Cancel,
     /// 撮影範囲、または知らせの写真の角をつかんだ
     Grab,
     /// つかんだ所から、これだけ動かした
@@ -70,6 +73,13 @@ pub enum Content<'a> {
         stop: &'a str,
         /// 範囲を動かす取っ手の案内
         carry: &'a str,
+    },
+    /// 録画を中断するボタン。停止ボタンと押し間違えないように、別の窓で、範囲の反対の端に出す
+    Cancel {
+        /// ボタンの文字
+        title: &'a str,
+        /// 案内
+        tip: &'a str,
     },
     Message(Message<'a>),
 }
@@ -164,6 +174,7 @@ pub(super) enum What {
 
 enum Face {
     Bar(Bar),
+    Cancel(Cancel),
     Card(Box<Card>),
 }
 
@@ -171,6 +182,7 @@ impl Face {
     fn size(&self) -> Size {
         match self {
             Self::Bar(bar) => bar.size(),
+            Self::Cancel(cancel) => cancel.size(),
             Self::Card(card) => card.size(),
         }
     }
@@ -178,6 +190,7 @@ impl Face {
     fn parts(&self, size: Size) -> Vec<Part> {
         match self {
             Self::Bar(bar) => bar.parts(),
+            Self::Cancel(cancel) => cancel.parts(size),
             Self::Card(card) => card.parts(size),
         }
     }
@@ -214,16 +227,25 @@ pub(super) struct State {
     pub drag: drag::State,
 }
 
+/// 出す所。
+#[derive(Clone, Copy)]
+pub enum Place<'a> {
+    /// 範囲の右端。利用者が動かした先があれば、そこ
+    Beside(Option<Spot>),
+    /// 渡した停止ボタンと同じ高さの、範囲の左端
+    Opposite(&'a Hud),
+}
+
 /// つかむと動かせる。片付けると消える。
 pub struct Hud(Rc<State>);
 
 impl Hud {
-    /// `region` のそばに出す。`spot` があればそこに、なければ `others` と重ならない所に置く。
+    /// `region` のそばの、`at` に出す。利用者が動かした先でなければ、`others` と重ならない所にずらす。
     #[must_use]
     pub fn show(
         screen: &Screen,
         region: Rect,
-        spot: Option<Spot>,
+        at: Place<'_>,
         others: &[&Self],
         content: &Content<'_>,
         press: Rc<dyn Fn(Press)>,
@@ -231,12 +253,22 @@ impl Hud {
     ) -> Self {
         let face = match content {
             Content::Recording { time, stop, carry } => Face::Bar(Bar::new(time, stop, carry)),
+            Content::Cancel { title, tip } => Face::Cancel(Cancel::new(title, tip)),
             Content::Message(message) => Face::Card(Box::new(Card::new(message, screen.scale))),
         };
         let size = face.size();
         let area = screen.place(screen.area);
-        let at = beside(region, size, screen.area);
-        let near = screen.place(Rect::new(at.x, at.y, size.width, size.height));
+        let whole = screen.place(region);
+        let (Point { x, y }, spot) = match at {
+            Place::Beside(spot) => (beside(whole, size, area), spot),
+            Place::Opposite(bar) => {
+                let bar = bar.0.place.get();
+                let place = Rect::new(0.0, bar.y, size.width, size.height);
+                let x = opposite(whole, place, bar, area);
+                (Point { x, y: bar.y }, None)
+            }
+        };
+        let near = Rect::new(x, y, size.width, size.height);
         // 動かした先のディスプレイが、抜かれていることがある。
         let has = |spot: &Spot| monitors::all().iter().any(|one| one.area == spot.area);
         let place = if let Some(Spot { place, area }) = spot.filter(has) {
@@ -245,8 +277,8 @@ impl Hud {
             within(Rect { x, y, ..near }, area)
         } else {
             let mut others: Vec<_> = others.iter().map(|one| one.0.place.get()).collect();
-            if matches!(face, Face::Bar(_)) {
-                others.push(grown(screen.place(region), CLEAR));
+            if !matches!(face, Face::Card(_)) {
+                others.push(grown(whole, CLEAR));
             }
             let Point { x, y } = apart(near, &others, area);
             Rect { x, y, ..near }
@@ -271,6 +303,7 @@ impl Hud {
             let (size, hover) = (state.size(), state.hover.get());
             match &*state.face.borrow() {
                 Face::Bar(bar) => bar.paint(pen, size, hover),
+                Face::Cancel(cancel) => cancel.paint(pen, size, hover),
                 Face::Card(card) => card.paint(pen, size, hover),
             }
         });
@@ -278,10 +311,10 @@ impl Hud {
         drag::listen(&state);
         state.catch();
         let hud = Self(state);
-        if matches!(content, Content::Recording { .. }) {
-            hud.keep_off(screen, region);
-        } else {
-            hud.0.pane.0.show();
+        match (at, content) {
+            (_, Content::Message(_)) => hud.0.pane.0.show(),
+            (Place::Beside(_), _) => hud.keep_off(screen, region),
+            (Place::Opposite(bar), _) => hud.keep_with(bar, screen, region),
         }
         hud
     }
@@ -309,6 +342,24 @@ impl Hud {
     /// `from` から `by` だけ離れた所へ動かす。画面の外には出さない。
     pub fn carry(&self, from: Spot, by: Point) {
         self.0.put(within(moved(from.place, by.x, by.y), from.area));
+    }
+
+    /// `from` から `down` だけ下げ、横は `region` の左端に揃え直す。`bar` とは離す。
+    pub fn follow(&self, screen: &Screen, region: Rect, bar: &Self, from: Spot, down: f64) {
+        let place = within(moved(from.place, 0.0, down), from.area);
+        let (whole, area) = (screen.place(region), screen.place(screen.area));
+        let x = opposite(whole, place, bar.0.place.get(), area);
+        self.0.put(Rect { x, ..place });
+        self.keep_with(bar, screen, region);
+    }
+
+    /// `bar` が隠れている間も隠す。録画をやめるボタンだけが見えていると、止めるつもりで押してしまう。
+    fn keep_with(&self, bar: &Self, screen: &Screen, region: Rect) {
+        self.keep_off(screen, region);
+        if bar.0.is_covered.get() {
+            self.0.is_covered.set(true);
+            self.0.show_or_hide();
+        }
     }
 
     /// 停止ボタンが撮影範囲に重なるなら、隠す。録画に映ってしまう。止めるのは、上のバーのメニューでできる。
@@ -435,7 +486,7 @@ impl Hud {
     fn player(&self) -> Option<Rc<super::player::Player>> {
         match &*self.0.face.borrow() {
             Face::Card(card) => card.show.as_ref().map(|show| show.player.clone()),
-            Face::Bar(_) => None,
+            _ => None,
         }
     }
 
@@ -471,9 +522,9 @@ impl Hud {
     pub fn since_pointed(&self) -> Option<Duration> {
         let pointed = &self.0.pointed;
         match &*self.0.face.borrow() {
-            Face::Bar(_) if self.0.held.get().is_some() => None,
-            Face::Bar(_) => pointed.since_put(),
             Face::Card(_) => pointed.since(),
+            _ if self.0.held.get().is_some() => None,
+            _ => pointed.since_put(),
         }
     }
 
@@ -528,7 +579,7 @@ impl State {
     pub fn card<T>(&self, look: impl FnOnce(&Card) -> T) -> Option<T> {
         match &*self.face.borrow() {
             Face::Card(card) => Some(look(card)),
-            Face::Bar(_) => None,
+            _ => None,
         }
     }
 
@@ -656,7 +707,7 @@ impl State {
         };
         if self.pointed.touch(now) {
             (self.tell)(Press::Over);
-            if matches!(&*self.face.borrow(), Face::Bar(_)) {
+            if !matches!(&*self.face.borrow(), Face::Card(_)) {
                 self.pointed.wait(&self.tell);
             }
         }
@@ -685,7 +736,7 @@ impl State {
 
     fn released(&self, event: &EventButton) {
         let at = place_of(event.position());
-        if matches!(&*self.face.borrow(), Face::Bar(_)) {
+        if !matches!(&*self.face.borrow(), Face::Card(_)) {
             // 動かした後も載っているので、また載せ直すまで数えない。
             self.pointed.leave();
         }

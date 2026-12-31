@@ -27,6 +27,8 @@
     "record": "Faites glisser, puis relâchez pour enregistrer",
     "cancel": "Esc pour annuler",
     "stop": "Arrêter",
+    "cancelButton": "Annuler",
+    "cancelRecording": "Annuler l’enregistrement (rien n’est conservé)",
     "carry": "Faites glisser pour déplacer la zone enregistrée (ou ⌘ + glisser à l’intérieur)",
     "drag": "Faites glisser la vignette vers une autre app",
     "saveHere": "Enregistrer ici",

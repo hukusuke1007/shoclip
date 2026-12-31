@@ -28,7 +28,7 @@ use crate::agent::{self, Owner, Take, Taken, Wish};
 use crate::leave;
 use crate::notice::{Cut, Note, Notice};
 use crate::os::capture::{self, Shot};
-use crate::os::overlay::{Choice, Content, Frame, Hud, Press, Screen, Selection, Spot};
+use crate::os::overlay::{Choice, Content, Frame, Hud, Place, Press, Screen, Selection, Spot};
 use crate::os::sound::Sound;
 use crate::os::thumbnail::Thumbnail;
 use crate::os::{self, MainThreadMarker, desktop, disk, keys, permission, typing};
@@ -64,9 +64,6 @@ pub enum Signal {
     Expired(Id, u64),
     /// 停止ボタンや知らせの部品が押された
     Press(Id, Press),
-    /// 録画を中断する。マウスを載せずに確かめる
-    #[cfg(feature = "drive")]
-    Drop(Id),
     /// 最後に出した停止ボタンか知らせを押す
     #[cfg(feature = "drive")]
     PressLast(Press),
@@ -299,8 +296,6 @@ impl Control {
                     self.press(id, press, mtm);
                 }
             }
-            #[cfg(feature = "drive")]
-            Signal::Drop(id) => self.drop_reel(id, mtm),
             Signal::StopAll => self.stop_all(mtm),
             // 2つ以上なら、メニューが開く。
             Signal::Clicked => {
@@ -397,7 +392,7 @@ impl Control {
     fn step_aside(&self) {
         let is_aside = self.shooting > 0;
         for stage in self.stages.values() {
-            if let Some(hud) = &stage.hud {
+            for hud in stage.huds() {
                 hud.step_aside(is_aside);
             }
             if let Some(reel) = &stage.reel {
@@ -579,6 +574,7 @@ impl Control {
         let press: Rc<dyn Fn(Press)> = Rc::new(press(id));
         let frame = Frame::show(&screen, region, &press, mtm);
         let hud = self.show_bar(id, (&screen, region), None, &clock(0), mtm);
+        let cancel = self.show_cancel(id, (&screen, region), &hud, mtm);
         // エージェントの録画の長さは、頼まれたときに決まっている。
         let longest = self.takes.get(&id).map_or_else(
             || {
@@ -593,6 +589,7 @@ impl Control {
         });
         if let Some(stage) = self.stages.get_mut(&id) {
             stage.hud = Some(hud);
+            stage.cancel = Some(cancel);
             stage.reel = Some(Reel {
                 job,
                 frame,
@@ -619,8 +616,27 @@ impl Control {
             stop: &words.stop,
             carry: &words.carry,
         };
-        let press = Rc::new(press(id));
-        Hud::show(screen, region, spot, &self.others(id), &content, press, mtm)
+        let (at, press) = (Place::Beside(spot), Rc::new(press(id)));
+        Hud::show(screen, region, at, &self.others(id), &content, press, mtm)
+    }
+
+    /// 録画を中断するボタンを、停止ボタン `bar` と同じ高さに出す。
+    fn show_cancel(
+        &self,
+        id: Id,
+        (screen, region): (&Screen, Rect),
+        bar: &Hud,
+        mtm: MainThreadMarker,
+    ) -> Hud {
+        let words = &self.service.texts().screen;
+        let content = Content::Cancel {
+            title: &words.cancel_button,
+            tip: &format!("{} esc", words.cancel_recording),
+        };
+        let mut others = self.others(id);
+        others.push(bar);
+        let (at, press) = (Place::Opposite(bar), Rc::new(press(id)));
+        Hud::show(screen, region, at, &others, &content, press, mtm)
     }
 
     /// 時間の字数が増えて入らなくなったら、同じ所に、広げて出し直す。
@@ -634,6 +650,11 @@ impl Control {
         let (spot, chosen) = (hud.spot(), hud.chosen_spot());
         let hud = self.show_bar(id, (&screen, region), spot, time, mtm);
         if let Some(stage) = self.stages.get_mut(&id) {
+            if let Some(cancel) = &stage.cancel
+                && let Some(from) = cancel.spot()
+            {
+                cancel.follow(&screen, region, &hud, from, 0.0);
+            }
             stage.hud = Some(hud);
             stage.spot = chosen.or(stage.spot);
             if let Some(reel) = &mut stage.reel {
@@ -645,7 +666,7 @@ impl Control {
     /// `id` のほかに、今出ているもの。
     fn others(&self, id: Id) -> Vec<&Hud> {
         let others = self.stages.iter().filter(|(of, _)| **of != id);
-        others.filter_map(|(_, stage)| stage.hud.as_ref()).collect()
+        others.flat_map(|(_, stage)| stage.huds()).collect()
     }
 
     fn shoot(&mut self, id: Id, screen: Screen, region: Rect) {
@@ -952,6 +973,7 @@ impl Control {
     fn press(&mut self, id: Id, press: Press, mtm: MainThreadMarker) {
         match press {
             Press::Stop => self.step(Event::Stop(id), mtm),
+            Press::Cancel => self.drop_reel(id, mtm),
             Press::Grab
             | Press::Carry(_)
             | Press::Stretch(..)
@@ -1141,7 +1163,7 @@ impl Control {
         let hud = Hud::show(
             &screen,
             region,
-            spot,
+            Place::Beside(spot),
             &self.others(id),
             &content,
             press,
@@ -1184,8 +1206,8 @@ impl Control {
         }
     }
 
-    /// 停止ボタンか赤い枠に、マウスを載せている録画。枠の中の Esc は、撮られているアプリのもの。載せたまま文字を打ち
-    /// 始めたら、マウスを動かすまで受け取らない。使っているアプリの Esc で、録画を失わせない。
+    /// 停止ボタンか、中断するボタンか、赤い枠に、マウスを載せている録画。枠の中の Esc は、撮られているアプリのもの。
+    /// 載せたまま文字を打ち始めたら、マウスを動かすまで受け取らない。使っているアプリの Esc で、録画を失わせない。
     fn pointed_reel(&self) -> Option<Id> {
         let is_on_notice =
             |stage: &Stage| stage.can_escape && stage.hud.as_ref().is_some_and(Hud::has_mouse);
@@ -1202,7 +1224,7 @@ impl Control {
                 .rfind(|(_, stage)| is_used(stage))
                 .map(|(id, _)| *id)
         };
-        find(|stage, _| stage.hud.as_ref()?.since_pointed())
+        find(|stage, _| stage.huds().find_map(Hud::since_pointed))
             .or_else(|| find(|_, reel| reel.frame.since_pointed()))
     }
 

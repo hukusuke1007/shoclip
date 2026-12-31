@@ -27,6 +27,8 @@
     "record": "Arraste e solte para começar a gravar",
     "cancel": "Esc para cancelar",
     "stop": "Parar",
+    "cancelButton": "Cancelar",
+    "cancelRecording": "Cancelar a gravação (nada é salvo)",
     "carry": "Arraste para mover a área gravada (ou ⌘ + arrastar dentro dela)",
     "drag": "Arraste a miniatura para outro app",
     "saveHere": "Salvar Aqui",

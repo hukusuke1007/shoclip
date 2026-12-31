@@ -26,6 +26,17 @@ fn main() {
         carry: &screen.carry,
     };
     save("bar.png", draw_hud(&recording, mtm));
+    let cancel = Content::Cancel {
+        title: &screen.cancel_button,
+        tip: &screen.cancel_recording,
+    };
+    save("cancel.png", draw_hud(&cancel, mtm));
+    for (x, y) in [(3.0, 20.0), (20.0, 20.0), (40.0, 4.0), (60.0, 36.0)] {
+        assert_eq!(
+            shoclip_mac::overlay::part_at(&cancel, x, y, mtm),
+            "ShoClipButton"
+        );
+    }
     save("catch.png", draw_catch(293.0, 190.0, mtm));
     let file = [std::path::PathBuf::from("clip")];
     let video = Message {

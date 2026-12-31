@@ -62,6 +62,8 @@ pub struct Screen {
     pub record: String,
     pub cancel: String,
     pub stop: String,
+    pub cancel_button: String,
+    pub cancel_recording: String,
     pub carry: String,
     pub drag: String,
     pub save_here: String,

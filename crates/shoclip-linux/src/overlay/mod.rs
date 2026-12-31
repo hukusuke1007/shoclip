@@ -6,6 +6,7 @@
 //! 自分の窓だけを録画から外す方法はない。撮る範囲に重ねないようにする。
 
 mod bar;
+mod cancel;
 mod card;
 mod crab;
 mod drag;
@@ -20,7 +21,7 @@ mod screen;
 mod selection;
 
 pub use frame::Frame;
-pub use hud::{Content, Film, Hud, Message, Mood, Press, Spot};
+pub use hud::{Content, Film, Hud, Message, Mood, Place, Press, Spot};
 pub use keys::{Key, Keys, key};
 pub use screen::Screen;
 pub use selection::{Choice, Selection};

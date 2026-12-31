@@ -27,6 +27,8 @@
     "record": "Drag and release to start recording",
     "cancel": "Esc to cancel",
     "stop": "Stop",
+    "cancelButton": "Cancel",
+    "cancelRecording": "Cancel recording (nothing is saved)",
     "carry": "Drag to move the recorded area (or ⌘-drag inside it)",
     "drag": "Drag the thumbnail into another app",
     "saveHere": "Save Here",

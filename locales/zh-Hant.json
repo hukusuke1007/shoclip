@@ -27,6 +27,8 @@
     "record": "拖移後放開即可開始錄製",
     "cancel": "按 Esc 取消",
     "stop": "停止",
+    "cancelButton": "取消",
+    "cancelRecording": "取消錄製（不儲存）",
     "carry": "拖移以移動錄製區域（區域內按住 ⌘ 拖移）",
     "drag": "可將縮圖拖移到其他 App",
     "saveHere": "儲存在這裡",

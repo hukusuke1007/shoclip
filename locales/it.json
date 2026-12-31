@@ -27,6 +27,8 @@
     "record": "Trascina e rilascia per registrare",
     "cancel": "Esc per annullare",
     "stop": "Interrompi",
+    "cancelButton": "Annulla",
+    "cancelRecording": "Annulla la registrazione (non viene salvato nulla)",
     "carry": "Trascina per spostare l’area registrata (o ⌘ + trascina all’interno)",
     "drag": "Trascina la miniatura in un’altra app",
     "saveHere": "Salva qui",

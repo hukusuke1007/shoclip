@@ -18,6 +18,8 @@ impl Color {
     pub const BAD: Self = Self(0x9c_2a12);
     pub const SUB: Self = Self(0xbc_bcc3);
     pub const RIM: Self = Self(0x6a_6a70);
+    /// 暗い面のボタンに、マウスを載せたとき
+    pub const HOVER: Self = Self(0x3a_3a3e);
     pub const STOP: Self = Self(0xd4_2a1e);
     pub const STOP_HOVER: Self = Self(0xb9_2015);
     pub const FRAME: Self = Self(0xff_4a3d);
