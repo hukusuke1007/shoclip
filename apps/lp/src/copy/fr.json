@@ -1,6 +1,6 @@
 {
-  "h1": "Montrez à votre agent ce qui se passe à l’écran",
-  "lead": "Sélectionnez une zone de l’écran pour en faire une image ou une vidéo, et donnez-la aussitôt à votre agent. Connecté via MCP, il peut aussi capturer l’écran lui-même.",
+  "h1": "Donnez à votre agent une capture ou une vidéo",
+  "lead": "Sélectionnez une partie de l’écran, puis collez-la dans votre agent IA. L’agent peut aussi capturer l’écran lui-même pour vérifier son travail.",
   "get": "Télécharger pour Mac",
   "getLinux": "Télécharger pour Linux",
   "note": "Gratuit · Mac avec puce Apple, macOS 14 ou version ultérieure",

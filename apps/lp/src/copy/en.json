@@ -1,6 +1,6 @@
 {
-  "h1": "Show your agent what’s on your screen",
-  "lead": "Drag over any part of your screen to turn it into an image or a video, and hand it straight to your agent. Connect ShoClip over MCP, and the agent can capture the screen by itself.",
+  "h1": "Hand your agent a screenshot or a video",
+  "lead": "Drag over the screen to capture it, then paste it into your AI agent. The agent can also capture the screen itself to check its work.",
   "get": "Download for Mac",
   "getLinux": "Download for Linux",
   "note": "Free · Apple silicon Mac, macOS 14 or later",

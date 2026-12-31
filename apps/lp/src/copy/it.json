@@ -1,6 +1,6 @@
 {
-  "h1": "Mostra al tuo agente cosa succede sullo schermo",
-  "lead": "Trascina su una parte dello schermo per farne un’immagine o un video e passala subito al tuo agente. Collegato via MCP, l’agente può anche acquisire lo schermo da solo.",
+  "h1": "Passa al tuo agente uno screenshot o un video",
+  "lead": "Trascina per acquisire una parte dello schermo e incollala nel tuo agente IA. L’agente può anche acquisire lo schermo da solo per verificare il suo lavoro.",
   "get": "Scarica per Mac",
   "getLinux": "Scarica per Linux",
   "note": "Gratis · Mac con chip Apple, macOS 14 o successivo",

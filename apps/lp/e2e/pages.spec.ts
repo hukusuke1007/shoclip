@@ -97,7 +97,7 @@ test("JavaScript が動かなくても、読めてダウンロードできる", 
     route.fulfill({ path: fileOf(new URL(route.request().url()).pathname) }),
   );
   await page.goto(`${ORIGIN}/ja/`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/エージェントに見せられる/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/エージェントに渡せる/);
   await expect(page.getByRole("link", { name: "Mac 版をダウンロード" })).toHaveCount(2);
   await expect(page.getByRole("link", { name: "GitHub で見る" })).toBeVisible();
   await context.close();

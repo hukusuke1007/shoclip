@@ -1,6 +1,6 @@
 {
-  "h1": "Enséñale a tu agente lo que pasa en tu pantalla",
-  "lead": "Arrastra sobre cualquier parte de la pantalla para convertirla en imagen o vídeo y pásasela directamente a tu agente. Conectado por MCP, el agente también captura la pantalla por sí mismo.",
+  "h1": "Pásale a tu agente una captura o un vídeo",
+  "lead": "Arrastra para capturar una parte de la pantalla y pégala en tu agente de IA. El agente también puede capturarla por sí mismo para comprobar su trabajo.",
   "get": "Descargar para Mac",
   "getLinux": "Descargar para Linux",
   "note": "Gratis · Mac con chip de Apple, macOS 14 o posterior",
