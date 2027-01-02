@@ -1,5 +1,5 @@
 import { useTexts } from "@app/texts";
-import { Recording, stopBox } from "@app/tutorial/stage/capture";
+import { Recording, Selection, stopBox } from "@app/tutorial/stage/capture";
 import { go, mix, seen, snap } from "@app/tutorial/stage/motion";
 import {
   around,
@@ -17,7 +17,6 @@ import { useCopy } from "../copy";
 import { useIsLive } from "../look";
 import { Pane, Veil } from "./Pane";
 import { clock, type Short } from "./parts";
-import { Selecting } from "./Selecting";
 import { KINDS, Switches, TALL, Toast } from "./Toast";
 
 export const BOTH: Short = { length: 11, still: 3.6, view: { width: 627, height: 372 } };
@@ -55,7 +54,7 @@ export function Both({ t }: { t: number }) {
         </Fade>
       )}
       <Fade opacity={seen(t, 0.6, BEGINS, 0.12)}>
-        <Selecting range={RIGHT} at={go(t, 0.9, 1.7)} windows={[WIDE, NARROW]} />
+        <Selection range={RIGHT} at={go(t, 0.9, 1.7)} />
       </Fade>
       {isSecond && <Recording range={RIGHT} time={clock(t - BEGINS)} isDown={isDown(t, SECOND)} />}
       <Kept t={t - FIRST} box={WIDE} range={LEFT} to={photoBox(196, 138, LEFT)} end={END - FIRST}>

@@ -528,7 +528,9 @@ kbd {
 .pick {
   position: relative;
   border: 1px solid #fff;
-  box-shadow: 0 0 0 2000px rgba(10, 14, 18, 0.42);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.5);
 }
 .pick svg {
   position: absolute;

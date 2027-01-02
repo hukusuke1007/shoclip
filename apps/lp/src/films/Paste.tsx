@@ -1,3 +1,4 @@
+import { Selection } from "@app/tutorial/stage/capture";
 import { go, isBlinkOn, mix, seen, snap, widthOf } from "@app/tutorial/stage/motion";
 import {
   between,
@@ -14,7 +15,6 @@ import { useCopy } from "../copy";
 import { useOs } from "../os";
 import { Pane, Step, Veil } from "./Pane";
 import type { Short } from "./parts";
-import { Selecting } from "./Selecting";
 
 export const PASTE: Short = {
   length: 10,
@@ -62,7 +62,7 @@ export function Paste({ t }: { t: number }) {
       </Fade>
       <Asked t={t} isIn={fly === 1 && t < END} />
       <Fade opacity={seen(t, 1.2, TOOK + 0.05, 0.12)}>
-        <Selecting range={RANGE} at={go(t, 1.4, 2.15)} windows={[PAGE, AGENT]} />
+        <Selection range={RANGE} at={go(t, 1.4, 2.15)} />
       </Fade>
       {/* 貼っても、カニの写真は残る。写しを飛ばす。 */}
       <Fade opacity={seen(t, PASTED, END, 0.1)}>
