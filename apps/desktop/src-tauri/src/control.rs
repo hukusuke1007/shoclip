@@ -354,7 +354,7 @@ impl Control {
         }
         // 範囲を選んでいる間の Esc は選択画面が、運んでいる間は macOS が使う。
         let is_free = !self.session.is_selecting() && !self.is_carrying && !self.waits_keys;
-        self.droppable = self.pointed_reel().filter(|_| is_free);
+        self.droppable = self.escaped_reel().filter(|_| is_free);
         let has = |can: fn(&Stage) -> bool| is_free && self.stages.values().any(can);
         let is_on = |can: fn(&Stage) -> bool| is_free && self.is_pointed(can);
         let can_escape = |stage: &Stage| stage.can_escape;
@@ -588,6 +588,8 @@ impl Control {
                 frame,
                 recording,
                 began: None,
+                // エージェントに頼んだ後の Esc は、使っているアプリのもの。
+                held: (!is_agent).then(Instant::now),
                 longest,
                 room: room(&clock(0)).len(),
             });
@@ -1166,6 +1168,9 @@ impl Control {
         if let Some(seconds) = notice.seconds() {
             let expired = Signal::Expired(id, self.notices);
             post_after(Duration::from_secs(seconds), expired);
+            // 後から出た知らせを閉じるつもりの Esc で、録画を失わせない。
+            let reels = self.stages.values_mut().filter_map(|one| one.reel.as_mut());
+            reels.for_each(|reel| reel.held = None);
         }
         if let Some(stage) = self.stages.get_mut(&id) {
             stage.hud = Some(hud);
@@ -1187,7 +1192,7 @@ impl Control {
         }
     }
 
-    /// マウスを載せている録画を中断する。なければ、撮り終えた知らせを1つ閉じる。
+    /// `escaped_reel` の録画を中断する。なければ、撮り終えた知らせを1つ閉じる。
     fn escape(&mut self, mtm: MainThreadMarker) {
         if !self.caught.escape {
             return;
@@ -1199,9 +1204,10 @@ impl Control {
         }
     }
 
-    /// 停止ボタンか、中断するボタンか、赤い枠に、マウスを載せている録画。枠の中の Esc は、撮られているアプリのもの。
-    /// 載せたまま文字を打ち始めたら、マウスを動かすまで受け取らない。使っているアプリの Esc で、録画を失わせない。
-    fn pointed_reel(&self) -> Option<Id> {
+    /// Esc で中断する録画。停止ボタンか、中断するボタンか、赤い枠に、マウスを載せているもの。なければ、始めてから
+    /// ほかのアプリを使っていないもの。使い始めたら、Esc は使っているアプリのもの。載せたまま文字を打ち始めたときも、
+    /// マウスを動かすまで受け取らない。使っているアプリの Esc で、録画を失わせない。
+    fn escaped_reel(&self) -> Option<Id> {
         let is_on_notice =
             |stage: &Stage| stage.can_escape && stage.hud.as_ref().is_some_and(Hud::has_mouse);
         if self.stages.values().any(is_on_notice) {
@@ -1219,6 +1225,14 @@ impl Control {
         };
         find(|stage, _| stage.huds().find_map(Hud::since_pointed))
             .or_else(|| find(|_, reel| reel.frame.since_pointed()))
+            .or_else(|| {
+                let is_held = |stage: &Stage| {
+                    let held = stage.reel.as_ref().and_then(|reel| reel.held);
+                    held.is_some_and(keys::is_unused_since)
+                };
+                let last = self.stages.iter().rfind(|(_, stage)| is_held(stage));
+                last.map(|(id, _)| *id)
+            })
     }
 
     /// 撮り終えた知らせのものを、1つゴミ箱に入れる。

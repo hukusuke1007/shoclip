@@ -7,6 +7,7 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Instant;
 use std::{fs, thread};
 
 use shoclip_core::session::{Event, Kind};
@@ -26,6 +27,11 @@ use crate::tray;
 /// 使っているアプリから入力を奪わずに、Esc などを先に受け取れるか。受け取れないので、知らせにマウスを載せている間だけ
 /// 入力を移す。
 pub const CATCHES: bool = false;
+
+/// `at` の後、キーもマウスのボタンも押されていないか。ほかのアプリのものは分からないので、いつも `false` にする。
+pub const fn is_unused_since(_: Instant) -> bool {
+    false
+}
 
 /// 頼むもの。ゴミ箱のものは、知らせを出している間だけ効かせることができないので、頼まない。
 const KINDS: [(Purpose, Kind); 2] = [(Purpose::Image, Kind::Image), (Purpose::Video, Kind::Video)];

@@ -60,6 +60,8 @@ pub struct Reel {
     pub frame: Frame,
     pub recording: Recording,
     pub began: Option<Instant>,
+    /// 利用者が最後に触れた時刻。始めたときと、枠を放したとき。この後、ほかのアプリを使うまでの Esc で中断する
+    pub held: Option<Instant>,
     /// 長さの上限。始めたときに決め、途中で設定を変えても変えない
     pub longest: Option<Duration>,
     /// 停止ボタンの隣で、時間のために空けてある字数
@@ -155,6 +157,9 @@ impl Stage {
     /// つかんでいた端か角を放した。
     pub fn release(&mut self) {
         let from = self.grabbed.take().and_then(|grabbed| grabbed.region);
+        if let Some(reel) = &mut self.reel {
+            reel.held = Some(Instant::now());
+        }
         if let (Some(reel), Some((_, region))) = (&self.reel, self.place)
             && from.is_some_and(|from| from != region)
         {

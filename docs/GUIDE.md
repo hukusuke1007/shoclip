@@ -16,7 +16,7 @@ For an image, press ⌘⇧1 and drag. It’s taken when you let go, and goes to 
 
 You can take images and start more recordings while one is running. Each recording has its own Stop button. With two or more running, click the crab and choose Stop All Recordings to end them together. Captures line up side by side when they’re done.
 
-Press Esc to cancel while you’re selecting. To throw away a recording, click Cancel at the bottom left of the area, or move the pointer onto the Stop button or the red frame and press Esc: nothing is saved. The frame and the buttons don’t appear in the video.
+Press Esc to cancel while you’re selecting. To throw away a recording, press Esc right after it starts, or click Cancel at the bottom left of the area: nothing is saved. Once you click or type in another app, Esc goes to that app. To cancel with Esc after that, move the pointer onto the Stop button or the red frame first. The frame and the buttons don’t appear in the video.
 
 To make the area larger while you’re recording, drag an edge or a corner of the red frame. The recording changes when you let go. The finished video is large enough for every size you used, with black around the smaller part.
 
@@ -143,7 +143,7 @@ ShoClip runs on Ubuntu 26.04 or later with the standard desktop. It works as des
 
 - The shortcuts are Ctrl+Shift+1 for an image and Ctrl+Shift+2 for a video. Change them in Ubuntu’s settings. The shortcut buttons in ShoClip’s settings take you there.
 - Before the first capture, Ubuntu asks you to share the screen. Choose your displays and keep “Remember this selection” on, and it won’t ask again until you add a display.
-- To throw away a recording with Esc, rest the pointer on the Stop button or the red frame for a moment first. While it rests there, the app you’re recording loses focus, and the video can show that.
+- To throw away a recording with Esc, always rest the pointer on the Stop button or the red frame for a moment first, even right after it starts. While it rests there, the app you’re recording loses focus, and the video can show that.
 - Esc closes a finished capture only while the pointer is over it. The Trash shortcut doesn’t work; use the button.
 - To move the area while you’re recording, drag the arrows next to the time.
 - The Stop and Cancel buttons hide when there’s no room for them outside the area. Stop from the crab in the top bar.

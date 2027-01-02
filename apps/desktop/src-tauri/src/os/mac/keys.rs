@@ -1,10 +1,11 @@
 //! どのアプリを使っていても受け取るキー。
 
 use std::sync::Arc;
+use std::time::Instant;
 
 use shoclip_core::session::{Event, Kind};
 use shoclip_core::shortcut::{Purpose, Shortcut};
-use shoclip_mac::system_keys;
+use shoclip_mac::{system_keys, typing};
 use shoclip_service::Service;
 use tauri::AppHandle;
 use tauri_plugin_global_shortcut::{
@@ -18,6 +19,11 @@ use crate::tray::accelerator;
 
 /// 使っているアプリから入力を奪わずに、Esc などを先に受け取れるか。
 pub const CATCHES: bool = true;
+
+/// `at` の後、キーもマウスのボタンも押されていないか。
+pub fn is_unused_since(at: Instant) -> bool {
+    typing::since_key().min(typing::since_click()) > at.elapsed()
+}
 
 /// 起動したときに、保存してあるショートカットを効かせる。どれかが効かなければ `false` を返す。
 pub fn start(_: &AppHandle, service: &Arc<Service>) -> bool {
