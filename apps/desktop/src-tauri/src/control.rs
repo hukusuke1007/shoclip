@@ -498,14 +498,7 @@ impl Control {
                     Kind::Image => &texts.shoot,
                 };
                 let choose = |choice| post(Signal::Chosen(choice));
-                let selection = Selection::show(&[hint, &texts.cancel], choose, mtm);
-                #[cfg(target_os = "linux")]
-                for stage in self.stages.values().filter(|stage| stage.reel.is_some()) {
-                    if let Some((screen, region)) = stage.place {
-                        selection.spare(screen, region);
-                    }
-                }
-                self.selection = Some(selection);
+                self.selection = Some(Selection::show(&[hint, &texts.cancel], choose, mtm));
             }
             Some(Action::HideSelection) => self.selection = None,
             Some(Action::ShowTime(id)) => {

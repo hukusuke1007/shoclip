@@ -1,21 +1,19 @@
 import { useTexts } from "../../texts";
 import { widthOf } from "./motion";
-import { around, type Box, HEIGHT, Mark, WIDTH } from "./parts";
+import { around, type Box, Mark } from "./parts";
 
 /** 範囲をドラッグして選んでいる所。`at` は、選び終えた割合 */
 export function Selection({ range, at }: { range: Box; at: number }) {
   const { x, y } = range;
   const [width, height] = [range.width * at, range.height * at];
+  const line = around({ x, y, width, height }, 1.5);
   const cross = `M${x + width - 10} ${y + height}h20m-10-10v20`;
   return (
     <>
-      <path
-        d={`M0 0h${WIDTH}v${HEIGHT}H0zM${x} ${y}h${width}v${height}h${-width}z`}
-        fill="#0a0e12"
-        fillOpacity={0.42}
-        fillRule="evenodd"
-      />
-      <rect x={x} y={y} width={width} height={height} fill="none" stroke="#fff" />
+      <g fill="none">
+        <rect {...line} stroke="#000" strokeOpacity={0.5} strokeWidth={3} />
+        <rect {...line} stroke="#fff" />
+      </g>
       <path d={cross} stroke="#000" strokeWidth={3} />
       <path d={cross} stroke="#fff" />
     </>

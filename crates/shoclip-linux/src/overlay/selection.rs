@@ -13,8 +13,8 @@ use super::pen::{Color, Kind, Pen, Words, grown};
 use super::screen::Screen;
 use crate::MainThreadMarker;
 
-/// 範囲の外側に引く線の太さ。
-const LINE: f64 = 1.5;
+/// 範囲の外側に引く線の太さ。縁まで入れたものと、中の白だけのもの。
+const LINES: [f64; 2] = [3.0, 1.0];
 const CROSS: &str = "crosshair";
 
 #[derive(Debug, Clone, Copy)]
@@ -27,7 +27,7 @@ type Choose = Rc<dyn Fn(Choice)>;
 
 /// 片付けると消える。
 pub struct Selection {
-    areas: Vec<Rc<Area>>,
+    _areas: Vec<Rc<Area>>,
     _keys: Keys,
 }
 
@@ -51,14 +51,9 @@ impl Selection {
             }
         };
         let keys = Keys::catch(cancel, mtm);
-        Self { areas, _keys: keys }
-    }
-
-    /// 録画している範囲は暗くしない。撮るときに除けないので、暗い幕まで動画に残る。
-    pub fn spare(&self, screen: Screen, region: Rect) {
-        let same = |area: &&Rc<Area>| area.screen.display == screen.display;
-        for area in self.areas.iter().filter(same) {
-            area.spared.borrow_mut().push(region);
+        Self {
+            _areas: areas,
+            _keys: keys,
         }
     }
 }
@@ -131,7 +126,7 @@ struct Look {
 impl Look {
     /// 描き直す所。
     fn areas(&self) -> impl Iterator<Item = Rect> {
-        let region = self.region.map(|region| grown(region, LINE + 1.0));
+        let region = self.region.map(|region| grown(region, LINES[0] + 1.0));
         region
             .into_iter()
             .chain(self.tag.as_ref().map(|(_, place)| *place))
@@ -144,8 +139,6 @@ struct Area {
     choose: Choose,
     hint: Rc<Tag>,
     look: Rc<RefCell<Look>>,
-    /// 選んでいる間も、暗くしない所
-    spared: Rc<RefCell<Vec<Rect>>>,
     from: Cell<Option<Point>>,
 }
 
@@ -153,15 +146,15 @@ impl Area {
     fn show(screen: Screen, hint: &[&str], choose: &Choose) -> Rc<Self> {
         let pane = Pane::new(screen.place(screen.whole()));
         let look: Rc<RefCell<Look>> = Rc::default();
-        let spared: Rc<RefCell<Vec<Rect>>> = Rc::default();
-        let (shown, bright) = (look.clone(), spared.clone());
+        let shown = look.clone();
         pane.paint(move |pen| {
             let look = shown.borrow();
-            let holes: Vec<_> = bright.borrow().iter().copied().chain(look.region).collect();
-            pen.around(screen.whole(), &holes, Color::DIM, 0.42);
             if let Some(region) = look.region {
-                let line = grown(region, LINE);
-                pen.edge(line, 0.0, (Color::WHITE, 1.0), LINE);
+                // 明るい所でも暗い所でも見えるように、白い線に、薄い黒の縁を付ける。
+                let [all, white] = LINES;
+                pen.edge(grown(region, all), 0.0, (Color::BLACK, 0.5), all);
+                let line = grown(region, f64::midpoint(all, white));
+                pen.edge(line, 0.0, (Color::WHITE, 1.0), white);
             }
             if let Some((tag, place)) = &look.tag {
                 tag.paint(pen, *place);
@@ -173,7 +166,6 @@ impl Area {
             choose: choose.clone(),
             hint: Rc::new(Tag::new(hint)),
             look,
-            spared,
             from: Cell::new(None),
         });
         area.listen();

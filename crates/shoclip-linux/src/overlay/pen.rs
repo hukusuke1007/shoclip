@@ -2,7 +2,7 @@
 
 use std::f64::consts::PI;
 
-use gtk::cairo::{Context, ImageSurface, LineCap, LineJoin, Operator};
+use gtk::cairo::{Context, ImageSurface, LineCap, LineJoin};
 use gtk::pango::prelude::*;
 use gtk::pango::{AttrFontFeatures, AttrList, EllipsizeMode, FontDescription, Layout, SCALE};
 use gtk::prelude::*;
@@ -23,8 +23,7 @@ impl Color {
     pub const STOP: Self = Self(0xd4_2a1e);
     pub const STOP_HOVER: Self = Self(0xb9_2015);
     pub const FRAME: Self = Self(0xff_4a3d);
-    /// 範囲を選んでいる間に、画面にかぶせる色
-    pub const DIM: Self = Self(0x0a_0e12);
+    pub const BLACK: Self = Self(0x00_0000);
 }
 
 /// 面の明るさと、その上の文字の色。
@@ -143,18 +142,6 @@ impl Pen<'_> {
     pub fn plate(&self, place: Rect, by: f64, tone: Tone, alpha: f64) {
         self.fill(place, by, tone.paper(), alpha);
         self.edge(place, by, (tone.ink(), tone.rim()), 1.0);
-    }
-
-    /// `outer` のうち、`holes` を除いた所を塗る。
-    pub fn around(&self, outer: Rect, holes: &[Rect], color: Color, alpha: f64) {
-        let trace = |rect: Rect| self.0.rectangle(rect.x, rect.y, rect.width, rect.height);
-        trace(outer);
-        self.dip(color, alpha);
-        let _ = self.0.fill();
-        holes.iter().copied().for_each(trace);
-        self.0.set_operator(Operator::Clear);
-        let _ = self.0.fill();
-        self.0.set_operator(Operator::Over);
     }
 
     pub fn dot(&self, middle: Point, radius: f64, color: Color) {

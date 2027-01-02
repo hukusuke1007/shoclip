@@ -149,7 +149,7 @@ impl Panel {
         if is_behind {
             panel.setLevel(NSNormalWindowLevel - 1);
             panel.setIgnoresMouseEvents(true);
-            // 選択画面は画面全体を暗くするので、後ろでも目に入る。
+            // 選択画面は、カーソルに案内が付くので、後ろでも目に入る。
             panel.setAlphaValue(if takes_keys { 0.0 } else { 1.0 });
         }
         panel.setHidesOnDeactivate(false);

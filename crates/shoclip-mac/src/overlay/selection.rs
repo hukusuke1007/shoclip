@@ -13,13 +13,14 @@ use objc2_app_kit::{
 use objc2_core_foundation::{CGPoint, CGSize};
 use objc2_core_graphics::CGMutablePath;
 use objc2_foundation::NSRect;
-use objc2_quartz_core::{CAShapeLayer, CATransaction, kCAFillRuleEvenOdd};
+use objc2_quartz_core::{CAShapeLayer, CATransaction};
 use shoclip_core::geometry::{Point, Rect, Size, near_pointer};
 
 use super::parts::{Boxed, Color, Panel, RADIUS, fill, label, png, rect, track};
 use super::screen::Screen;
 
-const DIM: Color = Color(0x0a_0e12);
+/// 範囲の線の太さ。縁まで入れたものと、中の白だけのもの。
+const LINES: [f64; 2] = [3.0, 1.0];
 const ESCAPE: u16 = 53;
 
 #[derive(Debug, Clone, Copy)]
@@ -50,6 +51,8 @@ impl Selection {
                 let panel = Panel::new(place, NSScreenSaverWindowLevel, true, mtm);
                 let view = Area::new(screen, hint, choose.clone(), mtm);
                 panel.setContentView(Some(&view));
+                // 透明な所でも受け取らないと、ドラッグが下のアプリに届く。
+                panel.catch_mouse();
                 panel.setAcceptsMouseMovedEvents(true);
                 panel.makeFirstResponder(Some(&view));
                 panel.orderFrontRegardless();
@@ -94,8 +97,7 @@ impl Drop for Selection {
 struct AreaState {
     screen: Screen,
     choose: Choose,
-    shade: Retained<CAShapeLayer>,
-    line: Retained<CAShapeLayer>,
+    lines: [Retained<CAShapeLayer>; 2],
     hint: Tag,
     size: RefCell<Tag>,
     from: Cell<Option<Point>>,
@@ -205,20 +207,23 @@ define_class!(
 
 impl Area {
     fn new(screen: Screen, hint: &[&str], choose: Choose, mtm: MainThreadMarker) -> Retained<Self> {
-        let shade = CAShapeLayer::new();
-        shade.setFillColor(Some(&DIM.fade(0.42).CGColor()));
-        // SAFETY: QuartzCore が持つ定数。
-        shade.setFillRule(unsafe { kCAFillRuleEvenOdd });
-        let line = CAShapeLayer::new();
-        line.setFillColor(None);
-        line.setStrokeColor(Some(&NSColor::whiteColor().CGColor()));
-        line.setLineWidth(1.5);
+        // 明るい所でも暗い所でも見えるように、白い線に、薄い黒の縁を付ける。
+        let colors = [
+            NSColor::blackColor().colorWithAlphaComponent(0.5),
+            NSColor::whiteColor(),
+        ];
+        let lines = [0, 1].map(|at| {
+            let line = CAShapeLayer::new();
+            line.setFillColor(None);
+            line.setStrokeColor(Some(&colors[at].CGColor()));
+            line.setLineWidth(LINES[at]);
+            line
+        });
 
         let this = Self::alloc(mtm).set_ivars(AreaState {
             screen,
             choose,
-            shade: shade.clone(),
-            line: line.clone(),
+            lines: lines.clone(),
             hint: Tag::new(hint, mtm),
             size: RefCell::new(Tag::new(&["0 × 0"], mtm)),
             from: Cell::new(None),
@@ -228,12 +233,12 @@ impl Area {
             unsafe { msg_send![super(this), initWithFrame: rect(screen.whole())] };
         view.setWantsLayer(true);
         if let Some(layer) = view.layer() {
-            layer.addSublayer(&shade);
-            layer.addSublayer(&line);
+            for line in &lines {
+                layer.addSublayer(line);
+            }
         }
         view.addSubview(&view.ivars().hint.view);
         view.addSubview(&view.ivars().size.borrow().view);
-        view.outline(None);
         track(
             &view,
             NSTrackingAreaOptions::MouseEnteredAndExited
@@ -265,32 +270,27 @@ impl Area {
         self.ivars().size.replace(tag).view.removeFromSuperview();
     }
 
-    /// 選んだ範囲だけを明るく残す。
+    /// 選んだ範囲を、外側から線で囲む。
     fn outline(&self, region: Option<Rect>) {
-        let shade = CGMutablePath::new();
-        let line = CGMutablePath::new();
-        // SAFETY: 変換は省略でき、パスはどちらも今作ったもの。
-        unsafe {
-            let whole = rect(self.ivars().screen.whole());
-            CGMutablePath::add_rect(Some(&shade), std::ptr::null(), whole);
-            if let Some(region) = region {
-                CGMutablePath::add_rect(Some(&shade), std::ptr::null(), rect(region));
-                // 線は範囲の外側に引く。
-                let Rect {
-                    x,
-                    y,
-                    width,
-                    height,
-                } = region;
-                let out = Rect::new(x - 0.75, y - 0.75, width + 1.5, height + 1.5);
-                CGMutablePath::add_rect(Some(&line), std::ptr::null(), rect(out));
-            }
+        let path = CGMutablePath::new();
+        if let Some(region) = region {
+            let (half, both) = (LINES[0] / 2.0, LINES[0]);
+            let Rect {
+                x,
+                y,
+                width,
+                height,
+            } = region;
+            let out = Rect::new(x - half, y - half, width + both, height + both);
+            // SAFETY: 変換は省略でき、パスは今作ったもの。
+            unsafe { CGMutablePath::add_rect(Some(&path), std::ptr::null(), rect(out)) };
         }
         // 線がカーソルから遅れて付いてくるのを防ぐ。
         CATransaction::begin();
         CATransaction::setDisableActions(true);
-        self.ivars().shade.setPath(Some(&shade));
-        self.ivars().line.setPath(Some(&line));
+        for line in &self.ivars().lines {
+            line.setPath(Some(&path));
+        }
         CATransaction::commit();
     }
 }
