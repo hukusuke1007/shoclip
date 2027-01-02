@@ -99,6 +99,27 @@ test("長さの上限は、形式ごとに選べて、開き直しても残る",
   await expect(chosen).toHaveText("制限なし");
 });
 
+test("プレビューを自動で閉じるまでの時間を選べて、閉じないようにもできる", async ({ page }) => {
+  const closing = popup(part(page, "プレビュー"), "自動で閉じる");
+  const chosen = closing.locator("option:checked");
+  await expect(closing.locator("option")).toHaveText([
+    "5秒後",
+    "10秒後",
+    "20秒後",
+    "30秒後",
+    "60秒後",
+    "しない",
+  ]);
+  await expect(chosen).toHaveText("10秒後");
+  await closing.selectOption("60秒後");
+  await expect(chosen).toHaveText("60秒後");
+  await closing.selectOption("しない");
+  await expect(chosen).toHaveText("しない");
+
+  await page.reload();
+  await expect(chosen).toHaveText("しない");
+});
+
 test("保存先に、ほかのフォルダを選べる", async ({ page, app }) => {
   // 取り消したら、変わらない。
   await folder(page).selectOption("pick");
@@ -414,7 +435,7 @@ for (const language of ["en", "fr", "pt", "it", "es", "ja", "ko", "zh-Hans", "zh
           tall: lines.filter((one) => one.getBoundingClientRect().height > 24).length,
         };
       });
-      const all = { language, at, height: 580, scrolls: false, wide: 0, tall: 0 };
+      const all = { language, at, height: 600, scrolls: false, wide: 0, tall: 0 };
       expect({ language, at, ...sizes }).toEqual(all);
     }
   });

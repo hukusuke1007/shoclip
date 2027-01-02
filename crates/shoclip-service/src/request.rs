@@ -56,6 +56,10 @@ pub enum Request {
         kind: Kind,
         plays: bool,
     },
+    /// 保存した知らせを、自動で閉じるまでの秒数。`null` なら閉じない
+    SetClosing {
+        seconds: Option<u32>,
+    },
     SetLogin {
         opens: bool,
     },

@@ -10,7 +10,9 @@ test("動画の形式と、ゴミ箱のキーは出さない", async ({ page }) 
   const video = page.getByRole("region", { name: "動画", exact: true });
   await expect(video.getByRole("combobox", { name: "フレームレート" })).toHaveValue("30");
   await expect(video.getByRole("combobox", { name: "形式" })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "プレビュー" })).toHaveCount(0);
+  const preview = page.getByRole("region", { name: "プレビュー" });
+  await expect(preview.getByRole("combobox", { name: "自動で閉じる" })).toHaveValue("10");
+  await expect(preview.getByRole("button")).toHaveCount(0);
 });
 
 test("キーは、デスクトップの設定で決める", async ({ page, app }) => {

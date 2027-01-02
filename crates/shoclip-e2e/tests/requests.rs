@@ -43,6 +43,7 @@ fn the_first_settings_are_the_ones_we_promised() {
             "imageShortcut": usual("1"), "hasImageShortcut": true,
             "trashShortcut": usual("⌫"), "hasTrashShortcut": true,
             "changedShortcuts": [], "systemUsesKeys": true, "playsSound": true, "playsVideoSound": true, "opensAtLogin": false,
+            "closesAfter": 10, "closings": [5, 10, 20, 30, 60, null],
             "language": null, "shownLanguage": "en", "appearance": null,
             "checksUpdates": true, "allowsAgents": true,
             "version": "0.1.0",
@@ -69,6 +70,7 @@ fn settings_survive_a_restart() {
         }}),
         json!({"type": "set-sound", "kind": "image", "plays": false}),
         json!({"type": "set-sound", "kind": "video", "plays": false}),
+        json!({"type": "set-closing", "seconds": null}),
         json!({"type": "set-login", "opens": true}),
         json!({"type": "set-language", "language": "zh-Hant"}),
         json!({"type": "set-appearance", "appearance": "dark"}),
@@ -95,6 +97,7 @@ fn settings_survive_a_restart() {
             "imageShortcut": usual("1"), "hasImageShortcut": true,
             "trashShortcut": other, "hasTrashShortcut": true,
             "changedShortcuts": ["video", "trash"], "systemUsesKeys": true, "playsSound": false, "playsVideoSound": false, "opensAtLogin": true,
+            "closesAfter": null, "closings": [5, 10, 20, 30, 60, null],
             "language": "zh-Hant", "shownLanguage": "zh-Hant", "appearance": "dark",
             "checksUpdates": false, "allowsAgents": false,
             "version": "0.1.0",
@@ -248,6 +251,8 @@ fn the_page_cannot_name_a_path_or_a_strange_rate() {
         assert!(serde_json::from_value::<shoclip_service::Request>(request).is_err());
     }
     let refusal = ask(&service, json!({"type": "set-rate", "rate": 1000})).unwrap_err();
+    assert_eq!(json!(refusal), json!({"reason": "not-allowed"}));
+    let refusal = ask(&service, json!({"type": "set-closing", "seconds": 0})).unwrap_err();
     assert_eq!(json!(refusal), json!({"reason": "not-allowed"}));
 
     ask(&service, json!({"type": "set-format", "format": "gif"})).unwrap();

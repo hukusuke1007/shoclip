@@ -24,7 +24,11 @@ To move the area, drag the arrows next to the time, or hold ⌘ and drag inside 
 
 When it’s done, a crab holds out your capture next to the area. Drag the capture into another app to hand it over. Click a video to play or pause it right there, or press Space while the pointer is over it. To resize a video, drag an edge or a corner, pinch on the trackpad, or use the button at the right end of the playback bar.
 
-The check mark above the capture closes it and keeps the file. The trash button, or ⇧⌘⌫, moves the file to the Trash. If you do nothing, the crab leaves after 10 seconds and the file stays; once you’ve played a video, it waits until you close it. After the crab disappears, choose Show Last Video in Finder or Show Last Image in Finder from the menu to find it.
+The check mark above the capture closes it and keeps the file. The trash button, or ⇧⌘⌫, moves the file to the Trash. If you do nothing, the crab leaves after 10 seconds and the file stays. To change how long it waits, go to Settings > Capture > Close automatically and choose from 5 to 60 seconds, or Never to keep each capture until you close it. The change applies from your next capture. Once you’ve played a video, it always waits until you close it.
+
+Captures take Esc and ⇧⌘⌫ for their first 10 seconds, and for longer if you don’t click or type in another app. After that, the keys go to the app you’re using. To use them on a capture again, move the pointer onto it first.
+
+After the crab disappears, choose Show Last Video in Finder or Show Last Image in Finder from the menu to find it.
 
 The crab in the menu bar moves its claws while ShoClip is processing a capture.
 

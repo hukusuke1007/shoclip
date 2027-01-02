@@ -131,6 +131,9 @@ pub struct Settings {
     /// 録画を始めたときと、動画を保存したときに、音を鳴らすか
     #[serde(deserialize_with = "or_empty")]
     pub plays_video_sound: bool,
+    /// 保存した知らせを、自動で閉じるまでの秒数。`None` なら閉じない
+    #[serde(deserialize_with = "or_empty")]
+    pub closes_after: Option<u32>,
     /// 画面の言語。`None` なら OS に合わせる
     #[serde(deserialize_with = "or_empty")]
     pub language: Option<Language>,
@@ -172,6 +175,7 @@ impl Default for Settings {
             trash_shortcut: Shortcut::trash(),
             plays_sound: true,
             plays_video_sound: true,
+            closes_after: Some(10),
             language: None,
             appearance: None,
             has_set_login: false,
@@ -182,6 +186,9 @@ impl Default for Settings {
 }
 
 impl Settings {
+    /// 選べる、自動で閉じるまでの秒数。
+    pub const CLOSINGS: &[Option<u32>] = &[Some(5), Some(10), Some(20), Some(30), Some(60), None];
+
     #[must_use]
     pub const fn rate(&self) -> u32 {
         match self.format {
@@ -258,6 +265,15 @@ impl Settings {
         can_use
     }
 
+    /// 自動で閉じるまでの秒数を変える。選べない値なら変えずに `false` を返す。
+    pub fn set_closing(&mut self, seconds: Option<u32>) -> bool {
+        let can_use = Self::CLOSINGS.contains(&seconds);
+        if can_use {
+            self.closes_after = seconds;
+        }
+        can_use
+    }
+
     /// ファイルから読んだ、使えない値を初めの値に戻す。
     #[must_use]
     pub fn repaired(mut self) -> Self {
@@ -273,6 +289,9 @@ impl Settings {
         }
         if !Format::Gif.lengths().contains(&self.gif_minutes) {
             self.gif_minutes = first.gif_minutes;
+        }
+        if !Self::CLOSINGS.contains(&self.closes_after) {
+            self.closes_after = first.closes_after;
         }
         if self.shortcut.check().is_err() {
             self.shortcut = first.shortcut;
@@ -344,6 +363,7 @@ mod tests {
             gif_rate: 1000,
             mp4_minutes: Some(0),
             gif_minutes: None,
+            closes_after: Some(0),
             ..Settings::default()
         };
         broken.shortcut.key = "Escape".into();

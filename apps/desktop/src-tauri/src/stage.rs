@@ -28,6 +28,8 @@ pub struct Stage {
     pub spot: Option<Spot>,
     /// 今の知らせの番号。前の知らせのための時間切れで、今の知らせを消さない
     pub notice: u64,
+    /// 今の知らせを出した時刻。処理中のものなら `None`
+    pub said: Option<Instant>,
     /// 今の知らせを、Esc で閉じられるか
     pub can_escape: bool,
     /// 知らせが差し出しているものを、ゴミ箱に入れられるか
@@ -100,6 +102,7 @@ impl Stage {
         }
         .or(self.spot);
         self.grabbed = None;
+        self.said = None;
         self.can_escape = false;
         self.can_trash = false;
         self.can_play = false;

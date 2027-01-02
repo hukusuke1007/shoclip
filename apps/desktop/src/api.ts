@@ -38,6 +38,10 @@ export interface Settings {
   playsSound: boolean;
   /** 録画を始めたときと、動画を保存したときに、音を鳴らすか */
   playsVideoSound: boolean;
+  /** 保存した知らせを、自動で閉じるまでの秒数。`null` なら閉じない */
+  closesAfter: number | null;
+  /** 選べる秒数 */
+  closings: (number | null)[];
   opensAtLogin: boolean;
   /** `null` なら OS に合わせる */
   language: Language | null;
@@ -101,6 +105,7 @@ export type SettingsRequest =
   | { type: "reset-shortcut"; kind: Purpose }
   | { type: "wait-for-keys"; waits: boolean }
   | { type: "set-sound"; kind: Kind; plays: boolean }
+  | { type: "set-closing"; seconds: number | null }
   | { type: "set-login"; opens: boolean }
   | { type: "set-language"; language: Language | null }
   | { type: "set-appearance"; appearance: Appearance | null }

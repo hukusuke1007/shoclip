@@ -32,6 +32,15 @@ struct Known {
     has_last: bool,
 }
 
+/// 選べない値だったら、断る。
+fn allowed(is_allowed: bool) -> Result<(), Failure> {
+    if is_allowed {
+        Ok(())
+    } else {
+        Err(Failure::NotAllowed)
+    }
+}
+
 impl Service {
     #[must_use]
     pub fn new(files: Files, system: Arc<dyn System>) -> Self {
@@ -205,20 +214,12 @@ impl Service {
                 settings.format = format;
                 Ok(())
             })?,
-            Request::SetRate { rate } => self.change(|settings| {
-                if settings.set_rate(rate) {
-                    Ok(())
-                } else {
-                    Err(Failure::NotAllowed)
-                }
-            })?,
-            Request::SetMinutes { minutes } => self.change(|settings| {
-                if settings.set_minutes(minutes) {
-                    Ok(())
-                } else {
-                    Err(Failure::NotAllowed)
-                }
-            })?,
+            Request::SetRate { rate } => {
+                self.change(|settings| allowed(settings.set_rate(rate)))?
+            }
+            Request::SetMinutes { minutes } => {
+                self.change(|settings| allowed(settings.set_minutes(minutes)))?
+            }
             Request::SetImageFormat { format } => self.change(|settings| {
                 settings.image_format = format;
                 Ok(())
@@ -250,6 +251,9 @@ impl Service {
                 }
                 Ok(())
             })?,
+            Request::SetClosing { seconds } => {
+                self.change(|settings| allowed(settings.set_closing(seconds)))?
+            }
             Request::SetLogin { opens } => {
                 self.system
                     .open_at_login(opens)
@@ -370,6 +374,8 @@ impl Service {
             "systemUsesKeys": system_uses_keys,
             "playsSound": settings.plays_sound,
             "playsVideoSound": settings.plays_video_sound,
+            "closesAfter": settings.closes_after,
+            "closings": Settings::CLOSINGS,
             "opensAtLogin": opens_at_login,
             "language": settings.language,
             "shownLanguage": shown,

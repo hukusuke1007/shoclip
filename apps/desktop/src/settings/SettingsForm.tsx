@@ -303,10 +303,31 @@ export function SettingsForm({ settings, pane, onPane }: Props) {
               {sound("video", texts.settings.recordSound)}
             </Group>
 
-            {/* Linux では、知らせを出している間だけ効くキーを作れない。 */}
-            {!IS_LINUX && (
-              <Group title={texts.settings.preview}>{shortcut("trash", texts.notice.trash)}</Group>
-            )}
+            <Group title={texts.settings.preview}>
+              <div className="row">
+                <label htmlFor="closing">{texts.settings.closing}</label>
+                <Popup
+                  id="closing"
+                  value={String(settings.closesAfter)}
+                  choices={settings.closings.map((seconds) => ({
+                    value: String(seconds),
+                    text: seconds
+                      ? texts.settings.closesAfter.replace("{seconds}", String(seconds))
+                      : texts.settings.never,
+                    isApart: !seconds,
+                  }))}
+                  onChange={(chosen) =>
+                    send({
+                      type: "set-closing",
+                      seconds: chosen === "null" ? null : Number(chosen),
+                    })
+                  }
+                />
+              </div>
+              {note("set-closing")}
+              {/* Linux では、知らせを出している間だけ効くキーを作れない。 */}
+              {!IS_LINUX && shortcut("trash", texts.notice.trash)}
+            </Group>
           </>
         )}
         {pane === "agents" && (

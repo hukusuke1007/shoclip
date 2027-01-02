@@ -129,8 +129,8 @@ fn show(app: &AppHandle, label: &str, page: &str) {
     let window = match label {
         SETTINGS => stretch(window, (16.0, 25.0))
             .title(&texts.settings.title)
-            .inner_size(660.0, 580.0)
-            .min_inner_size(660.0, 580.0),
+            .inner_size(660.0, 600.0)
+            .min_inner_size(660.0, 600.0),
         TUTORIAL => stretch(window, (14.0, 22.0))
             .title(&texts.tutorial.title)
             .inner_size(600.0, 608.0)

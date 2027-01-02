@@ -131,8 +131,7 @@ impl Notice<'_> {
             progress: matches!(self, Self::Converting | Self::Joining).then_some(0.0),
             reveal: is_saved.then_some(&say.show),
             trash: is_saved.then_some(&text.trash),
-            // 処理中のものは、終わるまで閉じない。
-            close: self.seconds().map(|_| text.close.as_str()),
+            close: self.can_close().then_some(text.close.as_str()),
             is_saved,
             button,
         }
@@ -146,14 +145,21 @@ impl Notice<'_> {
         }
     }
 
-    /// 出しておく長さ。`None` なら、次の知らせまで出しておく。
-    pub const fn seconds(&self) -> Option<u64> {
+    /// 処理中のものは、終わるまで閉じない。
+    pub const fn can_close(&self) -> bool {
+        !matches!(self, Self::Converting | Self::Joining)
+    }
+
+    /// 自動で閉じるまでの秒数。`None` なら閉じない。`chosen` は、設定で選んだ秒数。
+    pub fn seconds(&self, chosen: Option<u32>) -> Option<u32> {
+        /// 読んで、押すまでの時間
+        const READING: u32 = 20;
         match self {
             Self::Converting | Self::Joining => None,
-            // 読んで、押すまでの時間を取る。閉じても、メニューから保存できる。
-            Self::Unsaved { .. } | Self::NotRecorded { .. } => Some(20),
-            // 渡す先のアプリを探して、つかむまでの時間を取る。
-            Self::Saved { .. } => Some(10),
+            Self::Saved { .. } => chosen,
+            // 撮ったものを出しているので、設定に合わせる。閉じても、メニューから保存できる。
+            Self::Unsaved { .. } => chosen.map(|seconds| seconds.max(READING)),
+            Self::NotRecorded { .. } => Some(READING),
             Self::Lost => Some(6),
         }
     }
@@ -168,5 +174,30 @@ pub fn reason<'a>(trouble: &'a Trouble, texts: &'a Texts) -> &'a str {
         Trouble::Unsupported => &why.unsupported,
         Trouble::Full => &why.full,
         Trouble::Os(text) => text,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_capture_stays_as_long_as_the_user_chose() {
+        let file = PathBuf::from("ShoClip.png");
+        let saved = Notice::Saved {
+            file: &file,
+            note: None,
+        };
+        let unsaved = Notice::Unsaved { file: &file };
+
+        assert_eq!(saved.seconds(Some(5)), Some(5));
+        // 読む前に消えると、別の場所に保存できることに気づけない。
+        assert_eq!(unsaved.seconds(Some(5)), Some(20));
+        assert_eq!(unsaved.seconds(Some(60)), Some(60));
+        for notice in [saved, unsaved] {
+            assert_eq!(notice.seconds(None), None);
+            assert!(notice.can_close());
+        }
+        assert!(!Notice::Converting.can_close());
     }
 }

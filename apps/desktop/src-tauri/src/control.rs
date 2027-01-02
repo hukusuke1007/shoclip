@@ -77,7 +77,7 @@ pub enum Signal {
     TrashKey,
     /// 動画の知らせにマウスを載せている間に、スペースが押された、または離された
     Space(bool),
-    /// 載せているマウスで決まるキーを、受け取り続けるかを見直す
+    /// 受け取っているキーを、受け取り続けるかを見直す
     Watch,
     /// ショートカットを登録し直した。`waits` は、設定の窓で新しいキーを待っているか
     #[cfg_attr(
@@ -137,6 +137,8 @@ pub fn start(app: &AppHandle, service: Arc<Service>) {
         space: Space::default(),
         droppable: None,
         is_watched: false,
+        touched: None,
+        is_unused: false,
         waits_keys: false,
         unsaved: Vec::new(),
         shooting: 0,
@@ -186,8 +188,11 @@ struct Caught {
     space: bool,
 }
 
-/// 載せているマウスで決まるキーを、受け取り続けるかを見直す間隔。
+/// ほかのアプリより先に受け取るキーを、受け取り続けるかを見直す間隔。
 const WATCH: Duration = Duration::from_millis(200);
+
+/// 知らせを出してから、ほかのアプリを使い始めても、Esc などを知らせのものにする長さ。
+const FRESH: Duration = Duration::from_secs(10);
 
 /// スペースの押され方。
 #[derive(Default)]
@@ -215,8 +220,12 @@ struct Control {
     space: Space,
     /// Esc で中断する録画
     droppable: Option<Id>,
-    /// 載せているマウスで決まるキーを見直すことが、もう決まっているか
+    /// 受け取っているキーを見直すことが、もう決まっているか
     is_watched: bool,
+    /// 利用者が知らせに最後に触れた時刻。知らせを出したときも含む
+    touched: Option<Instant>,
+    /// `touched` の後、まだほかのアプリを使っていないか。Esc 自身もキーなので、押される前に見ておく
+    is_unused: bool,
     /// 設定の窓で、新しいキーを待っている
     waits_keys: bool,
     unsaved: Vec<Unsaved>,
@@ -355,16 +364,14 @@ impl Control {
         // 範囲を選んでいる間の Esc は選択画面が、運んでいる間は macOS が使う。
         let is_free = !self.session.is_selecting() && !self.is_carrying && !self.waits_keys;
         self.droppable = self.escaped_reel().filter(|_| is_free);
-        let has = |can: fn(&Stage) -> bool| is_free && self.stages.values().any(can);
+        self.is_unused = self.touched.is_some_and(keys::is_unused_since);
         let is_on = |can: fn(&Stage) -> bool| is_free && self.is_pointed(can);
-        let can_escape = |stage: &Stage| stage.can_escape;
-        let escapes = if keys::CATCHES {
-            has(can_escape)
-        } else {
-            is_on(can_escape)
+        let has = |can: fn(&Stage) -> bool| {
+            let mut stages = self.stages.values().filter(|stage| can(stage));
+            is_on(can) || keys::CATCHES && is_free && stages.any(|stage| self.is_first(stage))
         };
         self.catch(Caught {
-            escape: self.droppable.is_some() || escapes,
+            escape: self.droppable.is_some() || has(|stage| stage.can_escape),
             trash: has(|stage| stage.can_trash)
                 .then(|| tray::accelerator(&self.service.settings().trash_shortcut)),
             space: is_on(|stage| stage.can_play),
@@ -372,7 +379,7 @@ impl Control {
         if !self.caught.space {
             self.space.is_down = false;
         }
-        if (self.caught.space || self.droppable.is_some()) && !self.is_watched {
+        if self.caught != Caught::default() && !self.is_watched {
             self.is_watched = true;
             post_after(WATCH, Signal::Watch);
         }
@@ -966,6 +973,12 @@ impl Control {
     }
 
     fn press(&mut self, id: Id, press: Press, mtm: MainThreadMarker) {
+        // 渡した後のキーは、渡した先のアプリのもの。
+        if !matches!(press, Press::Over | Press::Given)
+            && self.stages.get(&id).is_some_and(|stage| stage.can_escape)
+        {
+            self.touched = Some(Instant::now());
+        }
         match press {
             Press::Stop => self.step(Event::Stop(id), mtm),
             Press::Cancel => self.drop_reel(id, mtm),
@@ -1165,9 +1178,13 @@ impl Control {
             mtm,
         );
         self.notices += 1;
-        if let Some(seconds) = notice.seconds() {
+        let said = notice.can_close().then(Instant::now);
+        if let Some(seconds) = notice.seconds(self.service.settings().closes_after) {
             let expired = Signal::Expired(id, self.notices);
-            post_after(Duration::from_secs(seconds), expired);
+            post_after(Duration::from_secs(seconds.into()), expired);
+        }
+        if said.is_some() {
+            self.touched = said;
             // 後から出た知らせを閉じるつもりの Esc で、録画を失わせない。
             let reels = self.stages.values_mut().filter_map(|one| one.reel.as_mut());
             reels.for_each(|reel| reel.held = None);
@@ -1175,7 +1192,8 @@ impl Control {
         if let Some(stage) = self.stages.get_mut(&id) {
             stage.hud = Some(hud);
             stage.notice = self.notices;
-            stage.can_escape = notice.seconds().is_some();
+            stage.said = said;
+            stage.can_escape = notice.can_close();
             stage.can_trash = matches!(notice, Notice::Saved { .. });
             stage.can_play = can_play;
             stage.file = notice.files().first().cloned();
@@ -1201,6 +1219,7 @@ impl Control {
             self.drop_reel(id, mtm);
         } else if let Some(id) = self.front(|stage| stage.can_escape) {
             self.close(id);
+            self.touched = Some(Instant::now());
         }
     }
 
@@ -1262,13 +1281,19 @@ impl Control {
         }
     }
 
+    /// マウスを載せていなくても、Esc などを、使っているアプリより先に受け取る知らせか。出してから `FRESH` の間と、
+    /// ほかのアプリを使い始めるまで。出したままの知らせに、使っているアプリのキーを取らせない。
+    fn is_first(&self, stage: &Stage) -> bool {
+        self.is_unused || stage.said.is_some_and(|said| said.elapsed() < FRESH)
+    }
+
     /// キーを受け取る知らせ。マウスが載っているものを先に、なければ、後に出したものにする。
     fn front(&self, can: fn(&Stage) -> bool) -> Option<Id> {
+        let has_mouse = |stage: &Stage| stage.hud.as_ref().is_some_and(Hud::has_mouse);
         let stages = self.stages.iter().filter(|(_, stage)| can(stage));
-        let front = stages.max_by_key(|(_, stage)| {
-            let has_mouse = stage.hud.as_ref().is_some_and(Hud::has_mouse);
-            (has_mouse, stage.notice)
-        });
+        let front = stages
+            .filter(|(_, stage)| has_mouse(stage) || self.is_first(stage))
+            .max_by_key(|(_, stage)| (has_mouse(stage), stage.notice));
         front.map(|(id, _)| *id)
     }
 
